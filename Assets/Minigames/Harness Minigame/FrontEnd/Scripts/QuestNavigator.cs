@@ -25,6 +25,7 @@ public class QuestNavigator : MonoBehaviour
 
     public string TrackedQuest { get; private set; }
     public event System.Action OnTrackChanged;
+    public static event System.Action<string> OnQuestSelected;    // quest panel click (the tutorial listens)
 
     string pendingTrack;       // quest to track once the map scene has loaded
     string pendingQuest;       // teleport target once the map scene has loaded
@@ -47,6 +48,8 @@ public class QuestNavigator : MonoBehaviour
     // ---------------- from the quest panel ----------------
     public void GoToQuest(string questName)
     {
+        if (EndGameFlow.BlockTeleport()) return;      // final minutes in the Hall of Fame
+        OnQuestSelected?.Invoke(questName);
         if (SceneManager.GetActiveScene().name == mapSceneName)
         {
             if (teleportOnSelect) TeleportTo(questName, animate: true);   // chevron wipe / fade
@@ -88,11 +91,17 @@ public class QuestNavigator : MonoBehaviour
     public static void FinishQuest(string questName)
     {
         if (QuestManager.Instance != null) QuestManager.Instance.CompleteQuest(questName);
-        if (Instance != null)
+        // every minigame ends with a "Did you know?" card, then back to the map
+        // (after the last quest you land in the Winner Room instead of next to the station)
+        bool allDone = WinnerRoom.Unlocked;
+        DidYouKnow.ShowThen(() =>
         {
+            if (Instance == null) return;
             if (Instance.TrackedQuest == questName) Instance.Track(null);   // done: stop showing its path
+            // last quest: back next to its station, then EndGameFlow asks about the Hall of Fame
+            if (allDone) EndGameFlow.PendingAsk = true;
             Instance.ReturnToMap(questName);
-        }
+        });
     }
 
     // Leave a minigame without finishing it (e.g. a "Back" button)
@@ -133,18 +142,26 @@ public class QuestNavigator : MonoBehaviour
         yield return null;
         if (!string.IsNullOrEmpty(teleportTo)) TeleportTo(teleportTo);
         if (!string.IsNullOrEmpty(track)) Track(track);
+        // every quest done (however the last minigame ended, e.g. the Harness "Back to the game" button):
+        // "meet Nimbus in the lobby" once, back on the map
+        if (WinnerRoom.Unlocked && !EndGameFlow.Announced) EndGameFlow.PendingAsk = true;
+        if (EndGameFlow.PendingAsk) EndGameFlow.AskSoon();
     }
+
+    // EndGameFlow: "Visit Hall of Fame"
+    public void GoToHallOfFame() => TeleportTo(WinnerRoom.AreaName, animate: true);
 
     void TeleportTo(string questName, bool animate = false)
     {
         var area = MapArea.ForQuest(questName);
+        if (area == null && questName == WinnerRoom.AreaName) area = MapArea.ForQuest(lastQuest);   // no Winner Room on this map yet
         if (area == null) { ShowBanner(questName + " - area not placed yet"); return; }
         // chevron wipe (DoorTransition) or fade; arriving from another scene is already covered by the sky fade
         PlayerTeleport.To(area.SpawnPosition, area.areaName, animate);
         // highlight the quest you jumped to (ring on the station + bold row), without the "follow the path" banner
         var qm = QuestManager.Instance;
         var q = qm != null ? qm.quests.Find(x => x.questName == questName) : null;
-        TrackedQuest = (q != null && q.completed) ? null : questName;
+        TrackedQuest = (q == null || q.completed) ? null : questName;
         OnTrackChanged?.Invoke();
     }
 

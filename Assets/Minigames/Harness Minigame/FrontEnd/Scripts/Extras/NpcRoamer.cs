@@ -1,0 +1,115 @@
+using UnityEngine;
+
+// A background visitor that wanders around near where it was placed, to make the map feel alive.
+// Only walks where the path guide's baked grid says the floor is open, in straight lines it has checked.
+// Added by Tools > Gameplay > Build Map Gameplay ("Roaming Visitor" objects). Press E next to one for a fun fact:
+// they stop walking (and face you) while you're close or chatting. No collisions.
+public class NpcRoamer : MonoBehaviour
+{
+    public SpriteRenderer body;
+    public float radius = 4f;
+    public float speed = 1.1f;
+    public Vector2 waitSeconds = new Vector2(1.5f, 5f);
+
+    Vector3 home, target;
+    float waitUntil;
+    bool moving;
+    PathGuide grid;
+    Transform player;
+    public float stopDistance = 2.2f;
+    readonly System.Collections.Generic.List<Vector3> avoid = new System.Collections.Generic.List<Vector3>();
+    const float AvoidRadius = 2.4f;     // keep off pads / portals / quest stations
+
+    void Start()
+    {
+        home = transform.position;
+        grid = FindFirstObjectByType<PathGuide>();
+        var p = GameObject.FindWithTag("Player"); if (p != null) player = p.transform;
+        foreach (var t in FindObjectsByType<ZoneTeleporter>(FindObjectsSortMode.None)) avoid.Add(t.transform.position);
+        foreach (var t in FindObjectsByType<WinnerPortal>(FindObjectsSortMode.None)) avoid.Add(t.transform.position);
+        foreach (var t in FindObjectsByType<MinigameLauncher>(FindObjectsSortMode.None)) avoid.Add(t.transform.position);
+        waitUntil = Time.time + Random.Range(0f, waitSeconds.y);
+    }
+
+    void Update()
+    {
+        if (OHPopup.IsOpen || PauseMenu.IsPaused) return;
+        // stop for the player: close by (so you can press E) or while a chat is running nearby
+        if (player != null)
+        {
+            float d = Vector2.Distance(player.position, transform.position);
+            var dm = DialogueManager.Instance;
+            if (d < stopDistance || (d < stopDistance + 2f && dm != null && dm.IsDialogueRunning))
+            {
+                if (body != null && Mathf.Abs(player.position.x - transform.position.x) > 0.1f) body.flipX = player.position.x < transform.position.x;
+                waitUntil = Mathf.Max(waitUntil, Time.time + 1.5f);   // a short pause after you leave too
+                if (moving) { moving = false; }
+                return;
+            }
+        }
+        if (!moving)
+        {
+            if (Time.time < waitUntil) return;
+            moving = PickTarget();
+            if (!moving) waitUntil = Time.time + 1f;
+            return;
+        }
+        var p = Vector3.MoveTowards(transform.position, target, speed * Time.deltaTime);
+        if (body != null && Mathf.Abs(target.x - transform.position.x) > 0.01f) body.flipX = target.x < transform.position.x;
+        transform.position = p;
+        if ((p - target).sqrMagnitude < 0.0004f)
+        {
+            moving = false;
+            waitUntil = Time.time + Random.Range(waitSeconds.x, waitSeconds.y);
+        }
+    }
+
+    bool PickTarget()
+    {
+        for (int i = 0; i < 12; i++)
+        {
+            var t = home + (Vector3)(Random.insideUnitCircle * radius);
+            t.z = transform.position.z;
+            if (Vector2.Distance(t, transform.position) < 1f) continue;
+            if (!ClearLine(transform.position, t)) continue;
+            if (NearAvoid(t) || CrossesAvoid(transform.position, t)) continue;
+            target = t;
+            return true;
+        }
+        return false;
+    }
+
+    bool NearAvoid(Vector3 p)
+    {
+        foreach (var a in avoid) if (Vector2.Distance(a, p) < AvoidRadius) return true;
+        return false;
+    }
+
+    bool CrossesAvoid(Vector3 a, Vector3 b)
+    {
+        for (int i = 1; i <= 8; i++) if (NearAvoid(Vector3.Lerp(a, b, i / 8f))) return true;
+        return false;
+    }
+
+    bool ClearLine(Vector3 a, Vector3 b)
+    {
+        float d = Vector2.Distance(a, b);
+        int n = Mathf.CeilToInt(d / 0.25f);
+        for (int i = 1; i <= n; i++)
+            if (!Open(Vector3.Lerp(a, b, i / (float)n))) return false;
+        return true;
+    }
+
+    bool Open(Vector3 w)
+    {
+        if (grid == null || grid.walk == null || grid.walk.Length != grid.width * grid.height) return false;
+        // feet are at the object's position; check the cell under the feet and a little either side
+        for (int dx = -1; dx <= 1; dx += 2)
+        {
+            int x = Mathf.RoundToInt((w.x + dx * 0.3f - grid.origin.x) / grid.cell);
+            int y = Mathf.RoundToInt((w.y - grid.origin.y) / grid.cell);
+            if (x < 0 || y < 0 || x >= grid.width || y >= grid.height || grid.walk[y * grid.width + x] == 0) return false;
+        }
+        return true;
+    }
+}

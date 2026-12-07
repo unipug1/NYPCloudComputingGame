@@ -273,7 +273,9 @@ public class HarnessMinigame : MonoBehaviour
     public void OpenWebsite()
     {
         string prompt = UnityEngine.Networking.UnityWebRequest.EscapeURL(BuildPrompt(false));
-        Application.OpenURL(websiteUrl + "?prompt=" + prompt);
+        string url = (string.IsNullOrEmpty(SumoSettings.Url) ? websiteUrl : SumoSettings.Url) + "?prompt=" + prompt;   // link: Assets/Signup & SUMO/SumoSettings.cs
+        WebClipboard.Copy(BuildPrompt(false));      // in case SUMO doesn't read ?prompt=, the visitor can just paste
+        SumoEmbed.Open(url);                        // web build: SUMO inside the game (Assets/Signup & SUMO/SumoEmbed.cs)
     }
 
     // =========================================================

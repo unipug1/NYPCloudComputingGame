@@ -113,7 +113,7 @@ public class GameAudio : MonoBehaviour
         var qm = QuestManager.Instance;
         if (qm == null) return;
         int done = qm.CompletedNames().Count;
-        if (lastDone >= 0 && done > lastDone) Play(questComplete);
+        if (lastDone >= 0 && done > lastDone) Play(questComplete, 0.55f);
         lastDone = done;
     }
 

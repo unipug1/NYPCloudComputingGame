@@ -224,18 +224,20 @@ public static class FrontEndBuilder
         fe.homePanel = home.gameObject;
 
         // --- LOGIN ---
-        var login = DarkPanel("LoginPanel", root, 880, 600);
+        var login = DarkPanel("LoginPanel", root, 880, 760);
         PanelTitle(login, "LOGIN");
         BackButton(login, fe.LoginBack);
         Text("EmailLabel", login, 120, 170, 640, 40, 28, Color.white, "Email");
         fe.loginEmail = MakeInput("EmailInput", login, 120, 214, "you@example.com", TMP_InputField.ContentType.EmailAddress);
-        fe.loginError = ErrorText(login, 300);
-        WideButton("Btn_Submit", login, "blank_light", 184, 360, "LOG IN", fe.SubmitLogin);
-        fe.loginAltLabel = WideButton("Btn_LoginAlt", login, "blank_navy", 184, 460, "NEW HERE? PLAY AS GUEST", fe.LoginAlt);
+        Text("PasswordLabel", login, 120, 310, 640, 40, 28, Color.white, "Password");
+        fe.loginPassword = MakeInput("PasswordInput", login, 120, 354, "Your password", TMP_InputField.ContentType.Password);
+        fe.loginError = ErrorText(login, 442);
+        WideButton("Btn_Submit", login, "blank_light", 184, 510, "LOG IN", fe.SubmitLogin);
+        fe.loginAltLabel = WideButton("Btn_LoginAlt", login, "blank_navy", 184, 610, "NEW HERE? PLAY AS GUEST", fe.LoginAlt);
         fe.loginPanel = login.parent.gameObject;
 
         // --- SIGN UP (pop-up over the game after quests; title + reason set by FrontEndUI) ---
-        var signup = DarkPanel("SignupPanel", root, 880, 900);
+        var signup = DarkPanel("SignupPanel", root, 880, 1040);
         fe.signupTitle = PanelTitle(signup, "SAVE YOUR PROGRESS");
         // no back arrow here (it covers the long title): MAYBE LATER closes the pop-up
         fe.signupReason = Text("Reason", signup, 100, 116, 680, 64, 26, new Color32(220, 232, 255, 255), "Quest complete! Sign up to keep your progress.");
@@ -244,11 +246,15 @@ public static class FrontEndBuilder
         fe.signupName = MakeInput("NameInput", signup, 120, 238, "Your name", TMP_InputField.ContentType.Name);
         Text("EmailLabel", signup, 120, 328, 640, 40, 28, Color.white, "Email");
         fe.signupEmail = MakeInput("EmailInput", signup, 120, 370, "you@example.com", TMP_InputField.ContentType.EmailAddress);
-        var note = Text("Note", signup, 120, 456, 640, 40, 22, new Color32(170, 180, 210, 255), "Only used to send your e-certificate.");
-        fe.signupError = ErrorText(signup, 494);
-        WideButton("Btn_Submit", signup, "blank_light", 184, 560, "CREATE ACCOUNT", fe.SubmitSignup);
-        WideButton("Btn_GoLogin", signup, "blank_navy", 184, 660, "HAVE AN ACCOUNT? LOG IN", fe.ShowLogin);
-        WideButton("Btn_Later", signup, "blank_grey", 184, 760, "MAYBE LATER", fe.SkipSignup);
+        Text("PasswordLabel", signup, 120, 460, 640, 40, 28, Color.white, "Password (at least " + AccountManager.MinPasswordLength + " characters)");
+        fe.signupPassword = MakeInput("PasswordInput", signup, 120, 502, "Make a password", TMP_InputField.ContentType.Password);
+        var note = Text("Note", signup, 100, 590, 680, 52, 21, new Color32(245, 192, 74, 255),
+            "DISCLAIMER: your name and email are collected only to generate your end-of-game e-certificate.");
+        note.enableAutoSizing = true; note.fontSizeMin = 14; note.fontSizeMax = 21;
+        fe.signupError = ErrorText(signup, 636);
+        WideButton("Btn_Submit", signup, "blank_light", 184, 700, "CREATE ACCOUNT", fe.SubmitSignup);
+        WideButton("Btn_GoLogin", signup, "blank_navy", 184, 800, "HAVE AN ACCOUNT? LOG IN", fe.ShowLogin);
+        WideButton("Btn_Later", signup, "blank_grey", 184, 900, "MAYBE LATER", fe.SkipSignup);
         fe.signupPanel = signup.parent.gameObject;
 
         // --- CREDITS (scrolling; text comes from Credits/credits.txt) ---

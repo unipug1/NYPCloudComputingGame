@@ -9661,7 +9661,7 @@ MonoBehaviour:
     type: 0
     description: Connect the wires
     completed: 0
-    sceneName: 
+    sceneName: WireGame
     unlockAfterOthers: 0
     triggers: []
   - questName: Download/Upload Game
@@ -10396,8 +10396,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 120, y: -456}
-  m_SizeDelta: {x: 640, y: 40}
+  m_AnchoredPosition: {x: 100, y: -448}
+  m_SizeDelta: {x: 680, y: 52}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &2846112168652082513
 CanvasRenderer:
@@ -10427,7 +10427,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Only used to send your e-certificate.
+  m_text: 'DISCLAIMER: your name and email are collected only to generate your end-of-game e-certificate.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: d2052c60b26419c409d40fd04ea53e5b, type: 2}
   m_sharedMaterial: {fileID: 9091196028018381889, guid: d2052c60b26419c409d40fd04ea53e5b, type: 2}
@@ -10436,8 +10436,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.6666667, g: 0.7058824, b: 0.8235294, a: 1}
+    rgba: 4283089141
+  m_fontColor: {r: 0.9607843, g: 0.7529412, b: 0.2901961, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -10457,9 +10457,9 @@ MonoBehaviour:
   m_fontSize: 22
   m_fontSizeBase: 22
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 14
+  m_fontSizeMax: 21
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256

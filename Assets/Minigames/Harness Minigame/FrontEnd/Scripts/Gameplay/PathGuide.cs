@@ -52,7 +52,7 @@ public class PathGuide : MonoBehaviour
         if (player == null || area == null || walk == null || walk.Length != width * height) { HideAll(); trackedQuest = null; return; }
 
         if (q != trackedQuest) { trackedQuest = q; repathTimer = 0; lastStart = new Vector2Int(int.MinValue, 0); }
-        targetPos = area.transform.position;
+        targetPos = QuestNpcState.GuideTarget(q, area.transform.position);   // talk-in-order quests move the target along
 
         // pulsing ring on the quest
         ring.gameObject.SetActive(true);

@@ -9,7 +9,7 @@ using TMPro;
 // their 1st quest (save progress) and their 3rd quest (claim the reward). Built by Tools > Front End > Build.
 // Saves sign-ups to Firebase when GameSystems > FirebaseService has a Project ID + API key,
 // otherwise falls back to saving on this device only.
-public class FrontEndUI : MonoBehaviour
+public partial class FrontEndUI : MonoBehaviour
 {
     [Header("Roots")]
     public GameObject frontEndRoot;     // whole home screen (background + panels)
@@ -28,11 +28,13 @@ public class FrontEndUI : MonoBehaviour
 
     [Header("Login")]
     public TMP_InputField loginEmail;
+    public TMP_InputField loginPassword;
     public TMP_Text loginError;
 
     [Header("Sign up")]
     public TMP_InputField signupName;
     public TMP_InputField signupEmail;
+    public TMP_InputField signupPassword;
     public TMP_Text signupError;
 
     [Header("HUD")]
@@ -50,6 +52,64 @@ public class FrontEndUI : MonoBehaviour
 
     bool busy;
     static bool startedThisSession;     // don't show the home screen again when coming back from a minigame
+
+    public static FrontEndUI Instance { get; private set; }
+    public static event System.Action OnGameStarted;     // home screen closed, player is in the game (controls help listens)
+
+    void Awake() { Instance = this; EnsurePasswordFields(); }
+
+    // Password boxes: made here at runtime under the email box (so the scene/prefab doesn't need rebuilding).
+    // If the front end is rebuilt with Tools > Front End, the builder makes them and this does nothing.
+    void EnsurePasswordFields()
+    {
+        if (loginPassword == null && loginEmail != null)
+            loginPassword = AddPasswordBelow(loginEmail, "Password", "Your password");
+        if (signupPassword == null && signupEmail != null)
+            signupPassword = AddPasswordBelow(signupEmail, "Password (at least " + AccountManager.MinPasswordLength + " characters)", "Make a password");
+    }
+
+    static TMP_InputField AddPasswordBelow(TMP_InputField email, string labelText, string placeholder)
+    {
+        const float D = 140f;
+        var er = (RectTransform)email.transform;
+        var panel = (RectTransform)er.parent;
+        float emailY = er.anchoredPosition.y;
+
+        // make room: everything below the email box moves down, the panel grows (and stays centred)
+        foreach (RectTransform c in panel)
+            if (c != er && c.anchorMin == c.anchorMax && c.anchoredPosition.y < emailY - 1f)
+                c.anchoredPosition -= new Vector2(0, D);
+        panel.sizeDelta += new Vector2(0, D);
+        panel.anchoredPosition += new Vector2(0, D / 2f);
+
+        // label: copy of the "Email" label
+        TMP_Text emailLabel = null;
+        foreach (RectTransform c in panel)
+        {
+            var t = c.GetComponent<TMP_Text>();
+            if (t != null && c.name.Contains("EmailLabel")) { emailLabel = t; break; }
+        }
+        if (emailLabel != null)
+        {
+            var l = Instantiate(emailLabel.gameObject, panel).GetComponent<TMP_Text>();
+            l.name = "PasswordLabel"; l.text = labelText;
+            ((RectTransform)l.transform).anchoredPosition = ((RectTransform)emailLabel.transform).anchoredPosition - new Vector2(0, D);
+        }
+
+        var go = Instantiate(email.gameObject, panel);
+        go.name = "PasswordInput";
+        var rt = (RectTransform)go.transform;
+        rt.anchoredPosition = er.anchoredPosition - new Vector2(0, D);
+        var f = go.GetComponent<TMP_InputField>();
+        f.text = "";
+        f.contentType = TMP_InputField.ContentType.Password;
+        f.inputType = TMP_InputField.InputType.Password;
+        f.asteriskChar = '*';
+        f.characterLimit = 64;
+        if (f.placeholder is TMP_Text ph) ph.text = placeholder;
+        f.ForceLabelUpdate();
+        return f;
+    }
 
     FirebaseService Fb => FirebaseService.Instance != null && FirebaseService.Instance.IsConfigured ? FirebaseService.Instance : null;
 
@@ -111,6 +171,7 @@ public class FrontEndUI : MonoBehaviour
         if (loginAltLabel) loginAltLabel.text = inGamePopup ? "NEW HERE? SIGN UP" : "NEW HERE? PLAY AS GUEST";
         loginError.text = "";
         loginEmail.text = "";
+        if (loginPassword) loginPassword.text = "";
         loginEmail.Select();
     }
 
@@ -119,6 +180,7 @@ public class FrontEndUI : MonoBehaviour
         Show(signupPanel);
         signupError.text = "";
         signupName.text = ""; signupEmail.text = "";
+        if (signupPassword) signupPassword.text = "";
         signupName.Select();
     }
 
@@ -136,133 +198,33 @@ public class FrontEndUI : MonoBehaviour
         if (inGamePopup) Show(signupPanel); else PlayAsGuest();
     }
 
-    // ---------------- sign-up pop-up during the game ----------------
-    void OnSceneLoaded(Scene s, LoadSceneMode m)
-    {
-        if (isActiveAndEnabled) StartCoroutine(CheckSoon());
-    }
-
-    IEnumerator CheckSoon()
-    {
-        yield return new WaitForSeconds(0.6f);   // let the map load and the player arrive first
-        CheckSignupPrompt();
-    }
-
-    // guests only, only on the map, once per milestone
-    void CheckSignupPrompt()
-    {
-        if (AccountManager.LoggedIn || !startedThisSession || frontEndRoot.activeSelf || !InMap()) return;
-        var qm = QuestManager.Instance;
-        if (qm == null || askToSignUpAfter == null || askToSignUpAfter.Length == 0) return;
-
-        int done = qm.CompletedNames().Count;
-        int asked = PlayerPrefs.GetInt(ASKED_KEY, 0);
-        int due = 0, last = 0;
-        foreach (var n in askToSignUpAfter)
-        {
-            last = Mathf.Max(last, n);
-            if (done >= n && n > asked) due = Mathf.Max(due, n);
-        }
-        if (due == 0) return;
-
-        PlayerPrefs.SetInt(ASKED_KEY, due); PlayerPrefs.Save();
-        if (due >= last)
-            OpenSignupPopup("CLAIM YOUR REWARD",
-                "You cleared " + done + " quests! Sign up so we can send your e-certificate. Your progress comes with you.");
-        else
-            OpenSignupPopup("SAVE YOUR PROGRESS",
-                "Quest complete! Sign up to keep your progress and get your e-certificate when you finish.");
-    }
-
-    [ContextMenu("Test: show sign-up pop-up")]
-    public void TestSignupPopup() => OpenSignupPopup("SAVE YOUR PROGRESS", "Quest complete! Sign up to keep your progress and get your e-certificate when you finish.");
-
-    public void OpenSignupPopup(string title, string reason)
-    {
-        inGamePopup = true;
-        frontEndRoot.SetActive(true);
-        if (homeBackground) homeBackground.SetActive(false);   // show the game behind the dimmed pop-up
-        if (signupTitle) signupTitle.text = title;
-        if (signupReason) signupReason.text = reason;
-        BlockPlayer(true);
-        ShowSignup();
-    }
-
-    // "Maybe later" / back arrow on the sign-up panel
-    public void SkipSignup()
-    {
-        if (inGamePopup) CloseGamePopup(); else ShowHome();
-    }
-
-    void CloseGamePopup()
-    {
-        inGamePopup = false;
-        if (homeBackground) homeBackground.SetActive(true);
-        HideFrontEnd();
-    }
-
-    // after signing up / logging in from the pop-up: keep the quests done as a guest
-    void JoinFromGame(List<string> onlineProgress)
-    {
-        var qm = QuestManager.Instance;
-        if (qm != null)
-        {
-            var guestDone = qm.CompletedNames();
-            qm.LoadProgress(AccountManager.Current.email);
-            qm.MergeCompleted(onlineProgress);
-            qm.MergeCompleted(guestDone);         // saves to this device + Firebase
-        }
-        if (playerNameText) playerNameText.text = AccountManager.DisplayName;
-        CloseGamePopup();
-    }
-
-    // ---------------- sign up ----------------
-    public void SubmitSignup()
-    {
-        if (busy) return;
-        string name = signupName.text.Trim(), email = signupEmail.text.Trim();
-        if (name.Length == 0) { signupError.text = "Please enter your name."; return; }
-        if (!AccountManager.ValidEmail(email)) { signupError.text = "Please enter a valid email."; return; }
-
-        if (Fb == null)                         // no Firebase set up yet: device only
-        {
-            var err = AccountManager.SignUp(name, email);
-            if (err != null) { signupError.text = err; return; }
-            if (inGamePopup) JoinFromGame(null); else StartGame(null);
-            return;
-        }
-
-        busy = true; signupError.text = "Creating your account...";
-        Fb.SignUp(name, email, err =>
-        {
-            busy = false;
-            if (err != null) { signupError.text = err; return; }
-            AccountManager.UseAccount(name, email);
-            if (inGamePopup) JoinFromGame(null); else StartGame(null);
-        });
-    }
+    // sign-up pop-up + sign-up submit live in "Assets/Signup & SUMO/FrontEndUI.Signup.cs"
 
     // ---------------- login ----------------
     public void SubmitLogin()
     {
         if (busy) return;
         string email = loginEmail.text.Trim();
+        string password = loginPassword != null ? loginPassword.text : "";
         if (!AccountManager.ValidEmail(email)) { loginError.text = "Please enter a valid email."; return; }
+        if (password.Length == 0) { loginError.text = "Please enter your password."; return; }
 
         if (Fb == null)
         {
-            var err = AccountManager.Login(email);
+            var err = AccountManager.Login(email, password);
             if (err != null) { loginError.text = err; return; }
             if (inGamePopup) JoinFromGame(null); else StartGame(null);
             return;
         }
 
         busy = true; loginError.text = "Logging in...";
-        Fb.Login(email, (err, name, done) =>
+        Fb.Login(email, password, (err, name, done, salt, hash) =>
         {
             busy = false;
+            // an account that could only be saved on this device (Firebase refused it) still logs in here
+            if (err != null && AccountManager.Login(email, password) == null) { if (inGamePopup) JoinFromGame(null); else StartGame(null); return; }
             if (err != null) { loginError.text = err; return; }
-            AccountManager.UseAccount(name, email);
+            AccountManager.UseAccount(name, email, salt, hash);
             if (inGamePopup) JoinFromGame(done); else StartGame(done);
         });
     }
@@ -301,6 +263,7 @@ public class FrontEndUI : MonoBehaviour
         if (gameHudRoot) gameHudRoot.SetActive(true);
         BlockPlayer(false);
         CheckSignupPrompt();       // e.g. a guest coming back with quests already done
+        OnGameStarted?.Invoke();
     }
 
     // call this to go back to the home screen from the game (e.g. a pause menu)
@@ -313,6 +276,25 @@ public class FrontEndUI : MonoBehaviour
         ShowHome();
     }
 
+    // Tab jumps to the next box on the login / sign-up forms
+    void TabBetweenFields()
+    {
+#if ENABLE_INPUT_SYSTEM
+        var k = UnityEngine.InputSystem.Keyboard.current;
+        if (k == null || !k.tabKey.wasPressedThisFrame) return;
+#else
+        if (!Input.GetKeyDown(KeyCode.Tab)) return;
+#endif
+        var order = new[] { signupName, signupEmail, signupPassword, loginEmail, loginPassword };
+        for (int i = 0; i < order.Length; i++)
+        {
+            if (order[i] == null || !order[i].isFocused) continue;
+            var next = i == 0 ? signupEmail : i == 1 ? signupPassword : i == 2 ? signupName : i == 3 ? loginPassword : loginEmail;
+            if (next != null) { next.Select(); next.ActivateInputField(); }
+            return;
+        }
+    }
+
     // stop the map player walking around behind the home screen
     static void BlockPlayer(bool blocked)
     {
@@ -322,6 +304,7 @@ public class FrontEndUI : MonoBehaviour
 
     void Update()
     {
+        TabBetweenFields();
         // Enter submits whichever form is open
 #if ENABLE_INPUT_SYSTEM
         var kb = UnityEngine.InputSystem.Keyboard.current;

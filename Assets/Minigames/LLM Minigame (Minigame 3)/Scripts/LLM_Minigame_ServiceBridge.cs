@@ -102,11 +102,11 @@ JSON SCHEMA (no markdown, no backticks):
     {
         chatHistory.Clear();
         chatHistory.Add(new OpenRouterMessage { role = "system", content = systemPrompt });
-        chatHistory.Add(new OpenRouterMessage { role = "user", content = "A secondary school student on the NYP Open House tour walks up to the server room door." });
+        chatHistory.Add(new OpenRouterMessage { role = "user", content = "A secondary school student on the NYP Open House tour walks up to the server room door. (Story: a Traffic Storm crashed the NYP Cloud; the booth's AI guide BYTE runs on the servers inside and needs a reboot. Ray the Server Admin sent the student.)" });
 
         LLM_Minigame_ResponseData openingData = new LLM_Minigame_ResponseData
         {
-            guardDialogue = "The server room is <color=#E60012>off limits</color> to visitors. Did your <color=#00A3FF>tour guide</color> send you here, or did someone leave their <color=#00A3FF>bag</color> inside?",
+            guardDialogue = "The server room is <color=#E60012>off limits</color> to visitors. Did your <color=#00A3FF>tour guide</color> send you here, or is this about that <color=#00A3FF>crashed AI guide</color>?",
             emotionKey = "Neutral",
             trustChange = 0f,
             reasonTag = "",
@@ -114,8 +114,8 @@ JSON SCHEMA (no markdown, no backticks):
             deadEndReason = "",
             presetOptions = new LLM_Minigame_PresetOption[]
             {
+                new LLM_Minigame_PresetOption { summaryText = "Help BYTE", fullDialogue = "Ray the Server Admin sent me, BYTE crashed in the Traffic Storm and needs a reboot." },
                 new LLM_Minigame_PresetOption { summaryText = "Tour Guide", fullDialogue = "Yes, our tour guide said we could ask you for a quick look inside!" },
-                new LLM_Minigame_PresetOption { summaryText = "Lost Bag", fullDialogue = "My friend left their bag by the door during the morning tour, I just need to grab it." },
                 new LLM_Minigame_PresetOption { summaryText = "Looks Cool", fullDialogue = "Neither, Sir, the glowing servers just look really cool and I wanted to see them." }
             }
         };
@@ -252,7 +252,7 @@ JSON SCHEMA (no markdown, no backticks):
 
         fallback.presetOptions = new LLM_Minigame_PresetOption[]
         {
-            new LLM_Minigame_PresetOption { summaryText = "Lost Bag", fullDialogue = "My friend left their bag near the door during the morning tour." },
+            new LLM_Minigame_PresetOption { summaryText = "Help BYTE", fullDialogue = "Ray asked me to help reboot BYTE, the booth's AI guide." },
             new LLM_Minigame_PresetOption { summaryText = "Tour Guide", fullDialogue = "Our tour guide said we could ask to see the cloud racks." },
             new LLM_Minigame_PresetOption { summaryText = "Looks Cool", fullDialogue = "The glowing lights look like a sci-fi film, can I just look for ten seconds?" }
         };

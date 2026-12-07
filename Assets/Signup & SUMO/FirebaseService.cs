@@ -6,11 +6,13 @@ using System.Text;
 using UnityEngine;
 using UnityEngine.Networking;
 
-// Saves sign-ups (name + email) and quest progress to Firebase Cloud Firestore.
+// Saves sign-ups (name + email + password hash) and quest progress to Firebase Cloud Firestore.
 // Uses Firestore's REST API (UnityWebRequest), so it works in WebGL builds,
 // where the official Firebase Unity SDK does not.
 //
-// Firestore layout:  players/{sha256(email)} = { name, email, createdAt, done[], updatedAt }
+// Firestore layout:  players/{sha256(email)} = { name, email, salt, hash, createdAt, done[], updatedAt }
+// The password itself is never sent: only a salted PBKDF2 hash (AccountManager.HashPassword).
+// To wipe every account: Tools > Open House > Reset Login Database.
 // Put your Firebase Project ID + Web API key on this component (GameSystems > FirebaseService).
 public class FirebaseService : MonoBehaviour
 {
@@ -21,6 +23,8 @@ public class FirebaseService : MonoBehaviour
     public string webApiKey = "";
     public string collection = "players";
     public int timeoutSeconds = 10;
+
+    public const string Refused = "Server refused the request (check Firestore rules).";
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(projectId) && !string.IsNullOrWhiteSpace(webApiKey);
 
@@ -45,14 +49,16 @@ public class FirebaseService : MonoBehaviour
 
     // ------------------------------------------------------------ sign up
     // callback(error) - error is null on success
-    public void SignUp(string name, string email, Action<string> callback) => StartCoroutine(SignUpRoutine(name, email, callback));
+    public void SignUp(string name, string email, string salt, string hash, Action<string> callback) => StartCoroutine(SignUpRoutine(name, email, salt, hash, callback));
 
-    IEnumerator SignUpRoutine(string name, string email, Action<string> callback)
+    IEnumerator SignUpRoutine(string name, string email, string salt, string hash, Action<string> callback)
     {
         string url = $"{Base}?documentId={DocId(email)}&key={webApiKey.Trim()}";
         string body = "{\"fields\":{" +
                       "\"name\":{\"stringValue\":" + Json(name.Trim()) + "}," +
                       "\"email\":{\"stringValue\":" + Json(email.Trim().ToLowerInvariant()) + "}," +
+                      "\"salt\":{\"stringValue\":" + Json(salt) + "}," +
+                      "\"hash\":{\"stringValue\":" + Json(hash) + "}," +
                       "\"createdAt\":{\"timestampValue\":\"" + DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ") + "\"}," +
                       "\"done\":{\"arrayValue\":{}}" +
                       "}}";
@@ -60,29 +66,50 @@ public class FirebaseService : MonoBehaviour
         {
             yield return req.SendWebRequest();
             if (req.result == UnityWebRequest.Result.Success) { callback(null); yield break; }
-            if (req.responseCode == 409) { callback("That email already has an account. Log in instead."); yield break; }
-            callback(NetError(req));
+            if (req.responseCode != 409) { callback(NetError(req)); yield break; }
+        }
+
+        // 409 = an account with this email exists. Old accounts from before passwords (no hash) count as
+        // reset: signing up again takes the account over with the new password and fresh progress.
+        string docUrl = $"{Base}/{DocId(email)}?key={webApiKey.Trim()}";
+        using (var get = Request(docUrl, "GET", null))
+        {
+            yield return get.SendWebRequest();
+            if (get.result != UnityWebRequest.Result.Success) { callback(NetError(get)); yield break; }
+            var doc = JsonUtility.FromJson<Doc>(get.downloadHandler.text);
+            if (!string.IsNullOrEmpty(doc?.fields?.hash?.stringValue)) { callback("That email already has an account. Log in instead."); yield break; }
+        }
+        string mask = "&updateMask.fieldPaths=name&updateMask.fieldPaths=email&updateMask.fieldPaths=salt&updateMask.fieldPaths=hash" +
+                      "&updateMask.fieldPaths=createdAt&updateMask.fieldPaths=done";
+        using (var put = Request(docUrl + mask, "PATCH", body))
+        {
+            yield return put.SendWebRequest();
+            callback(put.result == UnityWebRequest.Result.Success ? null : NetError(put));
         }
     }
 
     // ------------------------------------------------------------ login
-    // callback(error, name, completedQuests)
-    public void Login(string email, Action<string, string, List<string>> callback) => StartCoroutine(LoginRoutine(email, callback));
+    // checks the password against the saved hash. callback(error, name, completedQuests, salt, hash)
+    public void Login(string email, string password, Action<string, string, List<string>, string, string> callback) => StartCoroutine(LoginRoutine(email, password, callback));
 
-    IEnumerator LoginRoutine(string email, Action<string, string, List<string>> callback)
+    const string WRONG = "Wrong email or password.";
+
+    IEnumerator LoginRoutine(string email, string password, Action<string, string, List<string>, string, string> callback)
     {
         string url = $"{Base}/{DocId(email)}?key={webApiKey.Trim()}";
         using (var req = Request(url, "GET", null))
         {
             yield return req.SendWebRequest();
-            if (req.responseCode == 404) { callback("No account with that email yet. Play as guest - you can sign up after your first quest.", null, null); yield break; }
-            if (req.result != UnityWebRequest.Result.Success) { callback(NetError(req), null, null); yield break; }
+            if (req.responseCode == 404) { callback(WRONG, null, null, null, null); yield break; }
+            if (req.result != UnityWebRequest.Result.Success) { callback(NetError(req), null, null, null, null); yield break; }
 
             var doc = JsonUtility.FromJson<Doc>(req.downloadHandler.text);
+            string salt = doc?.fields?.salt?.stringValue, hash = doc?.fields?.hash?.stringValue;
+            if (!AccountManager.CheckHash(password, salt, hash)) { callback(WRONG, null, null, null, null); yield break; }
             var done = new List<string>();
             if (doc?.fields?.done?.arrayValue?.values != null)
                 foreach (var v in doc.fields.done.arrayValue.values) done.Add(v.stringValue);
-            callback(null, doc?.fields?.name?.stringValue ?? "Player", done);
+            callback(null, doc?.fields?.name?.stringValue ?? "Player", done, salt, hash);
         }
     }
 
@@ -124,7 +151,7 @@ public class FirebaseService : MonoBehaviour
     {
         if (req.result == UnityWebRequest.Result.ConnectionError) return "Can't reach the server. Check the internet connection.";
         Debug.LogWarning($"[Firebase] {req.responseCode} {req.error}\n{req.downloadHandler?.text}");
-        if (req.responseCode == 403) return "Server refused the request (check Firestore rules).";
+        if (req.responseCode == 403) return Refused;
         return "Something went wrong. Please try again.";
     }
 
@@ -151,7 +178,7 @@ public class FirebaseService : MonoBehaviour
 
     // Firestore document shape (only the fields we read)
     [Serializable] class Doc { public Fields fields; }
-    [Serializable] class Fields { public Str name; public Str email; public Arr done; }
+    [Serializable] class Fields { public Str name; public Str email; public Str salt; public Str hash; public Arr done; }
     [Serializable] class Str { public string stringValue; }
     [Serializable] class Arr { public ArrInner arrayValue; }
     [Serializable] class ArrInner { public List<Str> values; }
