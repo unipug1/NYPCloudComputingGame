@@ -4,6 +4,9 @@ using UnityEngine;
 // Draws a walking path (moving dots) from the player to the quest picked in the quest panel.
 // The walkable grid is baked by Tools > Gameplay > Build Map Gameplay (floors = walkable,
 // tilemaps with colliders + NPC/station bodies = blocked), so nothing heavy runs at start-up.
+// Teleport pads (ZoneTeleporter + Arrival Point, e.g. made with Tools > Open House > Add TP pad pair) are links in the
+// path: if the quest is only reachable through a pad, the dots lead to that pad and the ring sits on it; after you
+// teleport, the path carries on from the other side. Pads are picked up automatically, no re-bake needed.
 public class PathGuide : MonoBehaviour
 {
     [Header("Baked grid (filled by the builder)")]
@@ -33,6 +36,12 @@ public class PathGuide : MonoBehaviour
     Vector2Int lastStart = new Vector2Int(int.MinValue, 0);
     bool warned;
 
+    // teleport links: entry cell -> exit cell (refreshed every few seconds, so pads you place are picked up)
+    struct Link { public int entry, exit; public Vector3 pad; }
+    readonly List<Link> links = new List<Link>();
+    float linkTimer;
+    Vector3? viaPad;                        // set when the route goes through a teleport pad
+
     void Start()
     {
         var p = GameObject.FindWithTag("Player");
@@ -54,14 +63,14 @@ public class PathGuide : MonoBehaviour
         if (q != trackedQuest) { trackedQuest = q; repathTimer = 0; lastStart = new Vector2Int(int.MinValue, 0); }
         targetPos = QuestNpcState.GuideTarget(q, area.transform.position);   // talk-in-order quests move the target along
 
-        // pulsing ring on the quest
+        // pulsing ring on the quest (or on the teleport pad to take first)
         ring.gameObject.SetActive(true);
-        ring.transform.position = targetPos;
+        ring.transform.position = viaPad ?? targetPos;
         float pulse = 1.6f + 0.35f * Mathf.Sin(Time.time * 5f);
         ring.transform.localScale = new Vector3(pulse, pulse, 1);
         var rc = dotColor; rc.a = 0.35f + 0.2f * Mathf.Sin(Time.time * 5f); ring.color = rc;
 
-        if (Vector2.Distance(player.position, targetPos) < arriveDistance) { HideDots(); return; }
+        if (viaPad == null && Vector2.Distance(player.position, targetPos) < arriveDistance) { HideDots(); return; }
 
         repathTimer -= Time.deltaTime;
         var start = ToCell(player.position);
@@ -104,6 +113,9 @@ public class PathGuide : MonoBehaviour
     void FindPath(Vector3 from, Vector3 to)
     {
         path.Clear();
+        viaPad = null;
+        linkTimer -= repathEvery;
+        if (linkTimer <= 0) { linkTimer = 2f; RefreshLinks(); }
         var s = NearestOpen(ToCell(from));
         var g = NearestOpen(ToCell(to));
         if (!In(s) || !In(g)) return;
@@ -112,10 +124,18 @@ public class PathGuide : MonoBehaviour
         var gScore = new float[n];
         var came = new int[n];
         var closed = new bool[n];
+        var viaTp = new bool[n];                      // reached this cell by teleporting
+        Dictionary<int, List<Link>> byEntry = null;
+        if (links.Count > 0)
+        {
+            byEntry = new Dictionary<int, List<Link>>();
+            foreach (var l in links) { if (!byEntry.TryGetValue(l.entry, out var ls)) byEntry[l.entry] = ls = new List<Link>(); ls.Add(l); }
+        }
+        float hw = links.Count > 0 ? 0f : 1f;         // with teleports the straight-line guess can mislead: plain Dijkstra
         for (int i = 0; i < n; i++) { gScore[i] = float.MaxValue; came[i] = -1; }
         var open = new Heap();
         int si = s.y * width + s.x, gi = g.y * width + g.x;
-        gScore[si] = 0; open.Push(si, H(s, g));
+        gScore[si] = 0; open.Push(si, hw * H(s, g));
 
         int guard = 0;
         int best = si; float bestH = H(s, g);          // closest we got, in case there's no way in yet
@@ -137,18 +157,39 @@ public class PathGuide : MonoBehaviour
                 if (closed[ni]) continue;
                 float ng = gScore[cur] + (d >= 4 ? 1.4142f : 1f);
                 if (ng >= gScore[ni]) continue;
-                gScore[ni] = ng; came[ni] = cur;
-                open.Push(ni, ng + H(nb, g));
+                gScore[ni] = ng; came[ni] = cur; viaTp[ni] = false;
+                open.Push(ni, ng + hw * H(nb, g));
             }
+            if (byEntry != null && byEntry.TryGetValue(cur, out var outs))
+                foreach (var l in outs)
+                {
+                    if (closed[l.exit]) continue;
+                    float ng = gScore[cur] + 2f;
+                    if (ng >= gScore[l.exit]) continue;
+                    gScore[l.exit] = ng; came[l.exit] = cur; viaTp[l.exit] = true;
+                    open.Push(l.exit, ng + hw * H(new Vector2Int(l.exit % width, l.exit / width), g));
+                }
         }
         // no full route (e.g. a closed door) -> lead to the closest reachable spot, then straight to the quest
         bool reached = came[gi] >= 0 || si == gi;
         int end = reached ? gi : best;
         if (!reached && !warned) { warned = true; Debug.Log("[PathGuide] No walkable route to " + trackedQuest + " (closed door / blocked tiles?) - showing the closest way."); }
 
+        var chain = new List<int>();
+        for (int i = end; i >= 0; i = came[i]) { chain.Add(i); if (i == si) break; }
+        chain.Reverse();
+        // only show the way to the FIRST teleport pad on the route; after teleporting it re-paths from there
+        for (int j = 1; j < chain.Count; j++)
+            if (viaTp[chain[j]])
+            {
+                int entry = chain[j - 1];
+                foreach (var l in links) if (l.entry == entry && l.exit == chain[j]) { viaPad = l.pad; break; }
+                chain.RemoveRange(j, chain.Count - j);
+                reached = true;            // don't draw the last straight hop to the quest
+                break;
+            }
         var cells = new List<Vector2Int>();
-        for (int i = end; i >= 0; i = came[i]) { cells.Add(new Vector2Int(i % width, i / width)); if (i == si) break; }
-        cells.Reverse();
+        foreach (var i in chain) cells.Add(new Vector2Int(i % width, i / width));
 
         // string-pull: skip points we can see past
         path.Add(player.position);
@@ -161,7 +202,21 @@ public class PathGuide : MonoBehaviour
             path.Add(ToWorld(cells[far]));
             k = far;
         }
-        if (!reached) path.Add(new Vector2(to.x, to.y));
+        if (viaPad != null) path.Add(new Vector2(viaPad.Value.x, viaPad.Value.y));
+        else if (!reached) path.Add(new Vector2(to.x, to.y));
+    }
+
+    void RefreshLinks()
+    {
+        links.Clear();
+        foreach (var t in FindObjectsByType<ZoneTeleporter>(FindObjectsSortMode.None))
+        {
+            if (t.arrivalPoint == null || !t.isActiveAndEnabled) continue;
+            var e = NearestOpen(ToCell(t.transform.position), 3);
+            var x = NearestOpen(ToCell(t.arrivalPoint.position), 3);
+            if (!In(e) || !In(x)) continue;
+            links.Add(new Link { entry = e.y * width + e.x, exit = x.y * width + x.x, pad = t.transform.position });
+        }
     }
 
     static float H(Vector2Int a, Vector2Int b)

@@ -43,6 +43,15 @@ public class RoomView : MonoBehaviour
             if (g != null) Collect(child, g);
         }
 
+        // teleport pads placed by hand anywhere in the scene go with the room they stand in
+        foreach (var tp in FindObjectsByType<ZoneTeleporter>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (tp.transform.IsChildOf(transform)) continue;
+            var z = MapZone.At(tp.transform.position);
+            var g = z != null ? groups.Find(x => x.zone == z) : null;
+            if (g != null) Collect(tp.transform, g);
+        }
+
         // a big reference picture of the whole floor (if one is in the scene) would show through the hidden rooms
         foreach (var root in gameObject.scene.GetRootGameObjects())
         {

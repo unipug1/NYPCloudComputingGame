@@ -60,6 +60,14 @@ public static class MapGameplayBuilder
         PrepareSprites();
         font = TMP_Settings.defaultFontAsset;
 
+        // NPCs / visitors you moved by hand keep their spot: remember where each one stands before rebuilding
+        // (to reset them all, delete "Gameplay (generated)" and build again)
+        kept.Clear();
+        foreach (var r in scene.GetRootGameObjects())
+            if (r.name == ROOT_NAME)
+                foreach (Transform c in r.transform)
+                    if (c.name.StartsWith("NPC") || c.name.StartsWith("Roaming Visitor") || c.GetComponent<DialogueTrigger>() != null)
+                        kept[c.name] = c.position;
         foreach (var r in scene.GetRootGameObjects())
             if (r.name == ROOT_NAME || r.name == "QuestAreas") Object.DestroyImmediate(r);
         var gen = new GameObject(ROOT_NAME);
@@ -1184,8 +1192,11 @@ public static class MapGameplayBuilder
         ss.text = t;
     }
 
+    static readonly Dictionary<string, Vector3> kept = new Dictionary<string, Vector3>();
+
     static GameObject Character(GameObject gen, string objName, string displayName, Color color, Vector3 pos, float talkRadius)
     {
+        if (kept.TryGetValue(objName, out var moved)) pos = moved;      // placed by hand last time
         bodies.Add(pos);
         var go = new GameObject(objName);
         go.transform.SetParent(gen.transform, false);
@@ -1482,7 +1493,7 @@ public static class MapGameplayBuilder
                 if (fr == null || fr[0] == null) continue;
                 var go = new GameObject("Roaming Visitor " + n);
                 go.transform.SetParent(gen.transform, false);
-                go.transform.position = pos;
+                go.transform.position = kept.TryGetValue(go.name, out var movedTo) ? movedTo : pos;
                 float h = 32f / charPPU;
                 var body = MakeSprite(go.transform, "Body", fr[0], Color.white, baseOrder);
                 body.transform.localScale = Vector3.one;
