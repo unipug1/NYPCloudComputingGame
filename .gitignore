@@ -15,6 +15,14 @@
 /[Uu]ser[Ss]ettings/
 *.log
 
+# AI backend dependencies and local kiosk credentials
+/backend/node_modules/
+/backend/*.local.*
+/backend/.env*
+/deployment/*.local.*
+**/nyp-ai-config.json
+__pycache__/
+
 # By default unity supports Blender asset imports, *.blend1 blender files do not need to be commited to version control.
 *.blend1
 *.blend1.meta
@@ -104,3 +112,14 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# local WebGL test builds (too big for git)
+/build v1/
+/build v1.zip
+/[Bb]uilds/
+*.zip
+
+# WebGL build output (published separately to DenniXDReal/nyp-cloud-game)
+/WebBuild/
+/WebBuild.request
+/WebBuild.status
