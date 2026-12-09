@@ -97,6 +97,7 @@ public class LLM_Minigame_ServiceBridge : MonoBehaviour
 {
     [Header("AI backend (Vertex primary, OpenRouter backup)")]
     [SerializeField] private string backendUrl = "";
+    [SerializeField] private string browserBackendUrl = "https://nyp-game-ai-jx6fyzmahq-as.a.run.app";
     [SerializeField] private int timeoutSeconds = 40;
 
     private readonly List<LLM_Minigame_ChatMessage> chatHistory = new List<LLM_Minigame_ChatMessage>();
@@ -107,6 +108,10 @@ public class LLM_Minigame_ServiceBridge : MonoBehaviour
 
     private void Awake()
     {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // A public browser has no kiosk or provider credentials.
+        backendUrl = browserBackendUrl;
+#else
         // Kiosk credentials live outside Assets, never in scenes or source control.
         string path = Path.Combine(Application.persistentDataPath, "nyp-ai-config.json");
 #if UNITY_EDITOR
@@ -126,6 +131,7 @@ public class LLM_Minigame_ServiceBridge : MonoBehaviour
         string environmentKey = Environment.GetEnvironmentVariable("NYP_AI_GAME_KEY");
         if (!string.IsNullOrEmpty(environmentUrl)) backendUrl = environmentUrl;
         if (!string.IsNullOrEmpty(environmentKey)) gameKey = environmentKey;
+#endif
     }
 
     public LLM_Minigame_ResponseData GetInstantOpeningLine()
@@ -156,7 +162,11 @@ public class LLM_Minigame_ServiceBridge : MonoBehaviour
         Action<LLM_Minigame_ResponseData> onComplete, Action<string> onProgress, Action onStreamReset)
     {
         Uri endpoint;
-        if (string.IsNullOrEmpty(gameKey) || !Uri.TryCreate(backendUrl, UriKind.Absolute, out endpoint) ||
+        bool needsGameKey = true;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        needsGameKey = false;
+#endif
+        if ((needsGameKey && string.IsNullOrEmpty(gameKey)) || !Uri.TryCreate(backendUrl, UriKind.Absolute, out endpoint) ||
             (endpoint.Scheme != "https" && !(endpoint.IsLoopback && endpoint.Scheme == "http")))
         {
             Debug.LogWarning("AI backend is not configured; using offline dialogue.");
@@ -187,7 +197,7 @@ public class LLM_Minigame_ServiceBridge : MonoBehaviour
             });
             request.downloadHandler = handler;
             request.SetRequestHeader("Content-Type", "application/json");
-            request.SetRequestHeader("X-Game-Key", gameKey);
+            if (needsGameKey) request.SetRequestHeader("X-Game-Key", gameKey);
             yield return request.SendWebRequest();
             activeRequest = null;
             if (requestGeneration != generation) yield break;

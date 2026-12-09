@@ -115,6 +115,38 @@ test('test and event budgets are separate, with Singapore date boundaries and fi
   assert.throws(() => phaseAt(Date.parse('2027-01-09T16:00:00Z')), /event_finished/);
 });
 
+test('GitHub Pages browser access requires opt-in and the exact allowed origin', async t => {
+  const origin = 'https://dennixdreal.github.io';
+  const headers = { Origin: origin, 'X-Game-Key': '' };
+  const disabled = await fixture(t, { config: { allowedOrigins: [origin] } });
+  assert.equal((await disabled.post(turn(), 0, headers)).status, 401);
+  const { post, url, store } = await fixture(t, { config: { browserEnabled: true, allowedOrigins: [origin] } });
+  const preflight = await fetch(`${url}/v1/turn`, { method: 'OPTIONS', headers: { Origin: origin,
+    'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type' } });
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), origin);
+  assert.equal((await fetch(`${url}/v1/turn`, { method: 'OPTIONS', headers: { Origin: 'https://evil.example' } })).status, 403);
+  assert.equal((await post(turn(), 0, { 'X-Game-Key': '' })).status, 401);
+  assert.equal((await post(turn(), 0, { ...headers, Origin: `${origin}.evil.example` })).status, 403);
+  assert.equal((await post(turn(), 0, { ...headers, 'X-Game-Key': 'invalid' })).status, 401);
+  const input = turn();
+  assert.equal((await post(input, 0, headers)).frames.at(-1).provider, 'vertex');
+  assert.equal((await post({ ...turn(), sessionId: input.sessionId }, 0, headers)).frames.at(-1).code, 'slow_down');
+  assert.equal(store.state.counts.testTotal, 1);
+});
+
+test('public browser sessions cannot spend the event allowance or bypass the testing cap', async t => {
+  const store = new MemoryStore();
+  const { post } = await fixture(t, { store, now: () => Date.parse('2027-01-07T05:00:00Z'),
+    config: { browserEnabled: true, allowedOrigins: ['https://dennixdreal.github.io'] } });
+  const headers = { Origin: 'https://dennixdreal.github.io', 'X-Game-Key': '' };
+  assert.equal((await post(turn(), 0, headers)).frames.at(-1).type, 'result');
+  assert.equal(store.state.counts.testTotal, 1);
+  assert.equal(store.state.counts.eventTotal, undefined);
+  store.state.counts.testTotal = LIMITS.testTotal;
+  assert.equal((await post(turn(), 0, headers)).frames.at(-1).code, 'usage_limit');
+});
+
 test('twenty independent event budget shares cannot exceed the combined allowance', () => {
   const shares = Array.from({ length: 20 }, () => emptyState());
   for (const state of shares) {

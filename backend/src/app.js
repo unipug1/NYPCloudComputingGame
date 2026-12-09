@@ -36,8 +36,9 @@ export function createApp({ config, store, providers, now = Date.now, log = cons
       const supplied = String(req.headers['x-game-key'] || '');
       if (supplied.length > 200) throw new GameError('unauthorized', 401);
       const hashed = digest(supplied);
-      const device = deviceKeys.find(entry => timingSafeEqual(entry.hash, hashed))?.device;
-      if (!device) throw new GameError('unauthorized', 401);
+      let device = deviceKeys.find(entry => timingSafeEqual(entry.hash, hashed))?.device;
+      const browser = !supplied && config.browserEnabled === true && origin && config.allowedOrigins.includes(origin);
+      if (!device && !browser) throw new GameError('unauthorized', 401);
       if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '')) throw new GameError('content_type', 415);
       const chunks = []; let size = 0;
       for await (const chunk of req) {
@@ -48,6 +49,9 @@ export function createApp({ config, store, providers, now = Date.now, log = cons
       let input;
       try { input = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { throw new GameError('invalid_json', 400); }
       const turn = validateTurn(input);
+      // Public browser sessions are not kiosk credentials. Their requests share
+      // the existing testing allowance, including during the event.
+      if (browser) device = `browser-${digest(turn.sessionId).toString('hex').slice(0, 32)}`;
       requestId = turn.requestId;
       const userText = `[Current Trust: ${turn.currentTrust}/100 | Previous Topic: ${JSON.stringify(turn.lockedReason || 'NONE')}]\nVisitor: ${JSON.stringify(turn.playerText)}`;
       const messages = [...turn.history, { role: 'user', content: userText }];

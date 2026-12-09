@@ -18,7 +18,7 @@ export class FirestoreStore {
 
   async begin(device, request, now) {
     const requestRef = this.db.doc(`gameAiRequests/${request.requestId}`);
-    const { phase } = phaseAt(now);
+    const phase = device.startsWith('browser-') ? 'test' : phaseAt(now).phase;
     const counter = this.counterRef(phase, device);
     return this.db.runTransaction(async tx => {
       const [control, record, global = control] = await tx.getAll(...(phase === 'event'

@@ -133,7 +133,9 @@ def main():
     env_file.write_text('\n'.join([
         f'GOOGLE_CLOUD_PROJECT: "{project}"', 'VERTEX_MODEL: "gemini-3.5-flash-lite"',
         f'PAID_AI_ENABLED: "{str(ARGS.enable_ai).lower()}"',
-        'OPENROUTER_MODEL: "nvidia/nemotron-3.5-lightning:free"', 'ALLOWED_ORIGINS: ""',
+        'OPENROUTER_MODEL: "nvidia/nemotron-3.5-lightning:free"',
+        'ALLOWED_ORIGINS: ' + json.dumps(','.join(ARGS.browser_origin)),
+        'BROWSER_AI_ENABLED: "' + str(bool(ARGS.browser_origin)).lower() + '"',
     ]) + '\n')
     cli('run', 'deploy', SERVICE, '--project=' + project, '--region=' + REGION, '--image=' + image,
         '--service-account=' + runtime, '--allow-unauthenticated', '--ingress=all',
@@ -162,5 +164,7 @@ if __name__ == '__main__':
     parser.add_argument('--project', required=True)
     parser.add_argument('--billing-account', required=True)
     parser.add_argument('--enable-ai', action='store_true')
+    parser.add_argument('--browser-origin', action='append', default=[],
+                        help='Explicit public browser origin, e.g. https://dennixdreal.github.io; repeat for more origins')
     ARGS = parser.parse_args()
     main()

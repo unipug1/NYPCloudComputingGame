@@ -10,6 +10,7 @@ const config = {
   openRouterModel: process.env.OPENROUTER_MODEL || 'nvidia/nemotron-3.5-lightning:free',
   deviceKeys: JSON.parse(process.env.GAME_DEVICE_KEYS || '{}'),
   allowedOrigins: (process.env.ALLOWED_ORIGINS || '').split(',').filter(Boolean),
+  browserEnabled: process.env.BROWSER_AI_ENABLED === 'true',
   paidAiEnabled: process.env.PAID_AI_ENABLED === 'true',
 };
 if (!config.projectId) throw new Error('GOOGLE_CLOUD_PROJECT is required');

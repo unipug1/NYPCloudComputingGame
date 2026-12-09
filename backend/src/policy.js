@@ -37,7 +37,9 @@ export function validateTurn(input) {
 
 // Pure state transitions shared by Firestore and the concurrent test store.
 export function admit(state, { device, request, now, quotaSlots = 1 }) {
-  const { phase, day } = phaseAt(now);
+  const calendar = phaseAt(now);
+  const { day } = calendar;
+  const phase = device.startsWith('browser-') ? 'test' : calendar.phase;
   const cached = state.requests[request.requestId];
   if (cached) {
     if (cached.device !== device || cached.fingerprint !== request.fingerprint)

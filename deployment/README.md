@@ -62,7 +62,24 @@ gcloud run services update nyp-game-ai --project=project-bbbe7f81-286f-4758-9d6 
 
 Deployment writes ignored per-device configuration files to `deployment/kiosk-configs.local.d/`, and configures this Unity Editor as kiosk01 in `UserSettings/nyp-ai-config.json`. Keep the `device-keys.local.json` file private; the authoritative keys are also in Secret Manager. Give each game computer a different kiosk configuration to avoid sharing its concurrency slot.
 
-For a standalone build, copy its kiosk JSON to `Application.persistentDataPath/nyp-ai-config.json`, or set `NYP_AI_URL` and `NYP_AI_GAME_KEY` in that process's environment. Provider keys must never be put in these files. The keys are intended for the 20 controlled event computers, not an unrestricted public browser release. Browser origins are denied by default; a WebGL release needs an explicit origin allowlist and a client streaming test because browser buffering can differ from the desktop player.
+For a standalone build, copy its kiosk JSON to `Application.persistentDataPath/nyp-ai-config.json`, or set `NYP_AI_URL` and `NYP_AI_GAME_KEY` in that process's environment. Provider keys must never be put in these files. The keys are intended for the 20 controlled event computers.
+
+## GitHub Pages browser builds
+
+WebGL uses the public `browserBackendUrl` field and sends no kiosk or provider key. The server must explicitly enable `BROWSER_AI_ENABLED=true` and allow the exact page origin in `ALLOWED_ORIGINS` (`https://dennixdreal.github.io`, without the repository path). When provisioning again, preserve browser support with `--browser-origin https://dennixdreal.github.io`; this flag can be repeated. AI still requires the existing `--enable-ai` flag.
+
+Public browser sessions share the existing **100 provider attempts per Singapore day and 500 total testing attempts** with desktop testing, including failed calls and backups. This is a public demo allowance, not an authenticated kiosk identity: CORS is not authentication, session IDs can be recreated, and the shared persistent allowance is the spending boundary. Browser traffic cannot spend the 18,000 event kiosk attempts; even during event dates it uses the testing allowance. Existing pause controls, the paid-AI switch, and the final January 10 shutdown apply. During event dates, browser demo leases and the twenty kiosk leases use separate pools.
+
+The current published GitHub Pages build predates the backend integration. To repair that build without replacing its scenes or requiring Unity:
+
+```powershell
+gh repo clone DenniXDReal/nyp-cloud-game Build/github-pages-hotfix -- --depth 1
+python deployment/prepare-github-pages.py Build/github-pages-hotfix
+```
+
+Publish the three changed files: `index.html`, `ai-bridge.js`, and `Build/WebBuild.data.unityweb`. The adapter translates the old Unity requests and replies, strips all old authorization headers, and forwards only validated game inputs to Cloud Run. The preparation script removes embedded OpenRouter credentials while preserving binary offsets and Unity's gzip marker, then changes the data URL to invalidate the old browser cache. Revoke the old exposed provider key in its owning OpenRouter account; removing it from the current files does not remove it from Git history or already downloaded builds.
+
+New Unity WebGL builds use the backend directly and do not need this compatibility script. The fixed public build can run on a GitHub Pages fork for preview; production changes in Denni's repository require a maintainer merge because the available GitHub accounts lack write access.
 
 ## Verification and event preparation
 
