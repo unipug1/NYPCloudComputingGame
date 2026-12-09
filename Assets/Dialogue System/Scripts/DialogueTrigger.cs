@@ -89,7 +89,7 @@ public class DialogueTrigger : MonoBehaviour
             bool interactPressed = false;
             if (Keyboard.current != null)
             {
-                interactPressed = Keyboard.current.fKey.wasPressedThisFrame || Keyboard.current.eKey.wasPressedThisFrame;
+                interactPressed = (Keyboard.current.fKey.wasPressedThisFrame || Keyboard.current.eKey.wasPressedThisFrame) && !TypingGuard.IsTyping;
             }
 
             if (interactPressed)

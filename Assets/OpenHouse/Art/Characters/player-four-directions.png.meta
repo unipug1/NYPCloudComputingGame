@@ -1,0 +1,743 @@
+fileFormatVersion: 2
+guid: 1714dff9fc20c8045bb1c0699d6423aa
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -5903046010328468450
+    second: player-four-directions_0
+  - first:
+      213: -5589621286225266366
+    second: player-four-directions_1
+  - first:
+      213: -1190685480896562688
+    second: player-four-directions_2
+  - first:
+      213: -873562679154197832
+    second: player-four-directions_3
+  - first:
+      213: -3536158563081312618
+    second: player-four-directions_4
+  - first:
+      213: -8108865856371836908
+    second: player-four-directions_5
+  - first:
+      213: -2108274062999611823
+    second: player-four-directions_6
+  - first:
+      213: -2356976068223281018
+    second: player-four-directions_7
+  - first:
+      213: 8685795550084842408
+    second: player-four-directions_8
+  - first:
+      213: 1184889418097030053
+    second: player-four-directions_9
+  - first:
+      213: -202905988035478662
+    second: player-four-directions_10
+  - first:
+      213: 2989995897107137069
+    second: player-four-directions_11
+  - first:
+      213: 2699010013287134645
+    second: player-four-directions_12
+  - first:
+      213: 3811753182383792882
+    second: player-four-directions_13
+  - first:
+      213: 2096413171254877788
+    second: player-four-directions_14
+  - first:
+      213: 5226991422263159929
+    second: player-four-directions_15
+  - first:
+      213: 9176782368317510859
+    second: player-four-directions_16
+  - first:
+      213: 7384085256374033923
+    second: player-four-directions_17
+  - first:
+      213: 1250645367623312498
+    second: player-four-directions_18
+  - first:
+      213: -8280380195391325580
+    second: player-four-directions_19
+  - first:
+      213: -5881597695763596182
+    second: player-four-directions_0_0
+  - first:
+      213: 2383227897798712389
+    second: player-four-directions_0_1
+  - first:
+      213: 3099534576270391706
+    second: player-four-directions_0_2
+  - first:
+      213: 6834206514699943346
+    second: player-four-directions_0_3
+  - first:
+      213: 8485545771949289706
+    second: player-four-directions_0_4
+  - first:
+      213: 7191159992143610909
+    second: player-four-directions_1_0
+  - first:
+      213: 8150636871458389864
+    second: player-four-directions_1_1
+  - first:
+      213: 5095248992269226478
+    second: player-four-directions_1_2
+  - first:
+      213: -4461301372084165357
+    second: player-four-directions_1_3
+  - first:
+      213: -7066043097165643220
+    second: player-four-directions_1_4
+  - first:
+      213: 7919286989300399390
+    second: player-four-directions_2_0
+  - first:
+      213: -3871475207089940211
+    second: player-four-directions_2_1
+  - first:
+      213: 4461686928677851909
+    second: player-four-directions_2_2
+  - first:
+      213: -3640752565298199347
+    second: player-four-directions_2_3
+  - first:
+      213: 1614214695146821191
+    second: player-four-directions_2_4
+  - first:
+      213: -5942143318276514476
+    second: player-four-directions_3_0
+  - first:
+      213: -6427981628471751585
+    second: player-four-directions_3_1
+  - first:
+      213: 9101811661067451857
+    second: player-four-directions_3_2
+  - first:
+      213: -352814892302857948
+    second: player-four-directions_3_3
+  - first:
+      213: -7348038611616480522
+    second: player-four-directions_3_4
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 20.222223
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WindowsStoreApps
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: player-four-directions_0_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 96
+        width: 32
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a6c3148ce0e506ea0800000000000000
+      internalID: -5881597695763596182
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: player-four-directions_0_1
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 96
+        width: 32
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 54cd71b652de21120800000000000000
+      internalID: 2383227897798712389
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: player-four-directions_0_2
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 96
+        width: 32
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a9933ab6642c30b20800000000000000
+      internalID: 3099534576270391706
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: player-four-directions_0_3
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 96
+        width: 32
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2bdb95ead9af7de50800000000000000
+      internalID: 6834206514699943346
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: player-four-directions_0_4
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 96
+        width: 32
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ae0fa56dbe6b2c570800000000000000
+      internalID: 8485545771949289706
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: player-four-directions_1_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 64
+        width: 32
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d1488b699e12cc360800000000000000
+      internalID: 7191159992143610909
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: player-four-directions_1_1
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 64
+        width: 32
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 86f7a78fc01ec1170800000000000000
+      internalID: 8150636871458389864
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: player-four-directions_1_2
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 64
+        width: 32
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ee1df5276f5f5b640800000000000000
+      internalID: 5095248992269226478
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: player-four-directions_1_3
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 64
+        width: 32
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 315e5f00a064612c0800000000000000
+      internalID: -4461301372084165357
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: player-four-directions_1_4
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 64
+        width: 32
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c2247d99d3f50fd90800000000000000
+      internalID: -7066043097165643220
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: player-four-directions_2_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 32
+        width: 32
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e1d7f9ffe85f6ed60800000000000000
+      internalID: 7919286989300399390
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: player-four-directions_2_1
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 32
+        width: 32
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d091ca4afc1c54ac0800000000000000
+      internalID: -3871475207089940211
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: player-four-directions_2_2
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 32
+        width: 32
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 503d8d26f981bed30800000000000000
+      internalID: 4461686928677851909
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: player-four-directions_2_3
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 32
+        width: 32
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dc40f46d4d2797dc0800000000000000
+      internalID: -3640752565298199347
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: player-four-directions_2_4
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 32
+        width: 32
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 746117776b7d66610800000000000000
+      internalID: 1614214695146821191
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: player-four-directions_3_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 32
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 45ddaa58224498da0800000000000000
+      internalID: -5942143318276514476
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: player-four-directions_3_1
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 0
+        width: 32
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f5c443c04c83bc6a0800000000000000
+      internalID: -6427981628471751585
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: player-four-directions_3_2
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 0
+        width: 32
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1ddfe667b71205e70800000000000000
+      internalID: 9101811661067451857
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: player-four-directions_3_3
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 0
+        width: 32
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 42902d889bc8a1bf0800000000000000
+      internalID: -352814892302857948
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: player-four-directions_3_4
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 0
+        width: 32
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f2ceb670d5860a90800000000000000
+      internalID: -7348038611616480522
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      player-four-directions_0: -5903046010328468450
+      player-four-directions_0_0: -5881597695763596182
+      player-four-directions_0_1: 2383227897798712389
+      player-four-directions_0_2: 3099534576270391706
+      player-four-directions_0_3: 6834206514699943346
+      player-four-directions_0_4: 8485545771949289706
+      player-four-directions_1: -5589621286225266366
+      player-four-directions_10: -202905988035478662
+      player-four-directions_11: 2989995897107137069
+      player-four-directions_12: 2699010013287134645
+      player-four-directions_13: 3811753182383792882
+      player-four-directions_14: 2096413171254877788
+      player-four-directions_15: 5226991422263159929
+      player-four-directions_16: 9176782368317510859
+      player-four-directions_17: 7384085256374033923
+      player-four-directions_18: 1250645367623312498
+      player-four-directions_19: -8280380195391325580
+      player-four-directions_1_0: 7191159992143610909
+      player-four-directions_1_1: 8150636871458389864
+      player-four-directions_1_2: 5095248992269226478
+      player-four-directions_1_3: -4461301372084165357
+      player-four-directions_1_4: -7066043097165643220
+      player-four-directions_2: -1190685480896562688
+      player-four-directions_2_0: 7919286989300399390
+      player-four-directions_2_1: -3871475207089940211
+      player-four-directions_2_2: 4461686928677851909
+      player-four-directions_2_3: -3640752565298199347
+      player-four-directions_2_4: 1614214695146821191
+      player-four-directions_3: -873562679154197832
+      player-four-directions_3_0: -5942143318276514476
+      player-four-directions_3_1: -6427981628471751585
+      player-four-directions_3_2: 9101811661067451857
+      player-four-directions_3_3: -352814892302857948
+      player-four-directions_3_4: -7348038611616480522
+      player-four-directions_4: -3536158563081312618
+      player-four-directions_5: -8108865856371836908
+      player-four-directions_6: -2108274062999611823
+      player-four-directions_7: -2356976068223281018
+      player-four-directions_8: 8685795550084842408
+      player-four-directions_9: 1184889418097030053
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

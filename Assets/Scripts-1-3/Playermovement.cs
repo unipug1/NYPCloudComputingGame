@@ -45,7 +45,7 @@ public class PlayerMovement : MonoBehaviour
         moveInput = Vector2.zero;
         Keyboard keyboard = Keyboard.current;
 
-        if (movementBlocked || keyboard == null)
+        if (movementBlocked || keyboard == null || TypingGuard.IsTyping)
             return;
 
         if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed)

@@ -169,9 +169,9 @@ public class DialogueManager : MonoBehaviour
         bool advancePressed = false;
         if (Keyboard.current != null)
         {
-            advancePressed = Keyboard.current.eKey.wasPressedThisFrame ||
+            advancePressed = !TypingGuard.IsTyping && (Keyboard.current.eKey.wasPressedThisFrame ||
                              Keyboard.current.fKey.wasPressedThisFrame ||
-                             Keyboard.current.spaceKey.wasPressedThisFrame;
+                             Keyboard.current.spaceKey.wasPressedThisFrame);
         }
 
         if (!advancePressed && !pointerInputHandledByButtons && Mouse.current != null)
@@ -438,7 +438,10 @@ public class DialogueManager : MonoBehaviour
         {
             currentVisible++;
             cinematicSentenceText.maxVisibleCharacters = currentVisible;
-            yield return new WaitForSeconds(speed);
+            // typewriter blip + a short breath after punctuation (TypeSound.cs)
+            char c = cinematicSentenceText.textInfo.characterInfo[currentVisible - 1].character;
+            TypeSound.Tick(c, currentVisible, line.speakerName);
+            yield return new WaitForSeconds(speed + (currentVisible < totalVisibleCharacters ? TypeSound.PauseAfter(c) : 0f));
         }
 
         isTyping = false;

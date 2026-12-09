@@ -41,6 +41,16 @@ public class LLM_Minigame_Manager : MonoBehaviour
     [Header("settings")]
     [SerializeField] private int maxAttempts = 5;
 
+    [Header("easy mode (Open House: first-time players)")]
+    [Tooltip("Trust gains are multiplied by this, and are at least Min Gain")]
+    [SerializeField] private float gainMultiplier = 1.5f;
+    [SerializeField] private float minGain = 15f;
+    [Tooltip("Trust losses are multiplied by this (0.5 = half)")]
+    [SerializeField] private float lossMultiplier = 0.5f;
+    [Tooltip("No dead end before this many answers")]
+    [SerializeField] private int noDeadEndBeforeTurn = 4;
+    private int turnCount;
+
     private LLM_Minigame_State currentState;
     private LLM_Minigame_State stateBeforeConfirm;
 
@@ -113,6 +123,7 @@ public class LLM_Minigame_Manager : MonoBehaviour
         isReviewOpen = false;
         deadEndIgnoredThisSession = false;
         receivedStreamedDialogue = false;
+        turnCount = 0;
 
         if (telemetry != null) telemetry.StartNewSession();
 
@@ -229,6 +240,12 @@ public class LLM_Minigame_Manager : MonoBehaviour
             uiController.SetPresets(response.presetOptions);
         }
 
+        // easy mode: bigger gains, smaller losses, no early dead ends
+        turnCount++;
+        if (response.trustChange > 0f) response.trustChange = Mathf.Max(minGain, response.trustChange * gainMultiplier);
+        else if (response.trustChange < 0f) response.trustChange *= lossMultiplier;
+        if (turnCount >= 6 && response.trustChange >= 0f) response.trustChange += 15f;     // still going after 6 answers: help them over the line
+        if (response.isDeadEnd && turnCount < noDeadEndBeforeTurn) response.isDeadEnd = false;
         trustMeter.ChangeTrust(response.trustChange);
 
         if (telemetry != null)
@@ -477,6 +494,8 @@ public class LLM_Minigame_Manager : MonoBehaviour
         SetState(LLM_Minigame_State.GameWonModal);
 
         LLM_Minigame_AudioManager.Instance?.PlayGameWin();
+        // open house game: mark the LLM quest done (progress bar + quest panel). Use BACK TO MAP to return.
+        if (QuestManager.Instance != null) QuestManager.Instance.CompleteQuest("LLM Game");
 
         int minutes = Mathf.FloorToInt(elapsedTime / 60f);
         int seconds = Mathf.FloorToInt(elapsedTime % 60f);

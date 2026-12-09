@@ -58,7 +58,7 @@ public class PlayerInteraction : MonoBehaviour
         RefreshTarget();
 
         Keyboard keyboard = Keyboard.current;
-        if (keyboard != null && keyboard.eKey.wasPressedThisFrame)
+        if (keyboard != null && keyboard.eKey.wasPressedThisFrame && !TypingGuard.IsTyping)
             TryInteract();
     }
 

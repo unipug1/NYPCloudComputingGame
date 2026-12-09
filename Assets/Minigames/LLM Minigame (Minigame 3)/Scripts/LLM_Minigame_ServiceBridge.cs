@@ -139,7 +139,7 @@ public class LLM_Minigame_ServiceBridge : MonoBehaviour
         chatHistory.Clear();
         return new LLM_Minigame_ResponseData
         {
-            guardDialogue = "The server room is <color=#E60012>off limits</color> to visitors. Did your <color=#00A3FF>tour guide</color> send you here, or did someone leave their <color=#00A3FF>bag</color> inside?",
+            guardDialogue = "The server room is <color=#E60012>off limits</color> to visitors. Did your <color=#00A3FF>tour guide</color> send you here, or is this about that <color=#00A3FF>crashed AI guide</color>?",
             emotionKey = "Neutral", trustChange = 0f, reasonTag = "", isDeadEnd = false, deadEndReason = "",
             presetOptions = DefaultPresets()
         };
@@ -241,8 +241,8 @@ public class LLM_Minigame_ServiceBridge : MonoBehaviour
     {
         return new[]
         {
+            new LLM_Minigame_PresetOption { summaryText = "Help BYTE", fullDialogue = "Ray the Server Admin sent me, BYTE crashed in the Traffic Storm and needs a reboot." },
             new LLM_Minigame_PresetOption { summaryText = "Tour Guide", fullDialogue = "Yes, our tour guide said we could ask you for a quick look inside!" },
-            new LLM_Minigame_PresetOption { summaryText = "Lost Bag", fullDialogue = "My friend left their bag by the door during the morning tour, I just need to grab it." },
             new LLM_Minigame_PresetOption { summaryText = "Looks Cool", fullDialogue = "Neither, Sir, the glowing servers just look really cool and I wanted to see them." }
         };
     }

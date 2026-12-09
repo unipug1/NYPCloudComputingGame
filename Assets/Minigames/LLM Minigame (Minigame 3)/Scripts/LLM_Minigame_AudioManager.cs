@@ -18,6 +18,8 @@ public class LLM_Minigame_AudioManager : MonoBehaviour
     [Header("background music")]
     [SerializeField] private AudioClip backgroundMusic;
     [Range(0f, 1f)] [SerializeField] private float bgmVolume = 0.5f;
+    [Tooltip("Trust up / down, warning, win and dead-end sounds (softer than the rest)")]
+    [Range(0f, 1f)] [SerializeField] private float resultVolume = 0.45f;
 
     [Header("prop transition clips")]
     [SerializeField] private AudioClip clipboardSwapIn;
@@ -177,11 +179,11 @@ public class LLM_Minigame_AudioManager : MonoBehaviour
     public void PlayPlayerBubbleClose() => PlayOneShot(playerBubbleClose);
 
     public void PlayPlayerTurnStart() => PlayOneShot(playerTurnStart);
-    public void PlayTrustGoUp() => PlayOneShot(trustGoUp);
-    public void PlayTrustGoDown() => PlayOneShot(trustGoDown);
-    public void PlayDeadEnd() => PlayOneShot(deadEnd);
-    public void PlayWarningBar() => PlayOneShot(warningBar);
-    public void PlayGameWin() => PlayOneShot(gameWin);
+    public void PlayTrustGoUp() => PlayOneShot(trustGoUp, resultVolume);
+    public void PlayTrustGoDown() => PlayOneShot(trustGoDown, resultVolume);
+    public void PlayDeadEnd() => PlayOneShot(deadEnd, resultVolume);
+    public void PlayWarningBar() => PlayOneShot(warningBar, resultVolume);
+    public void PlayGameWin() => PlayOneShot(gameWin, resultVolume);
     public void PlayButtonClick() => PlayOneShot(uiButtonClick);
 
     // subtle pitch modulation prevents repetitive typing fatigue
