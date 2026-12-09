@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using System;
 #if UNITY_WEBGL && !UNITY_EDITOR
 using System.Runtime.InteropServices;
 #endif
@@ -28,12 +29,20 @@ public class SumoEmbed : MonoBehaviour
 
     string url;
     RectTransform content;
+
+    // Harness finish line (SiteLink.cs): after SUMO publishes the site, the visitor pastes its link here.
+    Action<string> onSiteVerified;      // set = the card shows the "paste your link" step
+    Action onFinishWithoutSite;
+    TMP_InputField linkField;
+    TextMeshProUGUI linkStatus, checkLabel;
+    bool checking;
     Rect lastSent = new Rect(-1, -1, -1, -1);
 
-    public static void Open(string url, string title = "SUMO  -  build your website with AI")
+    public static void Open(string url, string title = "SUMO  -  build your website with AI",
+        Action<string> onSiteVerified = null, Action onFinishWithoutSite = null)
     {
         if (Current != null) Current.Close();
-        var go = new GameObject("[SUMO]", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+        var go = new GameObject("SumoCard", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         DontDestroyOnLoad(go);
         var canvas = go.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 2000;   // above the HUD + pause button
@@ -41,6 +50,8 @@ public class SumoEmbed : MonoBehaviour
         sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.referenceResolution = new Vector2(1920, 1080); sc.matchWidthOrHeight = 0.5f;
         var s = go.AddComponent<SumoEmbed>();
         s.url = url;
+        s.onSiteVerified = onSiteVerified;
+        s.onFinishWithoutSite = onFinishWithoutSite;
         s.Build(title);
         Current = s;
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -92,29 +103,131 @@ public class SumoEmbed : MonoBehaviour
         box.offsetMin = new Vector2(18, 18); box.offsetMax = new Vector2(-18, -100);
         box.gameObject.AddComponent<Image>().color = new Color32(28, 37, 62, 255);
 
-        var head = OHPopup.Text("Head", box, "Your harness is ready - let SUMO build the page!", 46, Cream, TextAlignmentOptions.Center);
-        OHPopup.Place(head.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(40, -150), new Vector2(-40, -50));
+        bool finish = onSiteVerified != null;
+        var head = OHPopup.Text("Head", box, finish ? "Your prompt is ready - let SUMO build your website!" : "Your harness is ready - let SUMO build the page!", 44, Cream, TextAlignmentOptions.Center);
+        OHPopup.Place(head.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(40, -120), new Vector2(-40, -36));
         head.fontStyle = FontStyles.Bold;
 
-        var steps = OHPopup.Text("Steps", box,
-            "<color=#F5C04A>1.</color>  Press <b>Open SUMO</b> - it opens in a new browser tab.\n" +
-            "<color=#F5C04A>2.</color>  Your prompt is already copied. Paste it into SUMO (<b>Ctrl+V</b>, or long-press > Paste on a phone).\n" +
-            "<color=#F5C04A>3.</color>  Watch the AI build your page in seconds.\n" +
-            "<color=#F5C04A>4.</color>  Come back to this tab and press <b>Back to game</b> to keep exploring.",
-            32, Cream, TextAlignmentOptions.TopLeft);
-        OHPopup.Place(steps.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-640, -470), new Vector2(640, -190));
-        steps.lineSpacing = 18;
+        var steps = OHPopup.Text("Steps", box, finish
+            ? "<color=#F5C04A>1.</color>  Press <b>Open SUMO</b> (new tab) and <b>sign in with GitHub</b>.\n" +
+              "<color=#F5C04A>2.</color>  Your prompt is already copied: paste it into SUMO (<b>Ctrl+V</b>) and send it.\n" +
+              "<color=#F5C04A>3.</color>  When the page looks good, press <b>Publish</b> to put it on GitHub Pages.\n" +
+              "<color=#F5C04A>4.</color>  Copy your site's link, come back here, paste it below and press <b>CHECK</b>."
+            : "<color=#F5C04A>1.</color>  Press <b>Open SUMO</b> - it opens in a new browser tab.\n" +
+              "<color=#F5C04A>2.</color>  Your prompt is already copied. Paste it into SUMO (<b>Ctrl+V</b>, or long-press > Paste on a phone).\n" +
+              "<color=#F5C04A>3.</color>  Watch the AI build your page in seconds.\n" +
+              "<color=#F5C04A>4.</color>  Come back to this tab and press <b>Back to game</b> to keep exploring.",
+            finish ? 29 : 32, Cream, TextAlignmentOptions.TopLeft);
+        OHPopup.Place(steps.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-680, finish ? -370 : -470), new Vector2(680, -140));
+        steps.lineSpacing = finish ? 10 : 18;
 
-        var rt = OHPopup.Rect("Open SUMO", box, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 150), new Vector2(460, 110));
+        var rt = OHPopup.Rect("Open SUMO", box, new Vector2(0.5f, finish ? 1 : 0), new Vector2(0.5f, finish ? 1 : 0), finish ? new Vector2(0, -430) : new Vector2(0, 150), finish ? new Vector2(420, 90) : new Vector2(460, 110));
         var img = rt.gameObject.AddComponent<Image>(); img.color = Amber;
         var b = rt.gameObject.AddComponent<Button>(); b.targetGraphic = img; b.onClick.AddListener(OpenTab);
-        var l = OHPopup.Text("Label", rt, "Open SUMO  >", 44, Ink, TextAlignmentOptions.Center);
+        var l = OHPopup.Text("Label", rt, "Open SUMO  >", 40, Ink, TextAlignmentOptions.Center);
         OHPopup.Place(l.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         l.fontStyle = FontStyles.Bold;
 
-        var note = OHPopup.Text("Note", box, "SUMO is NYP Cloud's AI website builder.", 24, Muted, TextAlignmentOptions.Center);
-        OHPopup.Place(note.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(40, 40), new Vector2(-40, 80));
+        if (finish) BuildLinkStep(box);
+        else
+        {
+            var note = OHPopup.Text("Note", box, "SUMO is NYP Cloud's AI website builder.", 24, Muted, TextAlignmentOptions.Center);
+            OHPopup.Place(note.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(40, 40), new Vector2(-40, 80));
+        }
         content = null;     // nothing to place a website over
+    }
+
+    // "Paste your link" row: text box + PASTE + CHECK, a status line, and a way out for visitors without GitHub
+    void BuildLinkStep(RectTransform box)
+    {
+        var label = OHPopup.Text("LinkLabel", box, "Your website's link:", 30, Amber, TextAlignmentOptions.MidlineLeft);
+        OHPopup.Place(label.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-680, -560), new Vector2(680, -510));
+        label.fontStyle = FontStyles.Bold;
+
+        // text box (built inactive so TMP_InputField sees its parts when it wakes up)
+        var fieldRt = OHPopup.Rect("LinkInput", box, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-170, -610), new Vector2(1020, 80));
+        fieldRt.gameObject.SetActive(false);
+        var bg = fieldRt.gameObject.AddComponent<Image>(); bg.color = Cream;
+        var area = OHPopup.Rect("Text Area", fieldRt, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        area.offsetMin = new Vector2(22, 6); area.offsetMax = new Vector2(-22, -6);
+        area.gameObject.AddComponent<RectMask2D>();
+        var ph = OHPopup.Text("Placeholder", area, "https://yourname.github.io/your-site/", 30, new Color32(140, 146, 168, 255), TextAlignmentOptions.MidlineLeft);
+        OHPopup.Place(ph.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        ph.fontStyle = FontStyles.Italic;
+        var tx = OHPopup.Text("Text", area, "", 30, Ink, TextAlignmentOptions.MidlineLeft);
+        OHPopup.Place(tx.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        tx.textWrappingMode = TextWrappingModes.NoWrap;
+        linkField = fieldRt.gameObject.AddComponent<TMP_InputField>();
+        linkField.textViewport = area; linkField.textComponent = tx; linkField.placeholder = ph; linkField.targetGraphic = bg;
+        linkField.lineType = TMP_InputField.LineType.SingleLine;
+        linkField.characterLimit = 200;
+        linkField.contentType = TMP_InputField.ContentType.Standard;
+        linkField.onSubmit.AddListener(_ => CheckLink());
+        if (!string.IsNullOrEmpty(SiteLink.Saved)) linkField.text = SiteLink.Saved;
+        fieldRt.gameObject.SetActive(true);
+
+        SmallButton(box, "PASTE", new Vector2(445, -610), 170, Slate, Cream, () => SiteLink.RequestPaste(gameObject, nameof(OnPasted), linkField.text));
+        var check = SmallButton(box, "CHECK", new Vector2(615, -610), 140, Amber, Ink, CheckLink);
+        checkLabel = check.GetComponentInChildren<TextMeshProUGUI>();
+
+        linkStatus = OHPopup.Text("LinkStatus", box, "Tip: the link appears in SUMO right after you publish. A new site can take a minute to go live.", 26, Muted, TextAlignmentOptions.TopLeft);
+        OHPopup.Place(linkStatus.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-680, -760), new Vector2(680, -662));
+
+        if (onFinishWithoutSite != null)
+        {
+            var skip = OHPopup.Rect("FinishWithoutSite", box, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 48), new Vector2(760, 56));
+            var si = skip.gameObject.AddComponent<Image>(); si.color = new Color(0, 0, 0, 0);
+            var sb = skip.gameObject.AddComponent<Button>(); sb.targetGraphic = si;
+            sb.onClick.AddListener(() => { var a = onFinishWithoutSite; Close(); a?.Invoke(); });
+            var st = OHPopup.Text("Label", skip, "<u>No GitHub account? Finish without publishing</u>", 24, Muted, TextAlignmentOptions.Center);
+            OHPopup.Place(st.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        }
+    }
+
+    // SendMessage target for SiteLink.RequestPaste
+    void OnPasted(string text)
+    {
+        if (linkField == null || string.IsNullOrWhiteSpace(text)) return;
+        linkField.text = SiteLink.Normalise(text);
+        CheckLink();
+    }
+
+    void CheckLink()
+    {
+        if (checking || linkField == null) return;
+        checking = true;
+        if (checkLabel) checkLabel.text = "...";
+        if (linkStatus) linkStatus.text = "<color=#F5C04A>Checking your website...</color>";
+        StartCoroutine(SiteLink.Check(linkField.text, (ok, message, url) =>
+        {
+            checking = false;
+            if (checkLabel) checkLabel.text = "CHECK";
+            if (!string.IsNullOrEmpty(url)) linkField.text = url;
+            if (!ok) { if (linkStatus) linkStatus.text = "<color=#FF8A80>" + message + "</color>"; return; }
+            SiteLink.Save(url);
+            if (linkStatus) linkStatus.text = "<color=#7DDC9F><b>" + message + "</b></color>";
+            var done = onSiteVerified;
+            onSiteVerified = null;
+            StartCoroutine(FinishSoon(done, url));
+        }));
+    }
+
+    System.Collections.IEnumerator FinishSoon(Action<string> done, string url)
+    {
+        yield return new WaitForSecondsRealtime(1.2f);
+        Close();
+        done?.Invoke(url);
+    }
+
+    static RectTransform SmallButton(RectTransform parent, string label, Vector2 pos, float width, Color bg, Color fg, UnityEngine.Events.UnityAction onClick)
+    {
+        var rt = OHPopup.Rect(label, parent, new Vector2(0.5f, 1), new Vector2(0.5f, 1), pos, new Vector2(width, 80));
+        var img = rt.gameObject.AddComponent<Image>(); img.color = bg;
+        var b = rt.gameObject.AddComponent<Button>(); b.targetGraphic = img; b.onClick.AddListener(onClick);
+        var l = OHPopup.Text("Label", rt, label, 30, fg, TextAlignmentOptions.Center);
+        OHPopup.Place(l.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        l.fontStyle = FontStyles.Bold;
+        return rt;
     }
 
     static void Button(RectTransform parent, string label, Vector2 pos, float width, Color bg, Color fg, UnityEngine.Events.UnityAction onClick)

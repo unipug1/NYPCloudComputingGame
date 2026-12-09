@@ -167,12 +167,7 @@ public class HarnessMinigame : MonoBehaviour
 
     public void GoToYourTurn()
     {
-        if (!questDone)   // quest complete -> Cloud Network bar goes up
-        {
-            if (QuestManager.Instance != null) QuestManager.Instance.CompleteQuest(questName);
-            else if (questTrigger != null) questTrigger.Complete();
-            questDone = true;
-        }
+        // the quest now completes when the visitor's real website is live (OnSiteVerified), not here
         ShowOnly(yourTurnPanel);
         SetRow(topicCards, "YourTurn/topic", -1, "selected");
         SetRow(vibeCards, "YourTurn/vibe", -1, "selected");
@@ -314,7 +309,35 @@ public class HarnessMinigame : MonoBehaviour
         string prompt = UnityEngine.Networking.UnityWebRequest.EscapeURL(BuildPrompt(false));
         string url = (string.IsNullOrEmpty(SumoSettings.Url) ? websiteUrl : SumoSettings.Url) + "?prompt=" + prompt;   // link: Assets/Signup & SUMO/SumoSettings.cs
         WebClipboard.Copy(BuildPrompt(false));      // in case SUMO doesn't read ?prompt=, the visitor can just paste
-        SumoEmbed.Open(url);                        // web build: SUMO inside the game (Assets/Signup & SUMO/SumoEmbed.cs)
+        // SUMO card (Assets/Signup & SUMO/SumoEmbed.cs) with the finish line: paste the published GitHub Pages link
+        SumoEmbed.Open(url, "SUMO  -  build your website with AI", OnSiteVerified, FinishWithoutSite);
+    }
+
+    // The visitor's site is live on GitHub Pages (SiteLink.Check): quest done -> Cloud Network bar goes up
+    void OnSiteVerified(string siteUrl)
+    {
+        OHPopup.Show("YOUR WEBSITE IS LIVE!",
+            "You wrote the prompt, SUMO's AI built the page, and GitHub Pages put it on the internet.\n\n" +
+            "<color=#F5C04A>" + siteUrl + "</color>\n\nOpen it on your phone and show your friends!",
+            null, 1f, 0f, "Awesome!", CompleteQuest);
+    }
+
+    // No GitHub account (or SUMO is busy): they still learnt the skill, so the quest still completes
+    void FinishWithoutSite()
+    {
+        OHPopup.Show("NICE PROMPT!",
+            "You know how to brief an AI: a role, a clear brief, and rules.\n\n" +
+            "Make a free GitHub account at home and try SUMO at <color=#F5C04A>sumo.nypcloud.com</color> to put your page online!",
+            null, 1f, 0f, "Continue", CompleteQuest);
+    }
+
+    void CompleteQuest()
+    {
+        if (questDone) return;
+        questDone = true;
+        if (QuestNavigator.Instance != null) { QuestNavigator.FinishQuest(questName); return; }   // "Did you know?" card + back to the map
+        if (QuestManager.Instance != null) QuestManager.Instance.CompleteQuest(questName);
+        else if (questTrigger != null) questTrigger.Complete();
     }
 
     // =========================================================

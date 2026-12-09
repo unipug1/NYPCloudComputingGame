@@ -110,6 +110,7 @@ public class PauseMenu : MonoBehaviour
         if (QuestManager.Instance != null) QuestManager.Instance.ResetProgress();
         PlayerPrefs.DeleteKey("nyp_oh_progress_guest");     // quests done as a guest before signing up don't carry to the next visitor
         PlayerPrefs.DeleteKey("nyp_oh_signup_asked");
+        PlayerPrefs.DeleteKey(SiteLink.PrefKey);             // the last visitor's website link
         PlayerPrefs.Save();
         AccountManager.LogOut();
         GuidedTutorial.ResetForNewVisitor();
