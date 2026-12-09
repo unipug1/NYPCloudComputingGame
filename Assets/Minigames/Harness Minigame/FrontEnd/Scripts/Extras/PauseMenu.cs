@@ -52,6 +52,7 @@ public class PauseMenu : MonoBehaviour
         bool esc = Input.GetKeyDown(KeyCode.Escape);
 #endif
         if (!esc) return;
+        if (TypingGuard.IsTyping) { UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null); return; }   // Esc just leaves the text box
         if (confirm.activeSelf) { confirm.SetActive(false); return; }
         if (!IsPaused && OHPopup.IsOpen) return;       // Esc doesn't pause over a card
         Show(!IsPaused);

@@ -167,7 +167,7 @@ public class GameAudio : MonoBehaviour
     static bool InteractPressed()
     {
 #if ENABLE_INPUT_SYSTEM
-        return Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame;
+        return Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame && !TypingGuard.IsTyping;
 #else
         return Input.GetKeyDown(KeyCode.E);
 #endif

@@ -35,7 +35,7 @@ public class MinimapManager : MonoBehaviour
     private void Update()
     {
         // toggle map UI with 'M' key
-        if (Keyboard.current.mKey.wasPressedThisFrame)
+        if (Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame && !TypingGuard.IsTyping)
         {
             bool isActive = !mapUIPanel.activeSelf;
             mapUIPanel.SetActive(isActive);

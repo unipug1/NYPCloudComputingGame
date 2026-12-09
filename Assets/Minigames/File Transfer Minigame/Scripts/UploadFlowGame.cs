@@ -59,10 +59,12 @@ public class UploadFlowGame : MonoBehaviour
     GameObject questionCard, overlay;
     int stage;
     bool waitingForAnswer, waitingForContinue;
+    MinigameHint hint;
 
     void Start()
     {
         BuildUI();
+        hint = MinigameHint.Create(root.parent, new Vector2(1, 1), new Vector2(-150, -150), () => waitingForAnswer, ShowHint, 20f);
         ShowIntro();
     }
 
@@ -118,6 +120,7 @@ public class UploadFlowGame : MonoBehaviour
         {
             waitingForAnswer = false;
             Play(correctClip);
+            if (hint != null) hint.Progress();
             for (int k = 0; k < options.Length; k++) if (k != i) options[k].gameObject.SetActive(false);
             options[i].GetComponent<Image>().color = Emerald;
             options[i].interactable = false;
@@ -139,6 +142,26 @@ public class UploadFlowGame : MonoBehaviour
             feedbackText.color = Amber;
             feedbackText.text = "<b>Not quite - hint:</b>  " + q.hint;
         }
+    }
+
+    // hint: point at the explanation above and take away one wrong answer
+    void ShowHint()
+    {
+        if (!waitingForAnswer) return;
+        var q = Question(stage);
+        int removed = -1;
+        for (int k = 0; k < options.Length && k < q.options.Length; k++)
+            if (k != q.correct && options[k].interactable && options[k].gameObject.activeSelf) { removed = k; break; }
+        if (removed >= 0)
+        {
+            options[removed].interactable = false;
+            options[removed].GetComponent<Image>().color = new Color(1, 1, 1, 0.25f);
+            optionLabels[removed].color = Muted;
+        }
+        feedbackText.color = Amber;
+        feedbackText.text = "<b>Hint:</b>  the answer is in the box above (" + stageNames[stage] + "). " +
+            (removed >= 0 ? "One wrong answer has been crossed out. " : "") + q.hint;
+        StartCoroutine(MinigameHint.Pulse((RectTransform)infoText.transform.parent));
     }
 
     void Continue()

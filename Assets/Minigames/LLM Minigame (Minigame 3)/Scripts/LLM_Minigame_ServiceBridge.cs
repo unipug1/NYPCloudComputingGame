@@ -96,12 +96,25 @@ JSON SCHEMA (no markdown, no backticks):
 }";
 
     private const string ApiUrl = "https://openrouter.ai/api/v1/chat/completions";
+
+    // Open House "easy mode": most players are first-timers (13-16), so the guard should be won over
+    // in about 3 honest, polite answers. Sent right after the main system prompt.
+    private const string EasyModeRules =
+    @"EASY MODE (overrides any stricter rule above):
+- Most visitors are secondary school students playing for the first time. Be firm but friendly, never harsh.
+- Reward honesty generously: any honest, polite answer that mentions Ray, BYTE, the crash/Traffic Storm, rebooting or the cloud gets +30 to +40 trust.
+- A vague but polite answer gets +10 to +15 trust and a clear, friendly hint about what you want to hear (for example: who sent them and why).
+- Only rude, silly or clearly made-up answers lose trust, and only -5.
+- Never set isDeadEnd before the visitor's 4th answer; after that, only for a clear contradiction of what they said earlier.
+- One of the three presetOptions must always be the honest, helpful answer about Ray sending them to reboot BYTE.
+- Keep guardDialogue short and easy to read (max 2 short sentences, simple words).";
     private List<OpenRouterMessage> chatHistory = new List<OpenRouterMessage>();
 
     public LLM_Minigame_ResponseData GetInstantOpeningLine()
     {
         chatHistory.Clear();
         chatHistory.Add(new OpenRouterMessage { role = "system", content = systemPrompt });
+        chatHistory.Add(new OpenRouterMessage { role = "system", content = EasyModeRules });
         chatHistory.Add(new OpenRouterMessage { role = "user", content = "A secondary school student on the NYP Open House tour walks up to the server room door. (Story: a Traffic Storm crashed the NYP Cloud; the booth's AI guide BYTE runs on the servers inside and needs a reboot. Ray the Server Admin sent the student.)" });
 
         LLM_Minigame_ResponseData openingData = new LLM_Minigame_ResponseData
@@ -148,6 +161,7 @@ JSON SCHEMA (no markdown, no backticks):
         if (chatHistory.Count == 0)
         {
             chatHistory.Add(new OpenRouterMessage { role = "system", content = systemPrompt });
+            chatHistory.Add(new OpenRouterMessage { role = "system", content = EasyModeRules });
         }
 
         string outgoingPrompt = playerText;

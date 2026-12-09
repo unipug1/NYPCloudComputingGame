@@ -169,9 +169,9 @@ public class DialogueManager : MonoBehaviour
         bool advancePressed = false;
         if (Keyboard.current != null)
         {
-            advancePressed = Keyboard.current.eKey.wasPressedThisFrame ||
+            advancePressed = !TypingGuard.IsTyping && (Keyboard.current.eKey.wasPressedThisFrame ||
                              Keyboard.current.fKey.wasPressedThisFrame ||
-                             Keyboard.current.spaceKey.wasPressedThisFrame;
+                             Keyboard.current.spaceKey.wasPressedThisFrame);
         }
 
         if (!advancePressed && !pointerInputHandledByButtons && Mouse.current != null)

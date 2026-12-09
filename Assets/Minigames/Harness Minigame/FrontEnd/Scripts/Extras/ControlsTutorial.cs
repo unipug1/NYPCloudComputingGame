@@ -50,7 +50,7 @@ public class ControlsTutorial : MonoBehaviour
 #else
         bool h = Input.GetKeyDown(KeyCode.H);
 #endif
-        if (h) Show();
+        if (h && !TypingGuard.IsTyping) Show();
     }
 
     // small always-on reminder (bottom left) - playtesters never found the M map

@@ -56,6 +56,7 @@ public class HarnessMinigame : MonoBehaviour
     int role = -1, brief = -1, rules = -1, topic = -1, vibe = -1, colour = -1;
     readonly List<int> must = new List<int>();
     bool questDone, generating;
+    MinigameHint hint;
     Sprite[] pages;          // 27 preview pages, index = role*9 + brief*3 + rules
     Sprite screenEmpty, screenLoading;
 
@@ -73,7 +74,44 @@ public class HarnessMinigame : MonoBehaviour
     {
         if (startHidden) ShowOnly(null);
         else Open();
+        var canvas = builderPanel != null ? builderPanel.transform.parent : transform;
+        hint = MinigameHint.Create(canvas, new Vector2(1, 1), new Vector2(-150, -150),
+            () => (builderPanel != null && builderPanel.activeInHierarchy) || (quizPanel != null && quizPanel.activeInHierarchy && quizContinueButton != null && !quizContinueButton.activeSelf)
+                  || (yourTurnPanel != null && yourTurnPanel.activeInHierarchy),
+            ShowHint, 25f);
     }
+
+    // hint for new players: point at what to do next on this screen
+    void ShowHint()
+    {
+        RectTransform target = null;
+        if (builderPanel != null && builderPanel.activeInHierarchy)
+        {
+            string msg;
+            if (role != 0) { target = Rt(roleCards, 0); msg = "Hint: ROLE row - pick the helper who writes <b>short, friendly</b> text for NYP Open House visitors."; }
+            else if (brief != 0) { target = Rt(briefCards, 0); msg = "Hint: BRIEF row - give the AI the <b>real booth details</b>: where, when, and a find-us button."; }
+            else if (rules != 0) { target = Rt(rulesCards, 0); msg = "Hint: RULES row - visitors use their phones, so the page must be <b>phone-friendly</b> and easy to read."; }
+            else { target = generateButton ? generateButton.GetComponent<RectTransform>() : null; msg = "All 3 rows look good - press <b>GENERATE</b>!"; }
+            if (meiText) meiText.text = msg;
+        }
+        else if (quizPanel != null && quizPanel.activeInHierarchy)
+        {
+            if (explanationText) explanationText.text = "<color=#B8780F>Hint:</color> did the AI break, or did it just do what its instructions told it to do?";
+        }
+        else if (yourTurnPanel != null && yourTurnPanel.activeInHierarchy)
+        {
+            string msg;
+            if (topic < 0) { target = Rt(topicCards, 0); msg = "Hint: first pick what your page is about."; }
+            else if (vibe < 0) { target = Rt(vibeCards, 0); msg = "Hint: now pick a vibe for the words."; }
+            else if (colour < 0) { target = swatchRings.Length > 0 && swatchRings[0] ? swatchRings[0].transform.parent as RectTransform : null; msg = "Hint: pick a colour theme."; }
+            else if (must.Count == 0) { target = Rt(mustCards, 0); msg = "Hint: pick up to 2 things your page must have."; }
+            else msg = "Your prompt is ready - press <b>BUILD IT FOR REAL</b>!";
+            if (yourTurnError) yourTurnError.text = "<color=#B8780F>" + msg + "</color>";
+        }
+        if (target != null) StartCoroutine(MinigameHint.Pulse(target));
+    }
+
+    static RectTransform Rt(Image[] cards, int i) => cards != null && i < cards.Length && cards[i] ? cards[i].rectTransform : null;
 
     void Awake()
     {
@@ -154,9 +192,9 @@ public class HarnessMinigame : MonoBehaviour
     // =========================================================
     // BUILDER (card Button OnClick with int 0/1/2)
     // =========================================================
-    public void SelectRole(int i)  { role = i;  SetRow(roleCards, "Builder/role", i, "selected"); }
-    public void SelectBrief(int i) { brief = i; SetRow(briefCards, "Builder/brief", i, "selected"); }
-    public void SelectRules(int i) { rules = i; SetRow(rulesCards, "Builder/rules", i, "selected"); }
+    public void SelectRole(int i)  { role = i;  SetRow(roleCards, "Builder/role", i, "selected"); if (hint) hint.Progress(); }
+    public void SelectBrief(int i) { brief = i; SetRow(briefCards, "Builder/brief", i, "selected"); if (hint) hint.Progress(); }
+    public void SelectRules(int i) { rules = i; SetRow(rulesCards, "Builder/rules", i, "selected"); if (hint) hint.Progress(); }
 
     public void Generate()
     {
@@ -214,12 +252,13 @@ public class HarnessMinigame : MonoBehaviour
     // =========================================================
     // YOUR TURN
     // =========================================================
-    public void SelectTopic(int i) { topic = i; SetRow(topicCards, "YourTurn/topic", i, "selected"); UpdateTemplate(); }
-    public void SelectVibe(int i)  { vibe = i;  SetRow(vibeCards, "YourTurn/vibe", i, "selected");  UpdateTemplate(); }
+    public void SelectTopic(int i) { topic = i; SetRow(topicCards, "YourTurn/topic", i, "selected"); UpdateTemplate(); if (hint) hint.Progress(); }
+    public void SelectVibe(int i)  { vibe = i;  SetRow(vibeCards, "YourTurn/vibe", i, "selected");  UpdateTemplate(); if (hint) hint.Progress(); }
 
     public void SelectColour(int i)
     {
         colour = i;
+        if (hint) hint.Progress();
         for (int k = 0; k < swatchRings.Length; k++) if (swatchRings[k]) swatchRings[k].SetActive(k == i);
         UpdateTemplate();
     }

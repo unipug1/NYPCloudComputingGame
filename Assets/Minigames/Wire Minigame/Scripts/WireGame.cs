@@ -68,10 +68,14 @@ public class WireGame : MonoBehaviour
     RectTransform heldWire;
     Vector2 downPos;
     bool playing, quizOpen;
+    MinigameHint hint;
+    int wrongTries;
 
     void Start()
     {
         BuildUI();
+        hint = MinigameHint.Create(root.parent, new Vector2(1, 1), new Vector2(-150, -150),
+            () => playing && !quizOpen && done.Count < cables.Length, ShowHint, 15f);
         Overlay("HOW TO PLAY",
             "4 cables were pulled out of the server rack.\n\n" +
             "<color=#F5C04A>Drag each cable</color> on the left to the <color=#F5C04A>port with the same colour</color> on the right.\n" +
@@ -137,6 +141,8 @@ public class WireGame : MonoBehaviour
             infoTitle.text = "<color=#3DDC97>CONNECTED!</color>";
             infoText.text = cables[c].explain;
             counter.text = "CABLES  " + done.Count + " / " + cables.Length;
+            wrongTries = 0;
+            if (hint != null) hint.Progress();
             if (done.Count == cables.Length) StartCoroutine(AllConnected());
         }
         else
@@ -146,7 +152,23 @@ public class WireGame : MonoBehaviour
             infoTitle.text = "<color=#E8505B>WRONG PORT</color>";
             infoText.text = "Hint: match the colour of the cable to the colour around the port.";
             Drop();
+            if (++wrongTries >= 2) { wrongTries = 0; ShowHint(); }
         }
+    }
+
+    // hint: point at the next cable and the port it belongs in
+    void ShowHint()
+    {
+        Drop();
+        int c = -1;
+        for (int i = 0; i < cables.Length; i++) if (!done.Contains(i)) { c = i; break; }
+        if (c < 0) return;
+        int port = portCable.IndexOf(c);
+        string hex = ColorUtility.ToHtmlStringRGB(cables[c].color);
+        infoTitle.text = "<color=#F5C04A>HINT</color>";
+        infoText.text = "Drag the <color=#" + hex + "><b>" + cables[c].name + "</b></color> cable on the left onto the <b>blinking port</b> on the right - it's the same colour! (On a phone: tap the cable, then tap the port.)";
+        StartCoroutine(MinigameHint.Pulse(plugs[c]));
+        if (port >= 0) { StartCoroutine(MinigameHint.Pulse(ports[port])); StartCoroutine(Flash(portLeds[port])); }
     }
 
     IEnumerator Flash(Image led)
