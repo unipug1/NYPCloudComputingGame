@@ -174,12 +174,62 @@ public static class OHContent
                 Sec("What you'll learn first",
                     "• Programming basics\n• A taste of AI and data, business tech, computing and cybersecurity\n• Teamwork and project skills") +
                 Sec("Then you choose",
-                    "Applied AI & Analytics, Business & Financial Technology, Computing, or Cybersecurity & Digital Forensics - the four rooms around this hall.") +
+                    "Applied AI & Analytics, Business & Financial Technology, Computing, or Cybersecurity & Digital Forensics - you can visit each of their rooms in this hall.") +
                 Sec("What you can do with it",
                     "Everything the diploma you pick leads to: jobs in AI, fintech, software, cloud or cybersecurity.\n" +
                     "<b>Further study:</b> " + FurtherStudy) +
                 Sec("Good for you if",
                     "You like IT but haven't decided which part yet. Today you tried cables, cloud storage, AI and websites - which one did you like most?") },
+
+        new Course { name = "Common Business & Technology Programme", code = "C24", color = new Color32(255, 150, 60, 255),
+            blurb = "Try business, IT AND engineering in one semester, then pick from 8 diplomas.",
+            details = "You'll learn: a taste of business, IT and engineering in your first semester.\nGood for you if: you like tech and business but can't decide yet.\nWhere it leads: a diploma in NYP's School of Business Management, School of IT or School of Engineering.",
+            more =
+                Sec("How it works",
+                    "A one-semester start across three schools - Business Management, Information Technology and Engineering. Singapore's only cross-school common entry programme.") +
+                Sec("What you'll do first",
+                    "• Hands-on projects in business, IT and engineering\n• Problem-solving, teamwork and presentation skills\n• Talks and visits to help you choose") +
+                Sec("Then you choose",
+                    "Continue into a business diploma, or into the Common ICT Programme (IT) or the Common Engineering Programme - and from there into the diploma that fits you, from 8 options.") +
+                Sec("What you can do with it",
+                    "Everything the diploma you pick leads to - business, IT or engineering careers.\n" +
+                    "<b>Further study:</b> " + FurtherStudy) +
+                Sec("Good for you if",
+                    "You like tech AND business, and you'd rather try things out before you decide.") },
+
+        new Course { name = "Cloud Engineering", code = "C75", color = new Color32(80, 210, 230, 255),
+            blurb = "Design, build and run the cloud systems that apps and companies run on. (School of Engineering)",
+            details = "You'll learn: cloud infrastructure, servers and networks, and building digital solutions.\nGood for you if: you liked fixing the NYP Cloud today!\nWhere it leads: cloud engineer, systems/DevOps engineer, network engineer.",
+            more =
+                Sec("What you'll learn",
+                    "• Cloud infrastructure and services\n• Server administration and networks\n• Digital solutioning, including low-code apps\n• Digital experience design\n• Data and cyber ethics") +
+                Sec("Two tracks",
+                    "<b>Cloud Infrastructure & Services</b> - build and run cloud platforms.\n<b>Digital Solutioning & Technologies</b> - build the apps and digital services on top.") +
+                Sec("Projects you might do",
+                    "Setting up servers in the cloud, automating how apps are deployed, building a digital solution for a real company.") +
+                Sec("What you can do with it",
+                    "<b>Jobs:</b> cloud engineer, systems or DevOps engineer, network engineer, software engineer.\n" +
+                    "<b>Where:</b> tech companies, data centres, banks, government - anyone running apps online.\n" +
+                    "<b>Further study:</b> " + FurtherStudy) +
+                Sec("Good for you if",
+                    "Today's quests were your favourite part: keeping servers connected, moving files to the cloud, getting services back online.") },
+
+        new Course { name = "AI & Data Engineering", code = "C31", color = new Color32(240, 110, 200, 255),
+            blurb = "Build and run real AI systems with data, IoT and engineering. (School of Engineering)",
+            details = "You'll learn: AI systems design, AI modelling, data processing and security, and IoT.\nGood for you if: you want to build AI that works in the real world.\nWhere it leads: AI engineer, data engineer, IoT/AI solutions roles.",
+            more =
+                Sec("What you'll learn",
+                    "• Designing and building AI systems\n• AI modelling\n• Data processing, security and governance\n• IoT: sensors and smart devices that feed AI\n• Engineering business and operations") +
+                Sec("Projects you might do",
+                    "An AI that spots faulty parts on a production line, a smart sensor system, a data pipeline that feeds an AI model.") +
+                Sec("Built with industry",
+                    "Co-developed with partners such as Microsoft, NVIDIA and AI Singapore, so you learn the tools the industry uses.") +
+                Sec("What you can do with it",
+                    "<b>Jobs:</b> AI engineer, data engineer, machine learning engineer (with experience), IoT and AI solutions roles.\n" +
+                    "<b>Where:</b> smart factories, aerospace, electronics, healthcare, urban solutions.\n" +
+                    "<b>Further study:</b> " + FurtherStudy) +
+                Sec("Good for you if",
+                    "You liked BYTE, the AI guide, and you want to build AI that controls real machines and data, not just apps.") },
     };
 
     // ------------------------------------------------------------------ billboards (swap in the real partner companies + logos)

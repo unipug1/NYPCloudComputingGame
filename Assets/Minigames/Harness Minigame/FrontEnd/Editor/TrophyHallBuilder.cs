@@ -36,27 +36,33 @@ public static class TrophyHallBuilder
         root.transform.position = PLACE;
         var layout = root.AddComponent<TrophyHallLayout>();
 
-        // compact hall (18 x 11) + 5 small rooms (8 x 6) + short corridors
-        var hall = new RectInt(0, 0, 18, 11);
+        // hall (26 x 11) + 8 small course rooms (8 x 6): 2 left, 2 right, 3 on top, 1 below
+        // (order = OHContent.Courses: C43, C35, C85, C54, C36, C24, C75, C31)
+        var hall = new RectInt(0, 0, 26, 11);
         var rooms = new[]
         {
             new RectInt(-11, 6, 8, 6),  new RectInt(-11, -1, 8, 6),      // left: C43, C35
-            new RectInt(21, 6, 8, 6),   new RectInt(21, -1, 8, 6),       // right: C85, C54
-            new RectInt(5, 14, 8, 6),                                     // top: C36
+            new RectInt(29, 6, 8, 6),   new RectInt(29, -1, 8, 6),       // right: C85, C54
+            new RectInt(9, 14, 8, 6),                                     // top middle: C36
+            new RectInt(0, 14, 8, 6),   new RectInt(18, 14, 8, 6),       // top left: C24, top right: C75
+            new RectInt(9, -9, 8, 6),                                     // below: C31
         };
         var corridors = new[]
         {
             new RectInt(-3, 7, 3, 3), new RectInt(-3, 0, 3, 3),
-            new RectInt(18, 7, 3, 3), new RectInt(18, 0, 3, 3),
-            new RectInt(7, 11, 4, 3),
+            new RectInt(26, 7, 3, 3), new RectInt(26, 0, 3, 3),
+            new RectInt(11, 11, 4, 3),
+            new RectInt(2, 11, 4, 3),  new RectInt(20, 11, 4, 3),
+            new RectInt(11, -3, 4, 3),
         };
         layout.hall = hall;
         layout.courseRooms = rooms;
-        layout.doorSigns = new[] { new Vector2(1.5f, 9.6f), new Vector2(1.5f, 3.6f), new Vector2(16.5f, 9.6f), new Vector2(16.5f, 3.6f), new Vector2(9f, 10.4f) };
-        layout.arrival = new Vector2(9f, 2.5f);
-        layout.exitPad = new Vector2(9f, 1f);
-        layout.host = new Vector2(9f, 8.2f);
-        layout.trophies = new[] { new Vector2(3f, 5.5f), new Vector2(7f, 5.5f), new Vector2(11f, 5.5f), new Vector2(15f, 5.5f) };
+        layout.doorSigns = new[] { new Vector2(1.5f, 9.6f), new Vector2(1.5f, 3.6f), new Vector2(24.5f, 9.6f), new Vector2(24.5f, 3.6f),
+                                   new Vector2(13f, 10.4f), new Vector2(4f, 10.4f), new Vector2(22f, 10.4f), new Vector2(13f, 0.6f) };
+        layout.arrival = new Vector2(13f, 3f);
+        layout.exitPad = new Vector2(14f, 1.2f);      // the pad sits 4 cells right of this (x 18)
+        layout.host = new Vector2(13f, 8.2f);
+        layout.trophies = new[] { new Vector2(7f, 5.5f), new Vector2(11f, 5.5f), new Vector2(15f, 5.5f), new Vector2(19f, 5.5f) };
 
         var floorMap = Layer(root, "floor", 0, false);
         var walls = Layer(root, "walls", 2, true);

@@ -578,14 +578,19 @@ public static class MapGameplayBuilder
             // props: the main one (with the info icon) in the middle of the back wall, extras either side
             var set = CourseProps(c.code);
             float cx = r.x + r.width / 2f;
-            var main = Prop(gen.transform, "Course - " + c.code, set.main, L.World(new Vector2(cx, r.yMax - PropH(set.main))), PropLayer.Wall, true);
+            // a room BELOW the hall has its doorway at the top, so its props stand along the bottom wall instead
+            bool below = r.yMax <= L.hall.y;
+            var wallLayer = below ? PropLayer.Front : PropLayer.Wall;
+            float PropY(string key) => below ? r.y : r.yMax - PropH(key);
+            var main = Prop(gen.transform, "Course - " + c.code, set.main, L.World(new Vector2(cx, PropY(set.main))), wallLayer, true);
             winner.taken.Add(main.transform.position);
-            if (set.left != null) winner.taken.Add(Prop(gen.transform, c.code + " prop L", set.left, L.World(new Vector2(r.x + 1.5f, r.yMax - PropH(set.left))), PropLayer.Wall, true).transform.position);
-            if (set.right != null) winner.taken.Add(Prop(gen.transform, c.code + " prop R", set.right, L.World(new Vector2(r.xMax - 1.5f, r.yMax - PropH(set.right))), PropLayer.Wall, true).transform.position);
+            if (set.left != null) winner.taken.Add(Prop(gen.transform, c.code + " prop L", set.left, L.World(new Vector2(r.x + 1.5f, PropY(set.left))), wallLayer, true).transform.position);
+            if (set.right != null) winner.taken.Add(Prop(gen.transform, c.code + " prop R", set.right, L.World(new Vector2(r.xMax - 1.5f, PropY(set.right))), wallLayer, true).transform.position);
             // a plant in the corner away from the doorway
             bool doorOnLeft = r.x > L.hall.xMax;
-            float plantX = r.y >= L.hall.yMax ? r.x + 1f : doorOnLeft ? r.xMax - 1f : r.x + 1f;
-            Prop(gen.transform, c.code + " plant", "plant", L.World(new Vector2(plantX, r.y)), PropLayer.Front, true);
+            float plantX = r.y >= L.hall.yMax ? r.x + 1f : below ? r.xMax - 1f : doorOnLeft ? r.xMax - 1f : r.x + 1f;
+            float plantY = below ? r.yMax - 3f : r.y;
+            Prop(gen.transform, c.code + " plant", "plant", L.World(new Vector2(plantX, plantY)), PropLayer.Front, true);
 
             var mainIp = main.AddComponent<InfoPoint>();
             mainIp.topic = (InfoPoint.Topic)i;
@@ -600,12 +605,13 @@ public static class MapGameplayBuilder
             Hook(main, "About " + c.name, mainIp.Open);
 
             // the room's student (each course has its own look)
-            var npcPos = FreeSpot(winner, L.World(new Vector2(cx, r.y + 3f)), 1.5f);
+            var npcPos = FreeSpot(winner, L.World(new Vector2(cx, below ? r.yMax - 2.5f : r.y + 3f)), 1.5f);
             string who = c.name + " student";
+            string diploma = c.name.Contains("Programme") ? "the " + c.name : "the Diploma in " + c.name;
             var npc = MakeNpc(gen, "Booth - " + c.name, who, c.color, npcPos,
                 new[]
                 {
-                    (who, "Hi! I'm a student in the Diploma in " + c.name + " (" + c.code + "). " + c.blurb),
+                    (who, "Hi! I'm a student in " + diploma + " (" + c.code + "). " + c.blurb),
                     (who, CourseLine(c.code)),
                     (who, "See the " + set.label + " with the info icon? Press E there to read all about the course, the certs and where it can take you."),
                 });
@@ -613,7 +619,7 @@ public static class MapGameplayBuilder
             var so = new SerializedObject(npc.GetComponent<Interactable>());
             so.FindProperty("prompt").stringValue = "Talk to the " + who;
             so.ApplyModifiedPropertiesWithoutUndo();
-            UseSheetCharacter(npc, "student-" + c.code.ToLower() + "-idle.png");   // course colours on the shirt
+            UseSheetCharacter(npc, StudentSheet(c.code));   // course colours on the shirt
         }
 
         // pad back to the lobby, next to where you arrive
@@ -661,6 +667,9 @@ public static class MapGameplayBuilder
             case "C35": return ("trading", "atm", "atm", "Fintech trading desk");                     // trading desk + ATMs
             case "C85": return ("lab_desks", "servers", "pc", "Computer lab");                        // the lab, cloud servers, a PC
             case "C54": return ("net_rack", "servers", "servers", "Security operations centre");     // network rack you defend + servers
+            case "C24": return ("board", "globe", "atm", "Business + IT + Engineering");             // try three schools
+            case "C75": return ("servers", "pc", "servers", "Cloud data centre");                     // cloud servers + admin PC
+            case "C31": return ("robot_poster", "servers", "pc", "AI & data engineering lab");        // AI in real machines
             default:    return ("bookshelf", "globe", "worldmap", "Explore every area");              // common ICT: try everything first
         }
     }
@@ -673,7 +682,24 @@ public static class MapGameplayBuilder
             case "C35": return "The apps behind banks and e-wallets run on the cloud too - we build those.";
             case "C85": return "Websites, apps, networks, cloud - Computing is the all-rounder. Today's quests were a taste of it!";
             case "C54": return "When a Traffic Storm hits for real, it's often an attack. We learn to stop it and find out who did it.";
+            case "C24": return "Business, IT or engineering? Here you try all three for a semester, then choose.";
+            case "C75": return "Remember the servers you fixed today? Cloud engineers build and run those for real.";
+            case "C31": return "BYTE was AI in an app. We put AI into real machines - factories, sensors, robots.";
             default:    return "Can't choose yet? Common ICT lets you try every area first, then pick.";
+        }
+    }
+
+    // the 4-frame student sheet for a course; courses without their own sheet borrow a similar one
+    static string StudentSheet(string code)
+    {
+        string own = "student-" + code.ToLower() + "-idle.png";
+        if (System.IO.File.Exists("Assets/OpenHouse/Art/Characters/" + own)) return own;
+        switch (code)
+        {
+            case "C24": return "student-c36-idle.png";
+            case "C75": return "student-c85-idle.png";
+            case "C31": return "student-c43-idle.png";
+            default:    return "student-cap-idle.png";
         }
     }
 
