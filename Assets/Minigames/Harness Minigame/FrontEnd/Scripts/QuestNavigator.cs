@@ -112,6 +112,8 @@ public class QuestNavigator : MonoBehaviour
 
     void ReturnToMap(string questName)
     {
+        // last quest just finished: land in the Lobby next to Nimbus (the next stop), not back in the quest's room
+        if (WinnerRoom.Unlocked && !EndGameFlow.Announced) questName = EndGameFlow.MeetNimbus;
         pendingQuest = questName;   // come back next to the area you left from
         LoadScene(mapSceneName, "Back to the map");
     }
@@ -153,6 +155,14 @@ public class QuestNavigator : MonoBehaviour
 
     void TeleportTo(string questName, bool animate = false)
     {
+        if (questName == EndGameFlow.MeetNimbus)
+        {
+            // Nimbus's MapArea sits on the NPC itself: use the Lobby's free "teleport here" spot instead
+            var lobby = MapTeleportPoint.For("Lobby");
+            var nimbus = MapArea.ForQuest(questName);
+            if (lobby != null) { PlayerTeleport.To(lobby.Position, "Lobby", animate); return; }
+            if (nimbus != null) { PlayerTeleport.To(nimbus.SpawnPosition + Vector3.down * 2f, nimbus.areaName, animate); return; }
+        }
         var area = MapArea.ForQuest(questName);
         if (area == null && questName == WinnerRoom.AreaName) area = MapArea.ForQuest(lastQuest);   // no Winner Room on this map yet
         if (area == null) { ShowBanner(questName + " - area not placed yet"); return; }
