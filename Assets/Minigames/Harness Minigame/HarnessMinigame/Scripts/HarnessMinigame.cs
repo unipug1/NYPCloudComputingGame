@@ -78,8 +78,25 @@ public class HarnessMinigame : MonoBehaviour
         hint = MinigameHint.Create(canvas, new Vector2(1, 1), new Vector2(-150, -150),
             () => (builderPanel != null && builderPanel.activeInHierarchy) || (quizPanel != null && quizPanel.activeInHierarchy && quizContinueButton != null && !quizContinueButton.activeSelf)
                   || (yourTurnPanel != null && yourTurnPanel.activeInHierarchy),
-            ShowHint, 25f);
+            ShowHint, 25f)
+            // next to the instruction text of whichever screen is showing (Mei's box / the quiz answer / Your Turn)
+            .Dock(HintBox, HintSpot, new Vector2(170, 56));
     }
+
+    RectTransform HintBox()
+    {
+        if (builderPanel != null && builderPanel.activeInHierarchy) return meiText ? meiText.rectTransform : null;
+        if (quizPanel != null && quizPanel.activeInHierarchy) return quizPanel.transform as RectTransform;
+        if (yourTurnPanel != null && yourTurnPanel.activeInHierarchy) return templateText ? templateText.rectTransform : yourTurnError ? yourTurnError.rectTransform : null;
+        return null;
+    }
+
+    // Mei's box / Your Turn (the prompt preview, next to "YOUR PROMPT"): just above the text's top-right corner.
+    // Quiz: bottom-right corner of the quiz screen.
+    (Vector2, Vector2, Vector2) HintSpot(RectTransform box) =>
+        quizPanel != null && box == quizPanel.transform
+            ? (new Vector2(1, 0), new Vector2(1, 0), new Vector2(-24, 20))
+            : (new Vector2(1, 1), new Vector2(1, 0), new Vector2(0, 14));
 
     // hint for new players: point at what to do next on this screen
     void ShowHint()
@@ -304,7 +321,10 @@ public class HarnessMinigame : MonoBehaviour
         copyLabel.text = "COPY";
     }
 
-    public void OpenWebsite()
+    // first a short "make a free GitHub account" card (GitHubGuide.cs, skippable after 3 s), then SUMO
+    public void OpenWebsite() => GitHubGuide.Show(OpenSumo);
+
+    void OpenSumo()
     {
         string prompt = UnityEngine.Networking.UnityWebRequest.EscapeURL(BuildPrompt(false));
         string url = (string.IsNullOrEmpty(SumoSettings.Url) ? websiteUrl : SumoSettings.Url) + "?prompt=" + prompt;   // link: Assets/Signup & SUMO/SumoSettings.cs

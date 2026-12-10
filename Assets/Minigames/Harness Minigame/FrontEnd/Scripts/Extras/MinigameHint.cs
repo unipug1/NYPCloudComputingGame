@@ -16,6 +16,10 @@ public class MinigameHint : MonoBehaviour
     float lastProgress;
     bool autoShown;
     GameObject button;
+    Func<RectTransform> dockTo;      // optional: keeps the button next to whichever instruction box is showing
+    Vector2 dockAnchor, dockPivot, dockPos;
+    RectTransform dockedOn;
+    Func<RectTransform, (Vector2 anchor, Vector2 pivot, Vector2 pos)> dockPlace;   // optional: a different spot per box
 
     public static MinigameHint Create(Transform canvas, Vector2 anchor, Vector2 pos, Func<bool> available, Action show, float idleSeconds = 20f)
     {
@@ -36,6 +40,45 @@ public class MinigameHint : MonoBehaviour
         return h;
     }
 
+    // put the button next to an instruction bar / text box (it moves with it).
+    // anchor = point on the box, pivot = point of the button that sits there, pos = extra offset.
+    public MinigameHint Dock(RectTransform box, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2? size = null)
+        => Dock(() => box, anchor, pivot, pos, size);
+
+    public MinigameHint Dock(Func<RectTransform> box, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2? size = null)
+    {
+        dockTo = box; dockAnchor = anchor; dockPivot = pivot; dockPos = pos;
+        if (size.HasValue && button != null) ((RectTransform)button.transform).sizeDelta = size.Value;
+        dockedOn = null;
+        ApplyDock();
+        return this;
+    }
+
+    // like Dock, but the spot can differ per box (e.g. one per minigame screen)
+    public MinigameHint Dock(Func<RectTransform> box, Func<RectTransform, (Vector2 anchor, Vector2 pivot, Vector2 pos)> place, Vector2? size = null)
+    {
+        dockPlace = place;
+        return Dock(box, Vector2.one, Vector2.one, Vector2.zero, size);
+    }
+
+    void ApplyDock()
+    {
+        if (dockTo == null || button == null) return;
+        var box = dockTo();
+        if (box == null || box == dockedOn) return;
+        dockedOn = box;
+        var rt = (RectTransform)button.transform;
+        rt.SetParent(box, false);
+        var (a, p, o) = dockPlace != null ? dockPlace(box) : (dockAnchor, dockPivot, dockPos);
+        rt.anchorMin = rt.anchorMax = a;
+        rt.pivot = p;
+        rt.anchoredPosition = o;
+        rt.localScale = Vector3.one;
+        rt.SetAsLastSibling();
+    }
+
+    void OnDestroy() { if (button != null) Destroy(button); }
+
     public void Progress() { lastProgress = Time.unscaledTime; autoShown = false; }
 
     public void Give()
@@ -48,6 +91,7 @@ public class MinigameHint : MonoBehaviour
     void Update()
     {
         bool on = available == null || available();
+        ApplyDock();
         if (button != null && button.activeSelf != on) button.SetActive(on);
         if (!on) { lastProgress = Time.unscaledTime; return; }
         if (!autoShown && Time.unscaledTime - lastProgress > idleSeconds) { autoShown = true; show?.Invoke(); }

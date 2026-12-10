@@ -10,7 +10,8 @@ using UnityEngine.Networking;
 // Uses Firestore's REST API (UnityWebRequest), so it works in WebGL builds,
 // where the official Firebase Unity SDK does not.
 //
-// Firestore layout:  players/{sha256(email)} = { name, email, salt, hash, createdAt, done[], updatedAt }
+// Firestore layout:  players/{sha256(email)} = { name, email, salt, hash, createdAt, done[], updatedAt, lastLogin, loginCount }
+// lastLogin / loginCount are for QC: the admin page (admin.html on the GitHub Pages site) lists every account.
 // The password itself is never sent: only a salted PBKDF2 hash (AccountManager.HashPassword).
 // To wipe every account: Tools > Open House > Reset Login Database.
 // Put your Firebase Project ID + Web API key on this component (GameSystems > FirebaseService).
@@ -110,6 +111,25 @@ public class FirebaseService : MonoBehaviour
             if (doc?.fields?.done?.arrayValue?.values != null)
                 foreach (var v in doc.fields.done.arrayValue.values) done.Add(v.stringValue);
             callback(null, doc?.fields?.name?.stringValue ?? "Player", done, salt, hash);
+        }
+    }
+
+    // ------------------------------------------------------------ login record (QC)
+    // lastLogin = server time, loginCount + 1. Called after every successful login / sign-up. Best effort.
+    public void RecordLogin(string email) => StartCoroutine(RecordLoginRoutine(email));
+
+    IEnumerator RecordLoginRoutine(string email)
+    {
+        string root = $"https://firestore.googleapis.com/v1/projects/{projectId.Trim()}/databases/(default)/documents";
+        string doc = $"projects/{projectId.Trim()}/databases/(default)/documents/{collection}/{DocId(email)}";
+        string body = "{\"writes\":[{\"transform\":{\"document\":" + Json(doc) + ",\"fieldTransforms\":[" +
+                      "{\"fieldPath\":\"lastLogin\",\"setToServerValue\":\"REQUEST_TIME\"}," +
+                      "{\"fieldPath\":\"loginCount\",\"increment\":{\"integerValue\":\"1\"}}]}}]}";
+        using (var req = Request(root + ":commit?key=" + webApiKey.Trim(), "POST", body))
+        {
+            yield return req.SendWebRequest();
+            if (req.result != UnityWebRequest.Result.Success)
+                Debug.LogWarning("[Firebase] Couldn't record the login (publish the new Firestore rules): " + req.responseCode + " " + req.downloadHandler?.text);
         }
     }
 

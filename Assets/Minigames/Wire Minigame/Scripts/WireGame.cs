@@ -62,6 +62,7 @@ public class WireGame : MonoBehaviour
     readonly Dictionary<int, RectTransform> fixedWires = new Dictionary<int, RectTransform>();
     readonly HashSet<int> done = new HashSet<int>();
     TextMeshProUGUI infoTitle, infoText, counter;
+    RectTransform infoCard;
     GameObject overlay;
 
     int held = -1;                 // cable being dragged / selected
@@ -75,7 +76,8 @@ public class WireGame : MonoBehaviour
     {
         BuildUI();
         hint = MinigameHint.Create(root.parent, new Vector2(1, 1), new Vector2(-150, -150),
-            () => playing && !quizOpen && done.Count < cables.Length, ShowHint, 15f);
+            () => playing && !quizOpen && done.Count < cables.Length, ShowHint, 15f)
+            .Dock(infoCard, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-24, 16), new Vector2(190, 62));
         Overlay("HOW TO PLAY",
             "4 cables were pulled out of the server rack.\n\n" +
             "<color=#F5C04A>Drag each cable</color> on the left to the <color=#F5C04A>port with the same colour</color> on the right.\n" +
@@ -375,12 +377,13 @@ public class WireGame : MonoBehaviour
 
         // info strip
         var info = Card("Info", root, 0, -365, 1560, 150);
+        infoCard = info;
         infoTitle = T("InfoTitle", info, "PLUG THE CABLES BACK IN", 24, Amber, TextAlignmentOptions.TopLeft, headFont);
         OHPopup.Place(infoTitle.rectTransform, Vector2.zero, Vector2.one, new Vector2(36, 96), new Vector2(-36, -16));
         counter = T("Counter", info, "CABLES  0 / " + cables.Length, 22, Muted, TextAlignmentOptions.TopRight, headFont);
         OHPopup.Place(counter.rectTransform, Vector2.zero, Vector2.one, new Vector2(36, 96), new Vector2(-36, -18));
         infoText = T("InfoText", info, "Drag a cable from the left to the port with the same colour.", 32, Cream, TextAlignmentOptions.TopLeft, bodyFont);
-        OHPopup.Place(infoText.rectTransform, Vector2.zero, Vector2.one, new Vector2(36, 12), new Vector2(-36, -60));
+        OHPopup.Place(infoText.rectTransform, Vector2.zero, Vector2.one, new Vector2(36, 12), new Vector2(-236, -60));   // room for the HINT button
         infoText.enableAutoSizing = true; infoText.fontSizeMin = 22; infoText.fontSizeMax = 32;
     }
 

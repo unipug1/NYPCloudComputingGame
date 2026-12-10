@@ -1,32 +1,47 @@
 rules_version = '2';
+// NYP Open House game - Firestore rules. Paste into Firebase console > Firestore Database > Rules > Publish.
+// players/{sha256 of email} = { name, email, salt, hash, createdAt, done[], updatedAt, lastLogin, loginCount }
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // players/{sha256 of email}  = { name, email, createdAt, done[], updatedAt }
+    // QC admins: signed in on admin.html with Firebase Authentication (Email/Password).
+    // Put the admin account email(s) here (lower case).
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'password'
+        && request.auth.token.email in ['PUT-ADMIN-EMAIL-HERE'];
+    }
+
+    function validAccount(d) {
+      return d.keys().hasOnly(['name', 'email', 'salt', 'hash', 'createdAt', 'done', 'updatedAt', 'lastLogin', 'loginCount'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 60
+        && d.email is string && d.email.size() <= 100
+        && d.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && d.salt is string && d.salt.size() <= 64
+        && d.hash is string && d.hash.size() <= 128
+        && d.done is list && d.done.size() <= 10;
+    }
+
     match /players/{playerId} {
-
-      // the game can look up ONE player by their email hash (login),
-      // but nobody can list/download the whole player list from the game
+      // the game looks up ONE player by their email hash (login); only admins can list everyone
       allow get: if true;
-      allow list: if false;
+      allow list: if isAdmin();
 
-      // sign up: only these fields, sensible sizes
-      allow create: if request.resource.data.keys().hasOnly(['name', 'email', 'createdAt', 'done'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 60
-        && request.resource.data.email is string
-        && request.resource.data.email.size() <= 100
-        && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
-        && request.resource.data.done is list
-        && request.resource.data.done.size() == 0;
+      // sign up
+      allow create: if validAccount(request.resource.data) && request.resource.data.done.size() == 0;
 
-      // progress saving: may only change the quest list + timestamp
-      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done', 'updatedAt'])
-        && request.resource.data.done is list
-        && request.resource.data.done.size() <= 10;
+      allow update: if
+        // progress saving: only the quest list + timestamp
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done', 'updatedAt'])
+          && request.resource.data.done is list && request.resource.data.done.size() <= 10)
+        // login record (QC): last login = server time, count goes up by exactly 1
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastLogin', 'loginCount'])
+          && request.resource.data.lastLogin == request.time
+          && request.resource.data.loginCount == resource.data.get('loginCount', 0) + 1)
+        // old accounts from before passwords (no hash) can be taken over by signing up again
+        || (resource.data.get('hash', '') == '' && validAccount(request.resource.data));
 
-      allow delete: if false;
+      allow delete: if isAdmin();
     }
 
     // everything else is locked

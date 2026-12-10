@@ -45,20 +45,34 @@ public class PlayerMovement : MonoBehaviour
         moveInput = Vector2.zero;
         Keyboard keyboard = Keyboard.current;
 
-        if (movementBlocked || keyboard == null || TypingGuard.IsTyping)
+        if (movementBlocked || TypingGuard.IsTyping)
             return;
 
-        if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed)
-            moveInput.y += 1f;
+        if (keyboard != null)
+        {
+            if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed)
+                moveInput.y += 1f;
 
-        if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed)
-            moveInput.y -= 1f;
+            if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed)
+                moveInput.y -= 1f;
 
-        if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed)
-            moveInput.x -= 1f;
+            if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed)
+                moveInput.x -= 1f;
 
-        if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed)
-            moveInput.x += 1f;
+            if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed)
+                moveInput.x += 1f;
+        }
+
+        // phone joystick (demo build only, see MobileControls.cs)
+        if (moveInput == Vector2.zero && MobileControls.Move.sqrMagnitude > 0.04f)
+        {
+            Vector2 m = MobileControls.Move;
+            // snap to 8 directions so the walk animation picks a clear facing
+            float a = Mathf.Round(Mathf.Atan2(m.y, m.x) / (Mathf.PI / 4f)) * (Mathf.PI / 4f);
+            moveInput = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+            if (Mathf.Abs(moveInput.x) < 0.01f) moveInput.x = 0f;
+            if (Mathf.Abs(moveInput.y) < 0.01f) moveInput.y = 0f;
+        }
 
         // keep diagonal movement at the same speed
         moveInput = moveInput.normalized;

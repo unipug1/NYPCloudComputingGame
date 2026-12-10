@@ -162,13 +162,32 @@ public partial class FrontEndUI : MonoBehaviour
         bool inGame = AccountManager.LoggedIn;
         loggedOutButtons.SetActive(!inGame);
         loggedInButtons.SetActive(inGame);
+        // official build: no "Play as guest" - that button becomes SIGN UP (PlayAsGuest opens sign-up instead)
+        if (!BuildFlavor.AllowGuest)
+            foreach (var b in loggedOutButtons.GetComponentsInChildren<UnityEngine.UI.Button>(true))
+                for (int i = 0; i < b.onClick.GetPersistentEventCount(); i++)
+                    if (b.onClick.GetPersistentMethodName(i) == nameof(PlayAsGuest)) { MakeSignupButton(b); break; }
         welcomeText.text = inGame ? "Welcome back, " + AccountManager.DisplayName + "!" : "";
+    }
+
+    static void MakeSignupButton(UnityEngine.UI.Button b)
+    {
+        var art = Resources.LoadAll<Sprite>("UI/btn_signup");      // Assets/Resources/UI/btn_signup.png
+        var img = b.targetGraphic as UnityEngine.UI.Image;
+        if (art.Length > 0 && img != null)
+        {
+            img.sprite = art[0];
+            b.transition = UnityEngine.UI.Selectable.Transition.ColorTint;   // the old hover art says "Play as guest"
+            var cb = b.colors; cb.normalColor = Color.white; cb.highlightedColor = new Color(0.85f, 0.92f, 1f); cb.pressedColor = new Color(0.7f, 0.8f, 0.9f); cb.selectedColor = Color.white;
+            b.colors = cb;
+        }
+        else b.gameObject.SetActive(false);
     }
 
     public void ShowLogin()
     {
         Show(loginPanel);
-        if (loginAltLabel) loginAltLabel.text = inGamePopup ? "NEW HERE? SIGN UP" : "NEW HERE? PLAY AS GUEST";
+        if (loginAltLabel) loginAltLabel.text = inGamePopup || !BuildFlavor.AllowGuest ? "NEW HERE? SIGN UP" : "NEW HERE? PLAY AS GUEST";
         loginError.text = "";
         loginEmail.text = "";
         if (loginPassword) loginPassword.text = "";
@@ -195,7 +214,18 @@ public partial class FrontEndUI : MonoBehaviour
     // login panel: bottom button ("play as guest" on the home screen, "sign up" during the game)
     public void LoginAlt()
     {
-        if (inGamePopup) Show(signupPanel); else PlayAsGuest();
+        if (inGamePopup) Show(signupPanel);
+        else if (!BuildFlavor.AllowGuest) ShowSignupFromHome();
+        else PlayAsGuest();
+    }
+
+    // official build: make an account from the home screen (before playing)
+    public void ShowSignupFromHome()
+    {
+        if (signupTitle) signupTitle.text = "CREATE YOUR ACCOUNT";
+        if (signupReason) signupReason.text = "Make a free account to play. Your progress is saved and we can send your e-certificate when you finish.";
+        SetSkipButtons(true);       // "BACK" to the home screen
+        ShowSignup();
     }
 
     // sign-up pop-up + sign-up submit live in "Assets/Signup & SUMO/FrontEndUI.Signup.cs"
@@ -225,12 +255,14 @@ public partial class FrontEndUI : MonoBehaviour
             if (err != null && AccountManager.Login(email, password) == null) { if (inGamePopup) JoinFromGame(null); else StartGame(null); return; }
             if (err != null) { loginError.text = err; return; }
             AccountManager.UseAccount(name, email, salt, hash);
+            Fb.RecordLogin(email);
             if (inGamePopup) JoinFromGame(done); else StartGame(done);
         });
     }
 
     public void PlayAsGuest()
     {
+        if (!BuildFlavor.AllowGuest) { ShowSignupFromHome(); return; }
         AccountManager.PlayAsGuest();
         StartGame(null);
     }

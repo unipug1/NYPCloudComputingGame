@@ -6,7 +6,9 @@ using UnityEngine;
 
 // Builds the game for the web (WebGL) into <project>/WebBuild (a separate git repo published to GitHub Pages).
 //  - Menu: Tools > Build > WebGL (for GitHub Pages)
-//  - Or drop an empty file called "WebBuild.request" in the project folder; the open editor picks it up.
+//  - Or drop a file called "WebBuild.request" in the project folder; the open editor picks it up.
+//    Empty file = OFFICIAL build (login required, no guest, no phone controls).
+//    File containing "demo" = DEMO build (guest + phone controls, for Denni's GitHub Pages site). See BuildFlavor.cs.
 // Progress / result is written to <project>/WebBuild.status. The WebBuild/.git folder is kept between builds.
 [InitializeOnLoad]
 public static class WebGLBuilder
@@ -26,14 +28,20 @@ public static class WebGLBuilder
         if (EditorApplication.timeSinceStartup < nextCheck) return;
         nextCheck = EditorApplication.timeSinceStartup + 2;
         if (!File.Exists(RequestFile) || EditorApplication.isCompiling || EditorApplication.isPlaying) return;
+        bool demo = File.ReadAllText(RequestFile).ToLower().Contains("demo");
         File.Delete(RequestFile);
-        EditorApplication.delayCall += Build;
+        EditorApplication.delayCall += () => DoBuild(demo);
     }
 
     static void Status(string s) { File.WriteAllText(StatusFile, System.DateTime.Now.ToString("HH:mm:ss") + " " + s); Debug.Log("[WebGLBuilder] " + s); }
 
-    [MenuItem("Tools/Build/WebGL (for GitHub Pages)")]
-    public static void Build()
+    [MenuItem("Tools/Build/WebGL OFFICIAL (login required)")]
+    public static void Build() => DoBuild(false);
+
+    [MenuItem("Tools/Build/WebGL DEMO (guest + phone controls)")]
+    public static void BuildDemo() => DoBuild(true);
+
+    static void DoBuild(bool demo)
     {
         if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.WebGL, BuildTarget.WebGL))
         {
@@ -42,7 +50,7 @@ public static class WebGLBuilder
             return;
         }
 
-        Status("BUILDING...");
+        Status("BUILDING " + (demo ? "DEMO" : "OFFICIAL") + "...");
         // GitHub Pages can't send gzip headers, so let the loader unpack it in the browser
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
         PlayerSettings.WebGL.decompressionFallback = true;
@@ -61,7 +69,8 @@ public static class WebGLBuilder
             locationPathName = outPath,
             target = BuildTarget.WebGL,
             targetGroup = BuildTargetGroup.WebGL,
-            options = BuildOptions.None
+            options = BuildOptions.None,
+            extraScriptingDefines = demo ? new[] { "OH_DEMO" } : new string[0]
         });
         var r = report.summary;
         if (r.result == BuildResult.Succeeded)
@@ -75,7 +84,7 @@ public static class WebGLBuilder
                 html = System.Text.RegularExpressions.Regex.Replace(html, "<div id=\"unity-build-title\">.*?</div>", "<div id=\"unity-build-title\">" + TITLE + "</div>");
                 File.WriteAllText(index, html);
             }
-            Status("SUCCEEDED " + (r.totalSize / (1024f * 1024f)).ToString("0.0") + " MB in " + r.totalTime.TotalMinutes.ToString("0.0") + " min, scenes: " + string.Join(", ", scenes));
+            Status("SUCCEEDED " + (demo ? "DEMO " : "OFFICIAL ") + (r.totalSize / (1024f * 1024f)).ToString("0.0") + " MB in " + r.totalTime.TotalMinutes.ToString("0.0") + " min, scenes: " + string.Join(", ", scenes));
         }
         else
         {

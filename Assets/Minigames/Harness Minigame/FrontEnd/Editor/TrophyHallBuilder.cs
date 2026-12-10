@@ -36,23 +36,27 @@ public static class TrophyHallBuilder
         root.transform.position = PLACE;
         var layout = root.AddComponent<TrophyHallLayout>();
 
-        // hall + 5 rooms (10 x 8) + short corridors
-        var hall = new RectInt(0, 0, 24, 16);
+        // compact hall (18 x 11) + 5 small rooms (8 x 6) + short corridors
+        var hall = new RectInt(0, 0, 18, 11);
         var rooms = new[]
         {
-            new RectInt(-14, 9, 10, 8),  new RectInt(-14, -2, 10, 8),     // left: C43, C35
-            new RectInt(28, 9, 10, 8),   new RectInt(28, -2, 10, 8),      // right: C85, C54
-            new RectInt(7, 20, 10, 8),                                     // top: C36
+            new RectInt(-11, 6, 8, 6),  new RectInt(-11, -1, 8, 6),      // left: C43, C35
+            new RectInt(21, 6, 8, 6),   new RectInt(21, -1, 8, 6),       // right: C85, C54
+            new RectInt(5, 14, 8, 6),                                     // top: C36
         };
         var corridors = new[]
         {
-            new RectInt(-4, 11, 4, 3), new RectInt(-4, 1, 4, 3),
-            new RectInt(24, 11, 4, 3), new RectInt(24, 1, 4, 3),
-            new RectInt(10, 16, 4, 4),
+            new RectInt(-3, 7, 3, 3), new RectInt(-3, 0, 3, 3),
+            new RectInt(18, 7, 3, 3), new RectInt(18, 0, 3, 3),
+            new RectInt(7, 11, 4, 3),
         };
         layout.hall = hall;
         layout.courseRooms = rooms;
-        layout.doorSigns = new[] { new Vector2(1.5f, 14.6f), new Vector2(1.5f, 4.6f), new Vector2(22.5f, 14.6f), new Vector2(22.5f, 4.6f), new Vector2(12f, 15.4f) };
+        layout.doorSigns = new[] { new Vector2(1.5f, 9.6f), new Vector2(1.5f, 3.6f), new Vector2(16.5f, 9.6f), new Vector2(16.5f, 3.6f), new Vector2(9f, 10.4f) };
+        layout.arrival = new Vector2(9f, 2.5f);
+        layout.exitPad = new Vector2(9f, 1f);
+        layout.host = new Vector2(9f, 8.2f);
+        layout.trophies = new[] { new Vector2(3f, 5.5f), new Vector2(7f, 5.5f), new Vector2(11f, 5.5f), new Vector2(15f, 5.5f) };
 
         var floorMap = Layer(root, "floor", 0, false);
         var walls = Layer(root, "walls", 2, true);

@@ -60,11 +60,13 @@ public class UploadFlowGame : MonoBehaviour
     int stage;
     bool waitingForAnswer, waitingForContinue;
     MinigameHint hint;
+    RectTransform infoCard;
 
     void Start()
     {
         BuildUI();
-        hint = MinigameHint.Create(root.parent, new Vector2(1, 1), new Vector2(-150, -150), () => waitingForAnswer, ShowHint, 20f);
+        hint = MinigameHint.Create(root.parent, new Vector2(1, 1), new Vector2(-150, -150), () => waitingForAnswer, ShowHint, 20f)
+            .Dock(infoCard, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-24, 14), new Vector2(190, 58));
         ShowIntro();
     }
 
@@ -340,12 +342,13 @@ public class UploadFlowGame : MonoBehaviour
 
         // info strip (what's happening at this stop)
         var info = Card("Info", root, 0, -20, 1560, 130);
+        infoCard = info;
         infoTitle = T("InfoTitle", info, "", 24, Amber, TextAlignmentOptions.TopLeft, headFont);
         Fill(infoTitle.rectTransform, 36, 80, -36, -14);
         stepText = T("Step", info, "", 22, Muted, TextAlignmentOptions.TopRight, headFont);
         Fill(stepText.rectTransform, 36, 80, -36, -16);
         infoText = T("InfoText", info, "", 32, Cream, TextAlignmentOptions.TopLeft, bodyFont);
-        Fill(infoText.rectTransform, 36, 10, -36, -52);
+        Fill(infoText.rectTransform, 36, 10, -236, -52);   // room for the HINT button
         infoText.enableAutoSizing = true; infoText.fontSizeMin = 22; infoText.fontSizeMax = 32;
 
         // question card

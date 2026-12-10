@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>NYP Open House - Account QC</title>
+<style>
+  :root { --navy:#141b2e; --card:#1c253e; --ink:#0b0f1c; --cream:#fbf6e9; --amber:#f5c04a; --muted:#aeb8da; --green:#2eaa64; --red:#e2574c; --line:#2c3758; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--navy); color:var(--cream); font:15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding:18px 24px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  h1 { font-size:20px; margin:0; color:var(--amber); letter-spacing:.5px; }
+  .sub { color:var(--muted); font-size:13px; }
+  main { padding:20px 24px; max-width:1300px; margin:0 auto; }
+  .login { max-width:380px; margin:12vh auto; background:var(--card); padding:28px; border-radius:10px; border:1px solid var(--line); }
+  .login h2 { margin:0 0 6px; font-size:18px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:14px 0 4px; }
+  input { width:100%; padding:10px 12px; border-radius:6px; border:1px solid var(--line); background:var(--navy); color:var(--cream); font-size:15px; }
+  button { background:var(--amber); color:var(--ink); border:0; padding:10px 16px; border-radius:6px; font-weight:700; cursor:pointer; font-size:14px; }
+  button.ghost { background:transparent; color:var(--cream); border:1px solid var(--line); font-weight:600; }
+  .err { color:var(--red); font-size:13px; min-height:18px; margin-top:10px; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:18px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px 16px; }
+  .stat b { display:block; font-size:28px; color:var(--amber); font-variant-numeric:tabular-nums; }
+  .stat span { color:var(--muted); font-size:13px; }
+  .bar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
+  .bar input { width:280px; }
+  .bar .grow { flex:1; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border-radius:8px; overflow:hidden; }
+  th, td { padding:9px 12px; text-align:left; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.6px; cursor:pointer; user-select:none; white-space:nowrap; }
+  th.sorted::after { content:" \25BE"; }
+  th.sorted.asc::after { content:" \25B4"; }
+  td.num { font-variant-numeric:tabular-nums; }
+  tr:hover td { background:#222c49; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; margin:1px 4px 1px 0; background:#2b3657; color:var(--cream); }
+  .done4 { color:var(--green); font-weight:700; }
+  .never { color:var(--muted); }
+  .muted { color:var(--muted); }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>NYP OPEN HOUSE &mdash; ACCOUNT QC</h1>
+  <span class="sub" id="who"></span>
+  <span class="grow" style="flex:1"></span>
+  <span class="sub" id="updated"></span>
+  <button class="ghost hidden" id="logout">Log out</button>
+</header>
+
+<div class="login" id="loginBox">
+  <h2>Admin sign-in</h2>
+  <div class="sub">Firebase Authentication account (Email/Password) that is listed as an admin in the Firestore rules.</div>
+  <form id="loginForm">
+    <label for="email">Email</label><input id="email" type="email" autocomplete="username" required>
+    <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+    <div class="err" id="loginErr"></div>
+    <button type="submit" style="width:100%;margin-top:6px">Sign in</button>
+  </form>
+</div>
+
+<main id="app" class="hidden">
+  <div class="stats">
+    <div class="stat"><b id="sTotal">-</b><span>accounts</span></div>
+    <div class="stat"><b id="sNewToday">-</b><span>signed up today</span></div>
+    <div class="stat"><b id="sLoginToday">-</b><span>logged in today</span></div>
+    <div class="stat"><b id="sFinished">-</b><span>finished all 4 quests</span></div>
+    <div class="stat"><b id="sNeverLogin">-</b><span>no login recorded</span></div>
+  </div>
+  <div class="bar">
+    <input id="q" type="search" placeholder="Search name or email">
+    <label style="margin:0;color:var(--muted);display:flex;gap:6px;align-items:center"><input id="todayOnly" type="checkbox" style="width:auto"> active today only</label>
+    <span class="grow"></span>
+    <button class="ghost" id="refresh">Refresh</button>
+    <button id="csv">Export CSV</button>
+  </div>
+  <table>
+    <thead><tr>
+      <th data-k="name">Name</th><th data-k="email">Email</th><th data-k="createdAt">Signed up</th>
+      <th data-k="lastLogin" class="sorted">Last login</th><th data-k="loginCount">Logins</th>
+      <th data-k="doneCount">Quests</th><th data-k="updatedAt">Last progress</th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p class="muted" id="count"></p>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const PROJECT = 'nyp-openhouse-game';
+  const API_KEY = 'AIzaSyAjeENEC3EtL7lVlcvqyO6f67vXYq-CEfM';      // public web key (the same one the game uses)
+  const MAIN_QUESTS = 4;
+  const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
+  const $ = id => document.getElementById(id);
+  let token = null, refreshToken = null, tokenExpires = 0, rows = [], sortKey = 'lastLogin', sortAsc = false, timer = null;
+
+  const saved = sessionStorage.getItem('ohqc');
+  if (saved) { try { ({ refreshToken } = JSON.parse(saved)); } catch (_) {} }
+
+  async function signIn(email, password) {
+    const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${API_KEY}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, returnSecureToken: true }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(({ INVALID_LOGIN_CREDENTIALS: 'Wrong email or password.', EMAIL_NOT_FOUND: 'Wrong email or password.',
+      INVALID_PASSWORD: 'Wrong email or password.', OPERATION_NOT_ALLOWED: 'Email/Password sign-in is not enabled in Firebase Authentication.' })[j.error?.message?.split(' ')[0]] || j.error?.message || 'Sign-in failed');
+    setTokens(j.idToken, j.refreshToken, +j.expiresIn, j.email);
+  }
+
+  async function refresh() {
+    const r = await fetch(`https://securetoken.googleapis.com/v1/token?key=${API_KEY}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(refreshToken) });
+    const j = await r.json();
+    if (!r.ok) throw new Error('Session expired - sign in again.');
+    setTokens(j.id_token, j.refresh_token, +j.expires_in, null);
+  }
+
+  function setTokens(id, ref, seconds, email) {
+    token = id; refreshToken = ref; tokenExpires = Date.now() + (seconds - 60) * 1000;
+    sessionStorage.setItem('ohqc', JSON.stringify({ refreshToken }));
+    if (email) $('who').textContent = 'signed in as ' + email;
+  }
+
+  async function authed() { if (!token || Date.now() > tokenExpires) await refresh(); return token; }
+
+  const val = f => f == null ? null : f.stringValue ?? f.timestampValue ?? (f.integerValue != null ? +f.integerValue : null)
+    ?? (f.arrayValue ? (f.arrayValue.values || []).map(val) : null);
+
+  async function load() {
+    const t = await authed();
+    const out = []; let page = '';
+    const mask = ['name', 'email', 'createdAt', 'updatedAt', 'lastLogin', 'loginCount', 'done'].map(f => 'mask.fieldPaths=' + f).join('&');
+    do {
+      const r = await fetch(`${FS}/players?pageSize=300&${mask}${page ? '&pageToken=' + page : ''}`, { headers: { Authorization: 'Bearer ' + t } });
+      const j = await r.json();
+      if (r.status === 403) throw new Error('This account is not an admin in the Firestore rules (isAdmin).');
+      if (!r.ok) throw new Error(j.error?.message || ('HTTP ' + r.status));
+      for (const d of j.documents || []) {
+        const f = d.fields || {};
+        const done = val(f.done) || [];
+        out.push({ name: val(f.name) || '', email: val(f.email) || '', createdAt: val(f.createdAt), updatedAt: val(f.updatedAt),
+          lastLogin: val(f.lastLogin), loginCount: val(f.loginCount) || 0, done, doneCount: done.length });
+      }
+      page = j.nextPageToken || '';
+    } while (page);
+    rows = out;
+    $('updated').textContent = 'updated ' + new Date().toLocaleTimeString();
+    render();
+  }
+
+  const isToday = s => { if (!s) return false; const d = new Date(s), n = new Date(); return d.toDateString() === n.toDateString(); };
+  const fmt = s => s ? new Date(s).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+  function render() {
+    $('sTotal').textContent = rows.length;
+    $('sNewToday').textContent = rows.filter(r => isToday(r.createdAt)).length;
+    $('sLoginToday').textContent = rows.filter(r => isToday(r.lastLogin)).length;
+    $('sFinished').textContent = rows.filter(r => r.doneCount >= MAIN_QUESTS).length;
+    $('sNeverLogin').textContent = rows.filter(r => !r.lastLogin).length;
+    const q = $('q').value.trim().toLowerCase(), today = $('todayOnly').checked;
+    let list = rows.filter(r => (!q || r.name.toLowerCase().includes(q) || r.email.includes(q))
+      && (!today || isToday(r.lastLogin) || isToday(r.createdAt) || isToday(r.updatedAt)));
+    list.sort((a, b) => {
+      let x = a[sortKey], y = b[sortKey];
+      if (typeof x === 'string' && !/^\d{4}-/.test(x)) { x = x.toLowerCase(); y = (y || '').toLowerCase(); }
+      if (x == null) return 1; if (y == null) return -1;
+      return (x < y ? -1 : x > y ? 1 : 0) * (sortAsc ? 1 : -1);
+    });
+    $('rows').innerHTML = list.map(r => `<tr>
+      <td>${esc(r.name)}</td><td>${esc(r.email)}</td><td class="num">${fmt(r.createdAt)}</td>
+      <td class="num">${r.lastLogin ? fmt(r.lastLogin) : '<span class="never">none</span>'}</td>
+      <td class="num">${r.loginCount}</td>
+      <td><span class="${r.doneCount >= MAIN_QUESTS ? 'done4' : ''}">${r.doneCount}/${MAIN_QUESTS}</span> ${r.done.map(d => `<span class="pill">${esc(d)}</span>`).join('')}</td>
+      <td class="num">${fmt(r.updatedAt)}</td></tr>`).join('');
+    $('count').textContent = `Showing ${list.length} of ${rows.length} accounts.`;
+    document.querySelectorAll('th').forEach(th => { th.classList.toggle('sorted', th.dataset.k === sortKey); th.classList.toggle('asc', th.dataset.k === sortKey && sortAsc); });
+  }
+
+  function csv() {
+    const head = ['name', 'email', 'signed_up', 'last_login', 'logins', 'quests_done', 'quests', 'last_progress'];
+    const q = s => '"' + String(s ?? '').replace(/"/g, '""') + '"';
+    const lines = [head.join(',')].concat(rows.map(r => [r.name, r.email, r.createdAt, r.lastLogin, r.loginCount, r.doneCount, r.done.join('; '), r.updatedAt].map(q).join(',')));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+    a.download = 'nyp-openhouse-accounts-' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.click();
+  }
+
+  async function start() {
+    $('loginBox').classList.add('hidden'); $('app').classList.remove('hidden'); $('logout').classList.remove('hidden');
+    try { await load(); } catch (e) { alert(e.message); if (/admin|expired/.test(e.message)) logout(); return; }
+    clearInterval(timer); timer = setInterval(() => load().catch(() => {}), 30000);
+  }
+
+  function logout() {
+    sessionStorage.removeItem('ohqc'); token = refreshToken = null; clearInterval(timer);
+    $('app').classList.add('hidden'); $('logout').classList.add('hidden'); $('loginBox').classList.remove('hidden'); $('who').textContent = '';
+  }
+
+  $('loginForm').addEventListener('submit', async e => {
+    e.preventDefault(); $('loginErr').textContent = 'Signing in...';
+    try { await signIn($('email').value.trim(), $('pw').value); $('pw').value = ''; $('loginErr').textContent = ''; start(); }
+    catch (err) { $('loginErr').textContent = err.message; }
+  });
+  $('logout').onclick = logout;
+  $('refresh').onclick = () => load().catch(e => alert(e.message));
+  $('csv').onclick = csv;
+  $('q').oninput = render; $('todayOnly').onchange = render;
+  document.querySelectorAll('th').forEach(th => th.onclick = () => { const k = th.dataset.k; sortAsc = sortKey === k ? !sortAsc : false; sortKey = k; render(); });
+
+  if (refreshToken) refresh().then(start).catch(logout);
+})();
+</script>
+</body>
+</html>

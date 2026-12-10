@@ -36,16 +36,7 @@ public class MinimapManager : MonoBehaviour
     {
         // toggle map UI with 'M' key
         if (Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame && !TypingGuard.IsTyping)
-        {
-            bool isActive = !mapUIPanel.activeSelf;
-            mapUIPanel.SetActive(isActive);
-            smallMinimap.SetActive(!isActive);
-
-            if (isActive)
-            {
-                UpdateDropdownToCurrentRoom();
-            }
-        }
+            ToggleMap();
 
         // Only process map movement if the map is open
         if (mapUIPanel.activeSelf && minimapRect != null)
@@ -53,6 +44,17 @@ public class MinimapManager : MonoBehaviour
             HandleMapDragging();
         }
     }
+
+    // M key and the phone MAP button
+    public void ToggleMap()
+    {
+        bool isActive = !mapUIPanel.activeSelf;
+        mapUIPanel.SetActive(isActive);
+        smallMinimap.SetActive(!isActive);
+        if (isActive) UpdateDropdownToCurrentRoom();
+    }
+
+    public bool MapOpen => mapUIPanel != null && mapUIPanel.activeSelf;
 
     private void HandleMapDragging()
     {

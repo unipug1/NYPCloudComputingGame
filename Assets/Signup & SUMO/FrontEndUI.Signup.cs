@@ -39,9 +39,9 @@ public partial class FrontEndUI
         if (due == 0) return;
 
         PlayerPrefs.SetInt(ASKED_KEY, due); PlayerPrefs.Save();
-        if (due >= last)
+        if (due >= last)          // end of the game: signing up is required (no "Maybe later")
             OpenSignupPopup("CLAIM YOUR REWARD",
-                "You cleared " + done + " quests! Sign up so we can send your e-certificate. Your progress comes with you.");
+                "You cleared " + done + " quests! Sign up to finish the game and get your e-certificate. Your progress comes with you.", true);
         else
             OpenSignupPopup("SAVE YOUR PROGRESS",
                 "Quest complete! Sign up to keep your progress and get your e-certificate when you finish.");
@@ -50,9 +50,11 @@ public partial class FrontEndUI
     [ContextMenu("Test: show sign-up pop-up")]
     public void TestSignupPopup() => OpenSignupPopup("SAVE YOUR PROGRESS", "Quest complete! Sign up to keep your progress and get your e-certificate when you finish.");
 
-    public void OpenSignupPopup(string title, string reason)
+    public void OpenSignupPopup(string title, string reason, bool required = false)
     {
         inGamePopup = true;
+        signupRequired = required;
+        SetSkipButtons(!required);
         frontEndRoot.SetActive(true);
         if (homeBackground) homeBackground.SetActive(false);   // show the game behind the dimmed pop-up
         if (signupTitle) signupTitle.text = title;
@@ -64,12 +66,32 @@ public partial class FrontEndUI
     // "Maybe later" / back arrow on the sign-up panel
     public void SkipSignup()
     {
+        if (signupRequired && inGamePopup) return;      // end-of-game sign-up can't be skipped
         if (inGamePopup) CloseGamePopup(); else ShowHome();
+    }
+
+    bool signupRequired;
+
+    // shows / hides every button on the sign-up panel that skips it ("Maybe later", back arrow)
+    void SetSkipButtons(bool on)
+    {
+        if (signupPanel == null) return;
+        foreach (var b in signupPanel.GetComponentsInChildren<UnityEngine.UI.Button>(true))
+            for (int i = 0; i < b.onClick.GetPersistentEventCount(); i++)
+                if (b.onClick.GetPersistentMethodName(i) == nameof(SkipSignup))
+                {
+                    b.gameObject.SetActive(on);
+                    var label = b.GetComponentInChildren<TMP_Text>(true);
+                    if (label != null && label.text.Trim().Length > 2) label.text = inGamePopup ? "MAYBE LATER" : "BACK";
+                    break;
+                }
     }
 
     void CloseGamePopup()
     {
         inGamePopup = false;
+        signupRequired = false;
+        SetSkipButtons(true);
         if (homeBackground) homeBackground.SetActive(true);
         HideFrontEnd();
     }
@@ -125,6 +147,7 @@ public partial class FrontEndUI
             }
             if (err != null) { signupError.text = err; return; }
             AccountManager.UseAccount(name, email, salt, hash);
+            Fb.RecordLogin(email);
             SignedUp();
         });
     }
