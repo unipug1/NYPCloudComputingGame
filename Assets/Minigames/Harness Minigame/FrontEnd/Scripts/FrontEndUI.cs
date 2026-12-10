@@ -56,7 +56,23 @@ public partial class FrontEndUI : MonoBehaviour
     public static FrontEndUI Instance { get; private set; }
     public static event System.Action OnGameStarted;     // home screen closed, player is in the game (controls help listens)
 
-    void Awake() { Instance = this; EnsurePasswordFields(); }
+    void Awake() { Instance = this; EnsurePasswordFields(); PlainEmailBoxes(); }
+
+    // Phone browsers crash Unity's on-screen keyboard on "email" type boxes (they can't move the cursor),
+    // so every email box is a plain text box (email checking is done by AccountManager.ValidEmail anyway).
+    void PlainEmailBoxes()
+    {
+        foreach (var f in GetComponentsInChildren<TMP_InputField>(true))
+            if (f.contentType == TMP_InputField.ContentType.EmailAddress || f.keyboardType == TouchScreenKeyboardType.EmailAddress)
+            {
+                f.contentType = TMP_InputField.ContentType.Standard;
+                f.keyboardType = TouchScreenKeyboardType.Default;
+                f.ForceLabelUpdate();
+            }
+        foreach (var f in new[] { loginEmail, signupEmail })
+            if (f != null && f.contentType == TMP_InputField.ContentType.EmailAddress)
+            { f.contentType = TMP_InputField.ContentType.Standard; f.keyboardType = TouchScreenKeyboardType.Default; }
+    }
 
     // Password boxes: made here at runtime under the email box (so the scene/prefab doesn't need rebuilding).
     // If the front end is rebuilt with Tools > Front End, the builder makes them and this does nothing.

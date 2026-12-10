@@ -28,7 +28,10 @@ public class GameAudio : MonoBehaviour
     public float musicFadeSeconds = 0.8f;
 
     [Header("Scenes with their own audio")]
-    public string[] musicOffInScenes = { "LLM_Minigame" };
+    public string[] musicOffInScenes = { };
+    [Tooltip("Scenes where the main music keeps playing but quieter (e.g. the LLM chat, so the guard's lines are easy to follow)")]
+    public string[] quietMusicInScenes = { "LLM_Minigame" };
+    [Range(0, 1)] public float quietMusicScale = 0.6f;
     public string[] clickOffInScenes = { "LLM_Minigame" };
 
     AudioSource musicSource, sfxSource;
@@ -40,6 +43,8 @@ public class GameAudio : MonoBehaviour
     {
         if (Instance != null && Instance != this) { enabled = false; return; }
         Instance = this;
+        // the LLM game now uses the main game music too (older GameSystems prefabs still list it as "music off")
+        musicOffInScenes = System.Array.FindAll(musicOffInScenes, s => s != "LLM_Minigame");
         musicSource = gameObject.AddComponent<AudioSource>();
         musicSource.loop = true; musicSource.playOnAwake = false; musicSource.volume = 0;
         sfxSource = gameObject.AddComponent<AudioSource>();
@@ -73,7 +78,8 @@ public class GameAudio : MonoBehaviour
         if (music == null) return;
         bool want = System.Array.IndexOf(musicOffInScenes, scene) < 0;
         if (want && !musicSource.isPlaying) { musicSource.clip = music; musicSource.Play(); }
-        FadeMusic(want ? musicVolume : 0f);
+        bool quiet = System.Array.IndexOf(quietMusicInScenes, scene) >= 0;
+        FadeMusic(want ? musicVolume * (quiet ? quietMusicScale : 1f) : 0f);
     }
 
     void FadeMusic(float to)

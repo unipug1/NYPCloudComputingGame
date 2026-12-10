@@ -123,3 +123,11 @@ InitTestScene*.unity*
 /WebBuild/
 /WebBuild.request
 /WebBuild.status
+
+# phone app builds + signing (never commit the upload key)
+/AppBuilds/
+/AppSigning.local.json
+*.keystore
+*.jks
+/AppBuild.request
+/AppBuild.status
