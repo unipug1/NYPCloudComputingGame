@@ -18,6 +18,9 @@ public class Quest
     [Tooltip("Locked until every OTHER main quest is completed (e.g. the Harness game).")]
     public bool unlockAfterOthers;
 
+    [Tooltip("Bonus quest: not needed for 100% / finishing the game (e.g. the Harness game).")]
+    public bool optional;
+
     // Drag objects with QuestCompleteTrigger here (same scene only).
     // Mini-games in other scenes: call QuestManager.Instance.CompleteQuest("Quest Name") instead.
     public List<QuestCompleteTrigger> triggers = new List<QuestCompleteTrigger>();
@@ -33,6 +36,11 @@ public class QuestManager : MonoBehaviour
 
     // The CloudNetworkMeter (progress bar)
     public CloudNetworkMeter meter;
+
+    // bonus quests by name (also tick "optional" on the quest). Not needed for 100% or to finish the game.
+    public static readonly string[] OptionalQuests = { "Harness Game" };
+    public static bool IsOptional(Quest q) => q != null && (q.optional || System.Array.IndexOf(OptionalQuests, q.questName) >= 0);
+    public bool IsOptional(string questName) => IsOptional(quests.Find(x => x.questName == questName));
 
     // Fired whenever a quest is completed or progress is loaded (quest panel listens to this)
     public event Action OnQuestsChanged;
@@ -91,12 +99,21 @@ public class QuestManager : MonoBehaviour
     public bool IsUnlocked(Quest q)
     {
         if (q == null || !q.unlockAfterOthers) return true;
-        return quests.TrueForAll(o => o == q || o.type != QuestType.Main || o.completed);
+        return quests.TrueForAll(o => o == q || o.type != QuestType.Main || IsOptional(o) || o.completed);
     }
 
     public bool IsUnlocked(string questName) => IsUnlocked(quests.Find(x => x.questName == questName));
 
-    public float Progress => quests.Count == 0 ? 0f : (float)quests.FindAll(q => q.completed).Count / quests.Count;
+    // Cloud Network bar: only the required quests count, so the first 3 = 100% (Harness is a bonus)
+    public float Progress
+    {
+        get
+        {
+            var req = quests.FindAll(q => !IsOptional(q));
+            if (req.Count == 0) return 0f;
+            return (float)req.FindAll(q => q.completed).Count / req.Count;
+        }
+    }
 
     void UpdateMeter()
     {
@@ -106,7 +123,7 @@ public class QuestManager : MonoBehaviour
 
     public bool AllMainQuestsDone()
     {
-        List<Quest> mains = quests.FindAll(q => q.type == QuestType.Main);
+        List<Quest> mains = quests.FindAll(q => q.type == QuestType.Main && !IsOptional(q));
         return mains.Count > 0 && mains.TrueForAll(q => q.completed);
     }
 

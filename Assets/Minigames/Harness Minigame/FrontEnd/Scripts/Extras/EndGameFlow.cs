@@ -3,11 +3,15 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-// After the LAST quest: a card says "meet Nimbus in the lobby" (with the guide path to Nimbus); finishing the chat
-// with Nimbus asks the visitor whether they want to see the Hall of Fame.
-//   No  -> "Thanks for playing" and the game resets for the next visitor.
-//   Yes -> teleport to the Hall of Fame, no teleporting back out, and a 3-minute timer to look around;
-//          when it runs out the game ends and resets for the next visitor.
+// After the 3 required quests: a card says "meet Nimbus in the lobby" (with the guide path to Nimbus).
+// Finishing the chat with Nimbus:
+//   1. "Play the bonus Harness Game?"  (skipped if they already did it)
+//        Yes -> opens the Harness Game; back on the map afterwards -> question 2
+//        No  -> question 2
+//   2. "Explore the courses?"
+//        Yes -> Hall of Fame: the quest list shows the 5 courses (click = jump into that room + course card),
+//               no teleporting out, 3-minute timer, then the game resets for the next visitor
+//        No  -> "Thanks for playing" and the game resets
 // Created automatically (lives across scenes). QuestNavigator.FinishQuest sets PendingAsk.
 public class EndGameFlow : MonoBehaviour
 {
@@ -17,6 +21,7 @@ public class EndGameFlow : MonoBehaviour
     public static bool WaitingForNimbus { get; private set; }   // all done: go talk to Nimbus in the lobby
     public const string MeetNimbus = "Meet Nimbus";             // MapArea on the lobby Nimbus (guide path target)
     public static bool HallLocked { get; private set; }   // in the Hall of Fame for the final minutes: no teleports out
+    public static bool BonusAccepted { get; private set; }   // said yes to the Harness bonus: ask about the courses when back
     public static float HallSeconds = 180f;
 
     float endsAt;
@@ -71,11 +76,51 @@ public class EndGameFlow : MonoBehaviour
     IEnumerator AskChoice()
     {
         yield return new WaitForSecondsRealtime(0.3f);
-        OHPopup.Ask("READY TO FINISH?",
+        if (BonusLeft()) AskBonus(); else AskCourses();
+    }
+
+    static bool BonusLeft()
+    {
+        var qm = QuestManager.Instance;
+        return qm != null && qm.quests.Exists(q => QuestManager.IsOptional(q) && !q.completed && qm.IsUnlocked(q));
+    }
+
+    // 1. the optional Harness Game
+    void AskBonus()
+    {
+        OHPopup.Ask("BONUS GAME?",
             "Thanks for saving the Open House!\n\n" +
-            "Want to visit the Hall of Fame to see your trophies and explore the courses? You'll have " +
-            Mathf.RoundToInt(HallSeconds / 60f) + " minutes there, then the game resets for the next visitor.",
-            "Visit Hall of Fame", "End game", StartHall, () => EndGame("Thanks for playing!"));
+            "Want to try the bonus <b>Harness Game</b>? You brief an AI to rebuild the booth website - it's optional.",
+            "Play bonus game", "No thanks",
+            () => { BonusAccepted = true; if (QuestNavigator.Instance != null) QuestNavigator.Instance.OpenMinigame("Harness Game"); },
+            () => StartCoroutine(AfterPopup(AskCourses)));
+    }
+
+    // 2. the courses (Hall of Fame)
+    void AskCourses()
+    {
+        OHPopup.Ask("EXPLORE THE COURSES?",
+            "Want to see the courses at NYP's School of Information Technology?\n\n" +
+            "Each room in the Hall of Fame is one course - pick one from the list to jump in and read about it. You'll have " +
+            Mathf.RoundToInt(HallSeconds / 60f) + " minutes, then the game resets for the next visitor.",
+            "Explore courses", "End game", StartHall, () => EndGame("Thanks for playing!"));
+    }
+
+    // QuestNavigator: back on the map after the bonus game (finished or not) -> ask about the courses
+    public static void AfterBonus()
+    {
+        if (!BonusAccepted || Instance == null || HallLocked) return;
+        BonusAccepted = false;
+        Instance.StartCoroutine(Instance.AfterPopup(Instance.AskCourses, 1.2f));
+    }
+
+    // waits until no card / home screen is showing, then runs the next question
+    IEnumerator AfterPopup(System.Action next, float delay = 0.2f)
+    {
+        yield return new WaitForSecondsRealtime(delay);
+        while (OHPopup.IsOpen || (FrontEndUI.Instance != null && FrontEndUI.Instance.frontEndRoot != null && FrontEndUI.Instance.frontEndRoot.activeSelf))
+            yield return new WaitForSecondsRealtime(0.3f);
+        next();
     }
 
     void StartHall()
@@ -140,6 +185,7 @@ public class EndGameFlow : MonoBehaviour
         PendingAsk = false;
         HallLocked = false;
         WaitingForNimbus = false;
+        BonusAccepted = false;
         Announced = false;
         if (Instance == null) return;
         Instance.ShowTimer(false);

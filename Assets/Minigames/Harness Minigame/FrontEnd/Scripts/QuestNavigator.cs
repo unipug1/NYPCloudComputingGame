@@ -146,6 +146,7 @@ public class QuestNavigator : MonoBehaviour
         // "meet Nimbus in the lobby" once, back on the map
         if (WinnerRoom.Unlocked && !EndGameFlow.Announced) EndGameFlow.PendingAsk = true;
         if (EndGameFlow.PendingAsk) EndGameFlow.AskSoon();
+        EndGameFlow.AfterBonus();          // back from the bonus Harness Game Nimbus offered -> "explore the courses?"
     }
 
     // EndGameFlow: "Visit Hall of Fame"

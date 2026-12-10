@@ -163,7 +163,7 @@ public partial class FrontEndUI
     void AskToContinue()
     {
         var qm = QuestManager.Instance;
-        int left = qm != null ? qm.quests.FindAll(q => q.type == QuestType.Main && !q.completed).Count : 0;
+        int left = qm != null ? qm.quests.FindAll(q => q.type == QuestType.Main && !q.completed && !QuestManager.IsOptional(q)).Count : 0;
         if (left == 0) return;      // everything's done: EndGameFlow asks about the Hall of Fame instead
         string name = AccountManager.DisplayName;
         string body = left > 0

@@ -66,7 +66,7 @@
     <div class="stat"><b id="sTotal">-</b><span>accounts</span></div>
     <div class="stat"><b id="sNewToday">-</b><span>signed up today</span></div>
     <div class="stat"><b id="sLoginToday">-</b><span>logged in today</span></div>
-    <div class="stat"><b id="sFinished">-</b><span>finished all 4 quests</span></div>
+    <div class="stat"><b id="sFinished">-</b><span>finished (3 required quests)</span></div>
     <div class="stat"><b id="sNeverLogin">-</b><span>no login recorded</span></div>
   </div>
   <div class="bar">
@@ -92,7 +92,8 @@
   'use strict';
   const PROJECT = 'nyp-openhouse-game';
   const API_KEY = 'AIzaSyAjeENEC3EtL7lVlcvqyO6f67vXYq-CEfM';      // public web key (the same one the game uses)
-  const MAIN_QUESTS = 4;
+  const MAIN_QUESTS = 3;                       // required quests (the Harness Game is a bonus)
+  const BONUS = ['Harness Game'];
   const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
   const $ = id => document.getElementById(id);
   let token = null, refreshToken = null, tokenExpires = 0, rows = [], sortKey = 'lastLogin', sortAsc = false, timer = null;
@@ -143,7 +144,7 @@
         const f = d.fields || {};
         const done = val(f.done) || [];
         out.push({ name: val(f.name) || '', email: val(f.email) || '', createdAt: val(f.createdAt), updatedAt: val(f.updatedAt),
-          lastLogin: val(f.lastLogin), loginCount: val(f.loginCount) || 0, done, doneCount: done.length });
+          lastLogin: val(f.lastLogin), loginCount: val(f.loginCount) || 0, done, doneCount: done.filter(d => !BONUS.includes(d)).length, bonus: done.some(d => BONUS.includes(d)) });
       }
       page = j.nextPageToken || '';
     } while (page);
@@ -175,7 +176,7 @@
       <td>${esc(r.name)}</td><td>${esc(r.email)}</td><td class="num">${fmt(r.createdAt)}</td>
       <td class="num">${r.lastLogin ? fmt(r.lastLogin) : '<span class="never">none</span>'}</td>
       <td class="num">${r.loginCount}</td>
-      <td><span class="${r.doneCount >= MAIN_QUESTS ? 'done4' : ''}">${r.doneCount}/${MAIN_QUESTS}</span> ${r.done.map(d => `<span class="pill">${esc(d)}</span>`).join('')}</td>
+      <td><span class="${r.doneCount >= MAIN_QUESTS ? 'done4' : ''}">${r.doneCount}/${MAIN_QUESTS}</span>${r.bonus ? ' <span class="pill" style="background:#5b4a17">+ bonus</span>' : ''} ${r.done.map(d => `<span class="pill">${esc(d)}</span>`).join('')}</td>
       <td class="num">${fmt(r.updatedAt)}</td></tr>`).join('');
     $('count').textContent = `Showing ${list.length} of ${rows.length} accounts.`;
     document.querySelectorAll('th').forEach(th => { th.classList.toggle('sorted', th.dataset.k === sortKey); th.classList.toggle('asc', th.dataset.k === sortKey && sortAsc); });

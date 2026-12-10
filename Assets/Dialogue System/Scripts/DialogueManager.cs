@@ -179,6 +179,12 @@ public class DialogueManager : MonoBehaviour
             advancePressed = Mouse.current.leftButton.wasPressedThisFrame;
         }
 
+        // phones / tablets: a tap anywhere advances the chat (touch isn't always reported as a mouse click)
+        if (!advancePressed && !pointerInputHandledByButtons && Touchscreen.current != null)
+        {
+            advancePressed = Touchscreen.current.primaryTouch.press.wasPressedThisFrame;
+        }
+
         if (advancePressed)
             AdvanceDialogue();
     }

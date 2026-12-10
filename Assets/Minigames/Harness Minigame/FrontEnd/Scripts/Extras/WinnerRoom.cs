@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Winner Room: opens after all 4 quests (Harness last). Finishing the last quest sends you here
+// Winner Room: opens after the 3 required quests (the Harness Game is an optional bonus). Finishing the last quest sends you here
 // automatically (QuestNavigator), and the lobby portal takes you here any time after that.
 public static class WinnerRoom
 {

@@ -11,6 +11,8 @@ using TMPro;
 //   normal  = available        -> click tracks it: a path on the floor leads you there (click again to stop)
 //   done    = completed (blue, crossed out)
 //   locked  = greyed out until the other quests are done (e.g. Harness)
+// In the Hall of Fame (final minutes) the list shows the 5 SIT courses instead: click one to jump
+// into that course's room and read its course card.
 // Lives under GameSystems, so it survives scene changes and always shows current progress.
 public class QuestPanelUI : MonoBehaviour
 {
@@ -43,6 +45,8 @@ public class QuestPanelUI : MonoBehaviour
     public List<QuestAction> actions = new List<QuestAction>();
 
     readonly List<Row> rows = new List<Row>();
+    readonly List<GameObject> courseRows = new List<GameObject>();
+    bool courseMode;
     float targetX, shownX;
     bool built;
 
@@ -108,8 +112,69 @@ public class QuestPanelUI : MonoBehaviour
         }
 
         panel.sizeDelta = new Vector2(panel.sizeDelta.x, panelTopPadding + qm.quests.Count * rowSpacing + panelBottomPadding);
+        BuildCourses();
         built = true;
         Refresh();
+    }
+
+    // ---------------- Hall of Fame: course list ----------------
+    void BuildCourses()
+    {
+        for (int i = 0; i < OHContent.Courses.Length; i++)
+        {
+            var c = OHContent.Courses[i];
+            int index = i;
+            var go = Instantiate(rowTemplate, rowContainer);
+            go.name = "Course_" + c.code;
+            var rt = (RectTransform)go.transform;
+            rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, -i * rowSpacing);
+            var img = go.GetComponent<Image>(); if (img) { img.sprite = rowNormal; img.color = Color.white; }
+            var label = go.GetComponentInChildren<TMP_Text>(true);
+            if (label) { label.text = c.name + " <b>(" + c.code + ")</b>"; label.color = new Color32(20, 24, 40, 255); label.enableAutoSizing = true; label.fontSizeMin = 14; }
+            var cursorT = go.transform.Find("Cursor");
+            var cursor = cursorT ? cursorT.gameObject : null;
+            if (cursor) cursor.SetActive(false);
+            var trig = go.AddComponent<EventTrigger>();
+            AddTrigger(trig, EventTriggerType.PointerEnter, () => { if (cursor) cursor.SetActive(true); });
+            AddTrigger(trig, EventTriggerType.PointerExit, () => { if (cursor) cursor.SetActive(false); });
+            go.GetComponent<Button>().onClick.AddListener(() => GoToCourse(index));
+            go.SetActive(false);
+            courseRows.Add(go);
+        }
+    }
+
+    void SetCourseMode(bool on)
+    {
+        courseMode = on;
+        foreach (var r in rows) if (r.img) r.img.gameObject.SetActive(!on);
+        foreach (var c in courseRows) if (c) c.SetActive(on);
+        int count = on ? courseRows.Count : rows.Count;
+        panel.sizeDelta = new Vector2(panel.sizeDelta.x, panelTopPadding + count * rowSpacing + panelBottomPadding);
+        if (on)
+        {
+            SetCollapsed(false, false);
+            if (QuestNavigator.Instance != null) QuestNavigator.Instance.ShowBanner("Pick a course on the left to visit its room!");
+        }
+        else Refresh();
+    }
+
+    // jump next to the course's student in its room, then open the course card
+    void GoToCourse(int i)
+    {
+        var c = OHContent.Courses[i];
+        var booth = GameObject.Find("Booth - " + c.name);
+        var prop = GameObject.Find("Course - " + c.code);
+        var at = booth != null ? booth : prop;
+        if (at == null) { if (QuestNavigator.Instance != null) QuestNavigator.Instance.ShowBanner(c.name + " - room not built yet"); return; }
+        PlayerTeleport.To(at.transform.position + new Vector3(0, -1.2f, 0), c.name + " (" + c.code + ")", true);
+        var info = prop != null ? prop.GetComponent<InfoPoint>() : null;
+        if (info != null) StartCoroutine(OpenCardSoon(info));
+    }
+
+    IEnumerator OpenCardSoon(InfoPoint info)
+    {
+        yield return new WaitForSecondsRealtime(1.1f);      // after the teleport wipe
+        if (info != null && !OHPopup.IsOpen) info.Open();
     }
 
     static void AddTrigger(EventTrigger t, EventTriggerType type, UnityAction a)
@@ -165,10 +230,11 @@ public class QuestPanelUI : MonoBehaviour
             r.img.color = locked ? lockedTint : Color.white;
             bool tracked = IsTracked(r);
             if (r.cursor) r.cursor.SetActive(tracked);      // arrow stays on the quest you're following
+            string name = r.quest.questName + (QuestManager.IsOptional(r.quest) ? " <size=75%>(BONUS)</size>" : "");
             if (r.flash == null)
-                r.label.text = done ? "<s>" + r.quest.questName + "</s>"
-                             : tracked ? "<b>" + r.quest.questName + "</b>"
-                                                          : r.quest.questName;
+                r.label.text = done ? "<s>" + name + "</s>"
+                             : tracked ? "<b>" + name + "</b>"
+                                                          : name;
             r.label.color = done ? new Color32(8, 47, 125, 200) : locked ? new Color32(60, 62, 75, 255) : new Color32(20, 24, 40, 255);
         }
     }
@@ -187,6 +253,7 @@ public class QuestPanelUI : MonoBehaviour
 
     void Update()
     {
+        if (built && EndGameFlow.HallLocked != courseMode) SetCourseMode(EndGameFlow.HallLocked);
         var p = slider.anchoredPosition;
         if (!Mathf.Approximately(p.x, targetX))
             slider.anchoredPosition = new Vector2(Mathf.MoveTowards(p.x, targetX, 2400f * Time.unscaledDeltaTime), p.y);
