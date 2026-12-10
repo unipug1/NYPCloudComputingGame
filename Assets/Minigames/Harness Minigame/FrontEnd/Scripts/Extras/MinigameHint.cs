@@ -10,6 +10,8 @@ using UnityEngine.UI;
 // it calls Progress() whenever the player gets something right.
 public class MinigameHint : MonoBehaviour
 {
+    static readonly Color Amber = new Color32(245, 192, 74, 255), Navy = new Color32(20, 27, 46, 255);
+    Image frame;
     Func<bool> available;
     Action show;
     float idleSeconds = 20f;
@@ -29,13 +31,27 @@ public class MinigameHint : MonoBehaviour
         h.available = available; h.show = show; h.idleSeconds = idleSeconds;
         h.lastProgress = Time.unscaledTime;
 
-        var rt = OHPopup.Rect("Hint Button", host.transform, anchor, anchor, pos, new Vector2(210, 74));
-        var img = rt.gameObject.AddComponent<Image>(); img.color = new Color32(245, 192, 74, 255);
-        var b = rt.gameObject.AddComponent<Button>(); b.targetGraphic = img;
+        // pixel-style button: amber frame + drop shadow, navy inside, a "?" badge and HINT
+        var rt = OHPopup.Rect("Hint Button", host.transform, anchor, anchor, pos, new Vector2(176, 56));
+        h.frame = rt.gameObject.AddComponent<Image>(); h.frame.color = Amber;
+        var sh = rt.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0, 0, 0, 0.55f); sh.effectDistance = new Vector2(5, -5);
+        var fill = OHPopup.Rect("Fill", rt, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        fill.offsetMin = new Vector2(4, 4); fill.offsetMax = new Vector2(-4, -4);
+        var fillImg = fill.gameObject.AddComponent<Image>(); fillImg.color = Color.white;
+        var b = rt.gameObject.AddComponent<Button>(); b.targetGraphic = fillImg;
+        var cb = b.colors;
+        cb.normalColor = Navy; cb.highlightedColor = new Color32(44, 58, 98, 255); cb.selectedColor = Navy;
+        cb.pressedColor = new Color32(70, 88, 140, 255); cb.fadeDuration = 0.08f;
+        b.colors = cb;
         b.onClick.AddListener(h.Give);
-        var l = OHPopup.Text("Label", rt, "?  HINT", 32, new Color32(11, 15, 28, 255), TextAlignmentOptions.Center);
-        OHPopup.Place(l.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        l.fontStyle = FontStyles.Bold;
+        var badge = OHPopup.Rect("Badge", fill, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(28, 0), new Vector2(34, 34));
+        badge.gameObject.AddComponent<Image>().color = Amber;
+        var q = OHPopup.Text("Q", badge, "?", 30, Navy, TextAlignmentOptions.Center);
+        OHPopup.Place(q.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        q.fontStyle = FontStyles.Bold; q.raycastTarget = false;
+        var l = OHPopup.Text("Label", fill, "HINT", 32, Amber, TextAlignmentOptions.Center);
+        OHPopup.Place(l.rectTransform, Vector2.zero, Vector2.one, new Vector2(48, 0), new Vector2(-6, 0));
+        l.fontStyle = FontStyles.Bold; l.characterSpacing = 6; l.raycastTarget = false;
         h.button = rt.gameObject;
         return h;
     }
@@ -85,6 +101,7 @@ public class MinigameHint : MonoBehaviour
     {
         Progress();
         autoShown = true;        // don't pop up again by itself until they make progress
+        if (button != null) StartCoroutine(Pulse((RectTransform)button.transform, 1));
         show?.Invoke();
     }
 
@@ -94,13 +111,26 @@ public class MinigameHint : MonoBehaviour
         ApplyDock();
         if (button != null && button.activeSelf != on) button.SetActive(on);
         if (!on) { lastProgress = Time.unscaledTime; return; }
-        if (!autoShown && Time.unscaledTime - lastProgress > idleSeconds) { autoShown = true; show?.Invoke(); }
+        float idle = Time.unscaledTime - lastProgress;
+        // stuck for a while: the button gently glows + bobs to say "tap me", before the hint pops up by itself
+        if (button != null && frame != null)
+        {
+            bool nudge = !autoShown && idle > idleSeconds * 0.5f;
+            float w = nudge ? 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f) : 0f;
+            frame.color = Color.Lerp(Amber, Color.white, w * 0.6f);
+            var t = button.transform;
+            if (nudge) t.localScale = Vector3.one * (1f + 0.05f * w);
+            else if (t.localScale != Vector3.one && !pulsing) t.localScale = Vector3.one;
+        }
+        if (!autoShown && idle > idleSeconds) { autoShown = true; show?.Invoke(); }
     }
 
     // makes something on screen pulse a few times so the eye goes to it
+    static bool pulsing;
     public static IEnumerator Pulse(RectTransform rt, int times = 4)
     {
         if (rt == null) yield break;
+        pulsing = true;
         var baseScale = Vector3.one;
         for (int i = 0; i < times; i++)
         {
@@ -112,5 +142,6 @@ public class MinigameHint : MonoBehaviour
             }
         }
         if (rt != null) rt.localScale = baseScale;
+        pulsing = false;
     }
 }

@@ -76,27 +76,60 @@ public class HarnessMinigame : MonoBehaviour
         else Open();
         var canvas = builderPanel != null ? builderPanel.transform.parent : transform;
         hint = MinigameHint.Create(canvas, new Vector2(1, 1), new Vector2(-150, -150),
-            () => (builderPanel != null && builderPanel.activeInHierarchy) || (quizPanel != null && quizPanel.activeInHierarchy && quizContinueButton != null && !quizContinueButton.activeSelf)
+            () => (builderPanel != null && builderPanel.activeInHierarchy && !(role == 0 && brief == 0 && rules == 0)) || (quizPanel != null && quizPanel.activeInHierarchy && quizContinueButton != null && !quizContinueButton.activeSelf)
                   || (yourTurnPanel != null && yourTurnPanel.activeInHierarchy),
             ShowHint, 25f)
             // next to the instruction text of whichever screen is showing (Mei's box / the quiz answer / Your Turn)
-            .Dock(HintBox, HintSpot, new Vector2(170, 56));
+            .Dock(HintBox, HintSpot);
     }
 
+    // the box (panel with a background) that holds each screen's instruction text
     RectTransform HintBox()
     {
-        if (builderPanel != null && builderPanel.activeInHierarchy) return meiText ? meiText.rectTransform : null;
-        if (quizPanel != null && quizPanel.activeInHierarchy) return quizPanel.transform as RectTransform;
-        if (yourTurnPanel != null && yourTurnPanel.activeInHierarchy) return templateText ? templateText.rectTransform : yourTurnError ? yourTurnError.rectTransform : null;
+        if (builderPanel != null && builderPanel.activeInHierarchy) return BoxOf(meiText);
+        if (quizPanel != null && quizPanel.activeInHierarchy)      // where CONTINUE appears once answered (free until then)
+            return quizContinueButton != null ? quizContinueButton.transform.parent as RectTransform : BoxOf(explanationText, outermost: true);
+        if (yourTurnPanel != null && yourTurnPanel.activeInHierarchy) return BoxOf(templateText != null ? templateText : yourTurnError);
         return null;
     }
 
-    // Mei's box / Your Turn (the prompt preview, next to "YOUR PROMPT"): just above the text's top-right corner.
-    // Quiz: bottom-right corner of the quiz screen.
-    (Vector2, Vector2, Vector2) HintSpot(RectTransform box) =>
-        quizPanel != null && box == quizPanel.transform
-            ? (new Vector2(1, 0), new Vector2(1, 0), new Vector2(-24, 20))
-            : (new Vector2(1, 1), new Vector2(1, 0), new Vector2(0, 14));
+    // Mei's box / the Your Turn prompt box: just above the box, right-aligned (clear of the text).
+    // Quiz: inside the question card, bottom-right (the Continue button only shows up after answering).
+    (Vector2, Vector2, Vector2) HintSpot(RectTransform box)
+    {
+        if (quizPanel != null && quizPanel.activeInHierarchy)
+        {
+            var c = quizContinueButton != null ? quizContinueButton.transform as RectTransform : null;
+            if (c != null && box == c.parent)
+            {
+                // right edge of the hint lines up with the right edge of CONTINUE, same height
+                var a = (c.anchorMin + c.anchorMax) * 0.5f;
+                var right = c.anchoredPosition + new Vector2((1f - c.pivot.x) * c.rect.width, (0.5f - c.pivot.y) * c.rect.height);
+                return (a, new Vector2(1, 0.5f), right);
+            }
+            return (new Vector2(1, 0), new Vector2(1, 0), new Vector2(-22, 22));
+        }
+        // Your Turn: a bit higher so it clears the prompt box's frame
+        bool yourTurn = yourTurnPanel != null && yourTurnPanel.activeInHierarchy;
+        return (new Vector2(1, 1), new Vector2(1, 0), new Vector2(-8, yourTurn ? 36f : 28f));
+    }
+
+    // nearest parent with a background image that isn't the whole screen
+    // (outermost: the biggest such parent instead of the nearest, e.g. the whole quiz card)
+    static RectTransform BoxOf(TMP_Text t, bool outermost = false)
+    {
+        if (t == null) return null;
+        var root = t.canvas != null ? t.canvas.rootCanvas.transform as RectTransform : null;
+        float w = root != null ? root.rect.width : 1920f;
+        RectTransform found = null;
+        for (var p = t.rectTransform.parent as RectTransform; p != null; p = p.parent as RectTransform)
+            if (p.GetComponent<Image>() != null && p.rect.width < w * 0.9f)
+            {
+                found = p;
+                if (!outermost) break;
+            }
+        return found != null ? found : t.rectTransform;
+    }
 
     // hint for new players: point at what to do next on this screen
     void ShowHint()
