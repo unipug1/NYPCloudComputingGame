@@ -2,22 +2,23 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// On the map: shows the goal + all the keybinds the first time the game starts (after the home screen),
-// keeps a small controls strip on screen, and H opens the help again.
-// Added by Tools > Gameplay > Build Map Gameplay (newmap).
+// On the map: shows the goal + keybinds the first time the game starts (after the home screen),
+// and keeps a sleek compact pixel [H] HELP keycap button in the bottom-left (instead of a wide text bar).
 public class ControlsTutorial : MonoBehaviour
 {
     static bool shownThisSession;
     public bool showOnFirstStart = true;
+
     GameObject strip;
+    RectTransform btnRect;
+    Vector2 restPos;
 
     void OnEnable() { FrontEndUI.OnGameStarted += OnGameStarted; }
     void OnDisable() { FrontEndUI.OnGameStarted -= OnGameStarted; }
 
     void Start()
     {
-        BuildStrip();
-        // no home screen in this scene (or already past it): show straight away
+        BuildCompactHelpButton();
         var fe = FindFirstObjectByType<FrontEndUI>();
         if (fe == null || fe.frontEndRoot == null || !fe.frontEndRoot.activeInHierarchy) OnGameStarted();
     }
@@ -33,16 +34,27 @@ public class ControlsTutorial : MonoBehaviour
     public void Show()
     {
         if (OHPopup.IsOpen) return;
-        OHPopup.Show(OHContent.GoalTitle, OHContent.Controls, null, 2f, 0f, "Let's go!");
+        OHPopup.Show(OHContent.GoalTitle, OHContent.Controls, null, 0f, 0f, "Let's go!");
     }
 
     void Update()
     {
+        bool homeOpen = FrontEndUI.Instance != null && FrontEndUI.Instance.frontEndRoot != null && FrontEndUI.Instance.frontEndRoot.activeInHierarchy;
+        bool dialogueOpen = DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning;
+        bool mapOpen = PauseMenu.MapOpen;
+        bool show = !homeOpen && !dialogueOpen && !mapOpen && !OHPopup.IsOpen;
+
         if (strip != null)
         {
-            var fe = FrontEndUI.Instance;
-            strip.SetActive(fe == null || fe.frontEndRoot == null || !fe.frontEndRoot.activeInHierarchy);
+            strip.SetActive(!homeOpen);
+            if (btnRect != null)
+            {
+                Vector2 target = show ? restPos : (restPos + new Vector2(-220f, 0f));
+                float k = 1f - Mathf.Exp(-10f * Mathf.Min(Time.unscaledDeltaTime, 0.05f));
+                btnRect.anchoredPosition = Vector2.Lerp(btnRect.anchoredPosition, target, k);
+            }
         }
+
         if (OHPopup.IsOpen) return;
 #if ENABLE_INPUT_SYSTEM
         var kb = UnityEngine.InputSystem.Keyboard.current;
@@ -53,21 +65,40 @@ public class ControlsTutorial : MonoBehaviour
         if (h && !TypingGuard.IsTyping) Show();
     }
 
-    // small always-on reminder (bottom left) - playtesters never found the M map
-    void BuildStrip()
+    // Compact pixel [H] HELP button in bottom-left (replaces the wide text bar; M is on the Minimap!)
+    void BuildCompactHelpButton()
     {
-        var go = new GameObject("Controls Strip", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+        var go = new GameObject("Help Keycap", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         go.transform.SetParent(transform, false);
         var c = go.GetComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 30;
         var s = go.GetComponent<CanvasScaler>();
         s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; s.referenceResolution = new Vector2(1920, 1080); s.matchWidthOrHeight = 0.5f;
 
-        var bg = OHPopup.Rect("Bar", go.transform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(410, 34), new Vector2(780, 48));
-        var img = bg.gameObject.AddComponent<Image>(); img.color = new Color32(11, 15, 28, 200);
-        var btn = bg.gameObject.AddComponent<Button>(); btn.targetGraphic = img; btn.onClick.AddListener(Show);
-        var t = OHPopup.Text("Text", bg, OHContent.ControlsStrip, 24, new Color32(251, 246, 233, 255), TextAlignmentOptions.Center);
-        OHPopup.Place(t.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        t.textWrappingMode = TextWrappingModes.NoWrap;
+        restPos = new Vector2(96f, 44f);
+        btnRect = OHPopup.Rect("HelpBtn", go.transform, Vector2.zero, Vector2.zero, restPos + new Vector2(-220f, 0f), new Vector2(148f, 48f));
+        var img = btnRect.gameObject.AddComponent<Image>();
+        var btnSpr = Resources.Load<Sprite>("PixelHUD/hud_btn_slate");
+        if (btnSpr != null) { img.sprite = btnSpr; img.type = Image.Type.Sliced; img.color = Color.white; }
+        else img.color = new Color32(44, 53, 96, 255);
+
+        var btn = btnRect.gameObject.AddComponent<Button>();
+        btn.targetGraphic = img;
+        btn.onClick.AddListener(Show);
+
+        // Keycap badge [H] on left side
+        var keySpr = Resources.Load<Sprite>("PixelHUD/hud_keycap");
+        var kc = OHPopup.Rect("KeyH", btnRect, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(26f, 0f), new Vector2(34f, 34f));
+        var kimg = kc.gameObject.AddComponent<Image>();
+        if (keySpr != null) { kimg.sprite = keySpr; kimg.type = Image.Type.Sliced; kimg.color = Color.white; }
+        else kimg.color = new Color32(11, 15, 28, 255);
+        var kt = OHPopup.Text("H", kc, "H", 22, new Color32(245, 192, 74, 255), TextAlignmentOptions.Center);
+        OHPopup.Place(kt.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        kt.fontStyle = FontStyles.Bold;
+
+        var lbl = OHPopup.Text("Label", btnRect, "HELP", 24, new Color32(251, 246, 233, 255), TextAlignmentOptions.Center);
+        OHPopup.Place(lbl.rectTransform, Vector2.zero, Vector2.one, new Vector2(44f, 0f), new Vector2(-8f, 0f));
+        lbl.fontStyle = FontStyles.Bold;
+
         strip = go;
         strip.SetActive(false);
     }

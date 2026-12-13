@@ -155,7 +155,8 @@ public class PauseMenu : MonoBehaviour
         if (SceneManager.GetActiveScene().name == map) { then?.Invoke(); return; }
         void Loaded(Scene s, LoadSceneMode m) { SceneManager.sceneLoaded -= Loaded; then?.Invoke(); }
         SceneManager.sceneLoaded += Loaded;
-        SceneManager.LoadScene(map);
+        if (ScreenFader.Instance != null) ScreenFader.Instance.LoadScene(map, "Back to the map");
+        else SceneManager.LoadScene(map);
     }
 
     // ---------------- UI ----------------
@@ -167,23 +168,29 @@ public class PauseMenu : MonoBehaviour
         var s = root.GetComponent<CanvasScaler>();
         s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; s.referenceResolution = new Vector2(1920, 1080); s.matchWidthOrHeight = 0.5f;
 
-        // small pause button, top right under the player name
-        var pb = OHPopup.Rect("Pause Button", root.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-60, -78), new Vector2(84, 60));
-        var pbi = pb.gameObject.AddComponent<Image>(); pbi.color = new Color32(11, 15, 28, 200);
+        var btnSlate = Resources.Load<Sprite>("PixelHUD/hud_btn_slate");
+        var panelSpr = Resources.Load<Sprite>("PixelHUD/hud_map_panel");
+
+        // Crisp pixel pause button, vertically centered cleanly INSIDE the top bar (zero intersection!)
+        var pb = OHPopup.Rect("Pause Button", root.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-50, -52), new Vector2(72, 56));
+        var pbi = pb.gameObject.AddComponent<Image>();
+        if (btnSlate != null) { pbi.sprite = btnSlate; pbi.type = Image.Type.Sliced; pbi.pixelsPerUnitMultiplier = 0.25f; pbi.color = Color.white; }
+        else pbi.color = new Color32(11, 15, 28, 220);
         var pbb = pb.gameObject.AddComponent<Button>(); pbb.targetGraphic = pbi; pbb.onClick.AddListener(() => { OHPopup.EnsureEventSystem(); Show(true); });
-        var pbt = OHPopup.Text("Label", pb, "II", 30, Cream, TextAlignmentOptions.Center); OHPopup.Place(pbt.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        var pbt = OHPopup.Text("Label", pb, "II", 28, Cream, TextAlignmentOptions.Center); OHPopup.Place(pbt.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         pbt.fontStyle = FontStyles.Bold;
         pauseButton = pb.gameObject;
 
         panel = new GameObject("Pause Panel", typeof(RectTransform));
         panel.transform.SetParent(root.transform, false);
         var prt = (RectTransform)panel.transform; prt.anchorMin = Vector2.zero; prt.anchorMax = Vector2.one; prt.offsetMin = prt.offsetMax = Vector2.zero;
-        panel.AddComponent<Image>().color = new Color(0, 0, 0, 0.65f);
+        panel.AddComponent<Image>().color = new Color(0, 0, 0, 0.72f);
 
-        var border = OHPopup.Rect("Border", prt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(612, 742));
-        border.gameObject.AddComponent<Image>().color = Amber;
+        var border = OHPopup.Rect("Border", prt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(616, 748));
+        var cardImg = border.gameObject.AddComponent<Image>();
+        if (panelSpr != null) { cardImg.sprite = panelSpr; cardImg.type = Image.Type.Sliced; cardImg.pixelsPerUnitMultiplier = 0.25f; cardImg.color = Color.white; }
+        else cardImg.color = Navy;
         var card = OHPopup.Rect("Card", border, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-12, -12));
-        card.gameObject.AddComponent<Image>().color = Navy;
         var title = OHPopup.Text("Title", card, "PAUSED", 52, Amber, TextAlignmentOptions.Center);
         OHPopup.Place(title.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -110), new Vector2(0, -30));
         title.fontStyle = FontStyles.Bold;
@@ -211,7 +218,11 @@ public class PauseMenu : MonoBehaviour
     Button Btn(Transform parent, string label, float y, Color bg, Color fg, UnityEngine.Events.UnityAction onClick)
     {
         var r = OHPopup.Rect(label, parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, y), new Vector2(460, 76));
-        var img = r.gameObject.AddComponent<Image>(); img.color = bg;
+        var img = r.gameObject.AddComponent<Image>();
+        string sprPath = bg == Amber ? "PixelHUD/hud_btn_amber" : (bg == Red ? "PixelHUD/hud_btn_red" : "PixelHUD/hud_btn_cream");
+        var spr = Resources.Load<Sprite>(sprPath);
+        if (spr != null) { img.sprite = spr; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 0.25f; img.color = Color.white; }
+        else img.color = bg;
         var b = r.gameObject.AddComponent<Button>(); b.targetGraphic = img; b.onClick.AddListener(onClick);
         var t = OHPopup.Text("Label", r, label, 30, fg, TextAlignmentOptions.Center);
         OHPopup.Place(t.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);

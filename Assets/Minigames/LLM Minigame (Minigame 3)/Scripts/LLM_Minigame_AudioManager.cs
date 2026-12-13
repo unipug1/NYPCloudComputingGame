@@ -78,10 +78,7 @@ public class LLM_Minigame_AudioManager : MonoBehaviour
 
     private void Start()
     {
-        if (backgroundMusic != null)
-        {
-            PlayBGM(backgroundMusic, bgmVolume);
-        }
+        // LLM Minigame BGM scrapped: main hub music (GameAudio) continues playing seamlessly.
     }
 
     private void SetupSources()

@@ -58,68 +58,121 @@ public class MapPanelStyle : MonoBehaviour
         backdrop.SetActive(mm.mapUIPanel.activeSelf);
         OnTop(panel.gameObject, 345);
 
-        // framed panel
-        panel.anchorMin = new Vector2(0.06f, 0.06f); panel.anchorMax = new Vector2(0.9f, 0.92f);   // leaves the pause button (top right) clear
+        // framed textured pixel map panel (matching user's red sketch: textured BG + corner tech sweeps + squiggly map border!)
+        panel.anchorMin = new Vector2(0.05f, 0.05f); panel.anchorMax = new Vector2(0.95f, 0.94f);
         panel.offsetMin = panel.offsetMax = Vector2.zero;
         var img = panel.GetComponent<Image>(); if (img == null) img = panel.gameObject.AddComponent<Image>();
-        img.sprite = null; img.color = Navy;
-        var ol = panel.GetComponent<Outline>(); if (ol == null) ol = panel.gameObject.AddComponent<Outline>();
-        ol.effectColor = Amber; ol.effectDistance = new Vector2(5, 5);
+        var bgTexSpr    = Resources.Load<Sprite>("PixelHUD/hud_map_bg_textured");
+        var squigglySpr = Resources.Load<Sprite>("PixelHUD/hud_map_squiggly_frame");
+        var panelSpr    = Resources.Load<Sprite>("PixelHUD/hud_map_panel");
+        var btnAmber    = Resources.Load<Sprite>("PixelHUD/hud_btn_amber");
+        var btnSlate    = Resources.Load<Sprite>("PixelHUD/hud_btn_slate");
+        var btnRed      = Resources.Load<Sprite>("PixelHUD/hud_btn_red");
+        var btnCream    = Resources.Load<Sprite>("PixelHUD/hud_btn_cream");
+        var keySpr      = Resources.Load<Sprite>("PixelHUD/hud_keycap");
 
-        var title = OHPopup.Text("Map Title", panel, "SIT LEVEL 3  -  MAP", 38, Amber, TextAlignmentOptions.Center);
-        OHPopup.Place(title.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -70), new Vector2(0, -14));
+        if (bgTexSpr != null) { img.sprite = bgTexSpr; img.type = Image.Type.Simple; img.color = Color.white; }
+        else if (panelSpr != null) { img.sprite = panelSpr; img.type = Image.Type.Sliced; img.color = Color.white; }
+        else { img.sprite = null; img.color = Navy; }
+        var ol = panel.GetComponent<Outline>(); if (ol != null) ol.enabled = false;
+
+        var title = OHPopup.Text("Map Title", panel, "SIT LEVEL 3  -  CAMPUS MAP", 40, Amber, TextAlignmentOptions.Center);
+        OHPopup.Place(title.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -72), new Vector2(0, -16));
         title.fontStyle = FontStyles.Bold;
 
-        // map view inside a margin box, kept at its real aspect ratio
-        if (mm.minimapRect != null)
+        // Locate the ACTUAL square map viewport RawImage (MinimapView), NOT the root mapUIPanel!
+        var raw = panel.GetComponentInChildren<RawImage>(true);
+        RectTransform view = raw != null ? raw.rectTransform : null;
+        if (view != null)
         {
+            mm.minimapRect = view; // make drag-panning operate accurately on the actual map square
+
             var area = new GameObject("Map Area", typeof(RectTransform));
             area.transform.SetParent(panel, false);
             var art = (RectTransform)area.transform;
-            Stretch(art, 24, 86, 24, 132);
+            // Generous top (156) & bottom (106) clearance so map + squiggly frame NEVER touches title, dropdown, legend, or zoom!
+            Stretch(art, 64, 106, 64, 156);
             area.transform.SetSiblingIndex(0);
-            var view = mm.minimapRect;
+
             view.SetParent(art, false);
+            view.localScale = Vector3.one;
             Stretch(view, 0, 0, 0, 0);
-            var raw = view.GetComponent<RawImage>();
-            if (raw != null && raw.texture != null)
+            if (raw.texture != null)
             {
                 var fit = view.GetComponent<AspectRatioFitter>(); if (fit == null) fit = view.gameObject.AddComponent<AspectRatioFitter>();
                 fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
                 fit.aspectRatio = raw.texture.width / (float)Mathf.Max(1, raw.texture.height);
             }
-            var frame = view.gameObject.GetComponent<Outline>(); if (frame == null) frame = view.gameObject.AddComponent<Outline>();
-            frame.effectColor = new Color32(44, 53, 96, 255); frame.effectDistance = new Vector2(4, 4);
+            var oldOutline = view.gameObject.GetComponent<Outline>();
+            if (oldOutline != null) oldOutline.enabled = false;
+
+            // Remove any stale SquigglyBorder accidentally placed on panel
+            var staleSq = panel.Find("SquigglyBorder");
+            if (staleSq != null) Destroy(staleSq.gameObject);
+
+            // Squiggly hand-crafted pixel border hugging STRICTLY the square MinimapView viewport!
+            if (squigglySpr != null && view.Find("SquigglyBorder") == null)
+            {
+                var sq = new GameObject("SquigglyBorder", typeof(RectTransform), typeof(Image));
+                sq.transform.SetParent(view, false);
+                var sqRt = sq.GetComponent<RectTransform>();
+                sqRt.anchorMin = Vector2.zero; sqRt.anchorMax = Vector2.one;
+                sqRt.offsetMin = new Vector2(-10f, -10f); sqRt.offsetMax = new Vector2(10f, 10f);
+                var sqImg = sq.GetComponent<Image>();
+                sqImg.sprite = squigglySpr;
+                sqImg.type = Image.Type.Simple;
+                sqImg.color = Color.white;
+                sqImg.raycastTarget = false;
+            }
         }
 
-        // room dropdown: friendly names, top left
+        // room dropdown: pixel cream style, top left
         if (mm.roomDropdown != null)
         {
             var d = (RectTransform)mm.roomDropdown.transform;
             d.anchorMin = d.anchorMax = new Vector2(0, 1); d.pivot = new Vector2(0, 1);
-            d.anchoredPosition = new Vector2(24, -76); d.sizeDelta = new Vector2(420, 46);
+            d.anchoredPosition = new Vector2(36, -82); d.sizeDelta = new Vector2(380, 50);
+            var dImg = d.GetComponent<Image>();
+            if (dImg != null && btnCream != null) { dImg.sprite = btnCream; dImg.type = Image.Type.Sliced; dImg.pixelsPerUnitMultiplier = 0.25f; dImg.color = Color.white; }
             for (int i = 0; i < mm.roomDropdown.options.Count && i < mm.allRooms.Count; i++)
                 if (mm.allRooms[i] != null && !string.IsNullOrEmpty(mm.allRooms[i].roomName))
                     mm.roomDropdown.options[i].text = mm.allRooms[i].roomName;
             mm.roomDropdown.RefreshShownValue();
-            // teleport to the picked room
-            var tpb = OHPopup.Rect("Teleport Button", panel, new Vector2(0, 1), new Vector2(0, 1), new Vector2(456 + 130, -99), new Vector2(260, 46));
-            var timg = tpb.gameObject.AddComponent<Image>(); timg.color = Amber;
+
+            // teleport to the picked room (designed amber pixel button!)
+            var tpb = OHPopup.Rect("Teleport Button", panel, new Vector2(0, 1), new Vector2(0, 1), new Vector2(432 + 130, -107), new Vector2(260, 50));
+            var timg = tpb.gameObject.AddComponent<Image>();
+            if (btnAmber != null) { timg.sprite = btnAmber; timg.type = Image.Type.Sliced; timg.pixelsPerUnitMultiplier = 0.25f; timg.color = Color.white; }
+            else timg.color = Amber;
             var tbtn = tpb.gameObject.AddComponent<Button>(); tbtn.targetGraphic = timg; tbtn.onClick.AddListener(TeleportToPicked);
-            var tl = OHPopup.Text("Label", tpb, "Teleport here", 24, Ink, TextAlignmentOptions.Center);
+            var tl = OHPopup.Text("Label", tpb, "TELEPORT HERE", 24, Ink, TextAlignmentOptions.Center);
             OHPopup.Place(tl.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero); tl.fontStyle = FontStyles.Bold;
-            var jump = OHPopup.Text("Jump Label", panel, "pick a room, then teleport", 22, Muted, TextAlignmentOptions.MidlineLeft);
-            OHPopup.Place(jump.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(736, -122), new Vector2(1100, -76));
+            var jump = OHPopup.Text("Jump Label", panel, "Pick a room, then teleport", 24, Muted, TextAlignmentOptions.MidlineLeft);
+            OHPopup.Place(jump.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(716, -132), new Vector2(1130, -82));
         }
 
-        // zoom buttons, bottom right
-        if (mm.minimapRect != null)
+        // zoom buttons, bottom right (fixed so Zoom Out & Zoom In fit with generous padding!)
+        if (view != null)
         {
             var zoom = panel.Find("ButtonContainer") as RectTransform;
             if (zoom != null)
             {
                 zoom.anchorMin = zoom.anchorMax = new Vector2(1, 0); zoom.pivot = new Vector2(1, 0);
-                zoom.anchoredPosition = new Vector2(-150, 20);
+                zoom.sizeDelta = new Vector2(360f, 52f);
+                zoom.anchoredPosition = new Vector2(-36f, 22f);
+                var hlg = zoom.GetComponent<HorizontalLayoutGroup>();
+                if (hlg == null) hlg = zoom.gameObject.AddComponent<HorizontalLayoutGroup>();
+                hlg.spacing = 14f;
+                hlg.childAlignment = TextAnchor.MiddleRight;
+                hlg.childControlWidth = true; hlg.childControlHeight = true;
+                hlg.childForceExpandWidth = true; hlg.childForceExpandHeight = true;
+                foreach (var b in zoom.GetComponentsInChildren<Button>(true))
+                {
+                    var bi = b.GetComponent<Image>();
+                    if (bi != null && btnSlate != null) { bi.sprite = btnSlate; bi.type = Image.Type.Sliced; bi.pixelsPerUnitMultiplier = 0.25f; bi.color = Color.white; }
+                    var bt = b.GetComponentInChildren<TMP_Text>(true);
+                    if (bt != null) { bt.color = Cream; bt.fontSize = 22; bt.fontStyle = FontStyles.Bold; }
+                }
             }
         }
 
@@ -140,14 +193,21 @@ public class MapPanelStyle : MonoBehaviour
             lx += words.Length * 12f + 36;   // rough width (the map panel may be inactive here, so TMP can't measure yet)
         }
 
-        // close button + hint, top right
-        var close = OHPopup.Rect("Close", panel, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-46, -46), new Vector2(64, 56));
-        var cimg = close.gameObject.AddComponent<Image>(); cimg.color = Amber;
+        // close button + [M] keycap badge, top right
+        var close = OHPopup.Rect("Close", panel, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-56, -50), new Vector2(60, 52));
+        var cimg = close.gameObject.AddComponent<Image>();
+        if (btnRed != null) { cimg.sprite = btnRed; cimg.type = Image.Type.Sliced; cimg.color = Color.white; }
+        else cimg.color = Amber;
         var cb = close.gameObject.AddComponent<Button>(); cb.targetGraphic = cimg; cb.onClick.AddListener(Close);
-        var cx = OHPopup.Text("X", close, "X", 30, Ink, TextAlignmentOptions.Center);
+        var cx = OHPopup.Text("X", close, "X", 28, Cream, TextAlignmentOptions.Center);
         OHPopup.Place(cx.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero); cx.fontStyle = FontStyles.Bold;
-        var hint = OHPopup.Text("Hint", panel, "M to close", 22, Muted, TextAlignmentOptions.MidlineRight);
-        OHPopup.Place(hint.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-300, -70), new Vector2(-90, -22));
+
+        var mkc = OHPopup.Rect("KeyM", panel, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-150, -50), new Vector2(96, 38));
+        var mki = mkc.gameObject.AddComponent<Image>();
+        if (keySpr != null) { mki.sprite = keySpr; mki.type = Image.Type.Sliced; mki.color = Color.white; }
+        else mki.color = Ink;
+        var mkt = OHPopup.Text("M", mkc, "M  CLOSE", 18, Amber, TextAlignmentOptions.Center);
+        OHPopup.Place(mkt.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero); mkt.fontStyle = FontStyles.Bold;
     }
 
     // sends the player to the room picked in the dropdown, then closes the map

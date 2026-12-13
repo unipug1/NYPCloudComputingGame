@@ -18,10 +18,12 @@ public class Interactable : MonoBehaviour
     public string Prompt => prompt;
     public Collider2D InteractionArea => interactionArea;
     public UnityEvent OnInteract => onInteract;
+    public void ClearDialogueTrigger() { dialogueTrigger = null; }
     public bool CanInteract => isActiveAndEnabled
         && (!interactOnce || !hasInteracted)
         && interactionArea != null && interactionArea.enabled
         && interactionArea.isTrigger && interactionArea.gameObject.activeInHierarchy
+        && !NpcNameplateAndBark.IsBarking(transform)
         && (dialogueTrigger == null || dialogueTrigger.CanInteract);
 
     public void Interact()

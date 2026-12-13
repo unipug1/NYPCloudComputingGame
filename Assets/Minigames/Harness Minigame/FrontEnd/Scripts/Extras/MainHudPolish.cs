@@ -1,0 +1,393 @@
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using TMPro;
+
+// Handles polished pixel-game HUD transitions, alignment, animated dialogue box, and scene-aware visibility:
+//   - Hides the top NYP CLOUD NETWORK bar in LLM_Minigame while keeping Quest pull-tab, Back-to-Map, and Pause (II).
+//   - Hides ALL HUD (Top Bar, Minimap, Quests) whenever Home, Dialogue, Full Map, or any Read/Help OHPopup is open.
+//   - Centers the 0% text cleanly INSIDE the Cloud Network bar and sizes the top bar backing so Pause (II) never intersects it.
+//   - Adds a live rotating Quest Compass Arrow onto the Minimap pointing toward PathGuide.CurrentGuideTarget.
+//   - Animates the Normal DialogueBox frame with 3-frame pixel art (hud_dialogue_anim_0/1/2).
+public class MainHudPolish : MonoBehaviour
+{
+    public static MainHudPolish Instance { get; private set; }
+
+    const float SlideSpeed = 10f;
+
+    RectTransform topBar;
+    Vector2 topRestPos;
+    bool hasTopRest;
+
+    RectTransform questSlider;
+    Vector2 questRestPos;
+    bool hasQuestRest;
+
+    RectTransform minimapRect;
+    Vector2 minimapRestPos;
+    bool hasMinimapRest;
+    bool minimapDecorated;
+
+    RectTransform compassArrow;
+    Transform player;
+
+    Image dialogueBoxImg;
+    Sprite[] dialogueAnimFrames;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void Boot()
+    {
+        if (Instance != null) return;
+        var go = new GameObject("[MainHudPolish]");
+        DontDestroyOnLoad(go);
+        Instance = go.AddComponent<MainHudPolish>();
+    }
+
+    void OnEnable() => SceneManager.sceneLoaded += OnSceneLoaded;
+    void OnDisable() => SceneManager.sceneLoaded -= OnSceneLoaded;
+
+    void OnSceneLoaded(Scene s, LoadSceneMode m)
+    {
+        hasMinimapRest = false;
+        minimapRect = null;
+        minimapDecorated = false;
+        compassArrow = null;
+        dialogueBoxImg = null;
+        BindHUD();
+    }
+
+    void Start()
+    {
+        dialogueAnimFrames = new Sprite[] {
+            Resources.Load<Sprite>("PixelHUD/hud_dialogue_anim_0"),
+            Resources.Load<Sprite>("PixelHUD/hud_dialogue_anim_1"),
+            Resources.Load<Sprite>("PixelHUD/hud_dialogue_anim_2")
+        };
+        BindHUD();
+    }
+
+    void BindHUD()
+    {
+        var p = GameObject.FindWithTag("Player");
+        player = p != null ? p.transform : null;
+
+        // 1. Persistent GameHUD (Top Bar + QuestSlider)
+        if (topBar == null)
+        {
+            var meter = FindFirstObjectByType<CloudNetworkMeter>(FindObjectsInactive.Include);
+            if (meter != null)
+            {
+                Transform t = meter.transform;
+                while (t != null && t.name != "CloudNetworkBar") t = t.parent;
+                if (t != null)
+                {
+                    topBar = t as RectTransform;
+                    ApplyPixelHudSkin(topBar.parent);
+                    if (topBar != null && !hasTopRest)
+                    {
+                        topRestPos = topBar.anchoredPosition;
+                        hasTopRest = true;
+                        topBar.anchoredPosition = topRestPos + new Vector2(0f, 160f);
+                    }
+                    var qs = topBar.parent != null ? topBar.parent.Find("QuestSlider") as RectTransform : null;
+                    if (qs != null && !hasQuestRest)
+                    {
+                        questSlider = qs;
+                        questRestPos = qs.anchoredPosition;
+                        hasQuestRest = true;
+                    }
+                }
+            }
+        }
+
+        // 2. SmallMinimap + Radar Overlay + [M MAP] Keycap + Quest Compass Arrow
+        var mm = FindFirstObjectByType<MinimapManager>(FindObjectsInactive.Include);
+        if (mm != null && mm.smallMinimap != null)
+        {
+            minimapRect = mm.smallMinimap.GetComponent<RectTransform>();
+            if (minimapRect != null && !hasMinimapRest)
+            {
+                minimapRestPos = minimapRect.anchoredPosition;
+                hasMinimapRest = true;
+                minimapRect.anchoredPosition = minimapRestPos + new Vector2(400f, 0f);
+            }
+            if (!minimapDecorated)
+            {
+                DecorateMinimap(mm);
+                minimapDecorated = true;
+            }
+        }
+
+        // 3. Find Normal DialogueBox for 3-frame pixel frame animation
+        var dm = FindFirstObjectByType<DialogueManager>(FindObjectsInactive.Include);
+        if (dm != null)
+        {
+            foreach (var img in dm.GetComponentsInChildren<Image>(true))
+                if (img.gameObject.name == "DialogueBox") { dialogueBoxImg = img; break; }
+        }
+    }
+
+    void ApplyPixelHudSkin(Transform gameHud)
+    {
+        if (gameHud == null) return;
+        var meterFrame = Resources.Load<Sprite>("PixelHUD/hud_meter_frame");
+        var meterFill  = Resources.Load<Sprite>("PixelHUD/hud_meter_fill");
+        var cloudIcon  = Resources.Load<Sprite>("PixelHUD/hud_cloud_icon");
+        var qPanel     = Resources.Load<Sprite>("PixelHUD/hud_quests_panel");
+        var qTab       = Resources.Load<Sprite>("PixelHUD/hud_quests_tab");
+        var backBtnSpr = Resources.Load<Sprite>("PixelHUD/hud_btn_back");
+
+        RectTransform barEmptyRt = null;
+        RectTransform barFillRt = null;
+        TMP_Text percentTxt = null;
+
+        // Ensure TopBarBacking is 104px tall so Pause (II) and the progress bar sit 100% centered inside with zero intersection!
+        if (topBar != null)
+        {
+            var bk = topBar.Find("TopBarBacking") as RectTransform;
+            if (bk == null && topBar.parent != null) bk = topBar.parent.Find("TopBarBacking") as RectTransform;
+            if (bk != null) bk.sizeDelta = new Vector2(bk.sizeDelta.x, 104f);
+        }
+
+        foreach (var img in gameHud.GetComponentsInChildren<Image>(true))
+        {
+            string n = img.gameObject.name;
+            if (n == "BarEmpty" && meterFrame != null)
+            {
+                img.sprite = meterFrame; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 0.25f; img.color = Color.white;
+                barEmptyRt = img.rectTransform;
+            }
+            else if (n == "BarFill" && meterFill != null)
+            {
+                img.sprite = meterFill; img.color = Color.white;
+                barFillRt = img.rectTransform;
+            }
+            else if (n == "Icon" && img.transform.parent != null && img.transform.parent.name == "CloudNetworkBar" && cloudIcon != null)
+            {
+                var pbi = img.GetComponent<ProgressBarIcon>();
+                if (pbi != null) pbi.enabled = false;
+                img.sprite = cloudIcon; img.color = Color.white; img.preserveAspect = true;
+            }
+            else if (n == "QuestPanel" && qPanel != null)
+            {
+                img.sprite = qPanel; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 0.25f; img.color = Color.white;
+            }
+            else if ((n == "Tab_Collapse" || n == "Tab_Expand") && qTab != null)
+            {
+                img.sprite = qTab; img.color = Color.white;
+            }
+            else if (n == "Btn_BackToMap" && backBtnSpr != null)
+            {
+                img.sprite = backBtnSpr;
+                img.type = Image.Type.Sliced;
+                img.pixelsPerUnitMultiplier = 1.65f;
+                img.color = Color.white;
+                img.rectTransform.sizeDelta = new Vector2(276f, 64f);
+                var bt = img.GetComponentInChildren<TMP_Text>(true);
+                if (bt != null)
+                {
+                    bt.text = "BACK TO MAP";
+                    bt.color = new Color32(251, 246, 233, 255);
+                    bt.fontSize = 23;
+                    bt.fontStyle = FontStyles.Bold;
+                    bt.textWrappingMode = TextWrappingModes.NoWrap;
+                    bt.alignment = TextAlignmentOptions.Center;
+                    var btrt = bt.rectTransform;
+                    btrt.anchorMin = Vector2.zero; btrt.anchorMax = Vector2.one;
+                    btrt.offsetMin = new Vector2(50f, 0f); btrt.offsetMax = new Vector2(-12f, 0f);
+                }
+            }
+        }
+
+        // Fit BarFill strictly INSIDE BarEmpty's border trough so it NEVER overlaps the outer pixel frame!
+        if (barEmptyRt != null && barFillRt != null)
+        {
+            barFillRt.SetParent(barEmptyRt, false);
+            barFillRt.SetSiblingIndex(0);
+            barFillRt.anchorMin = Vector2.zero; barFillRt.anchorMax = Vector2.one;
+            barFillRt.pivot = new Vector2(0.5f, 0.5f);
+            barFillRt.offsetMin = new Vector2(12f, 12f);
+            barFillRt.offsetMax = new Vector2(-12f, -12f);
+            barFillRt.localScale = Vector3.one;
+        }
+
+        // Move 0% (Percent) cleanly CENTERED INSIDE the Cloud Network bar ON TOP of BarFill!
+        if (topBar != null && barEmptyRt != null)
+        {
+            foreach (var t in topBar.GetComponentsInChildren<TMP_Text>(true))
+                if (t.name == "Percent") { percentTxt = t; break; }
+
+            if (percentTxt != null)
+            {
+                percentTxt.transform.SetParent(barEmptyRt, false);
+                percentTxt.transform.SetAsLastSibling();
+                var prt = percentTxt.rectTransform;
+                prt.anchorMin = Vector2.zero; prt.anchorMax = Vector2.one;
+                prt.pivot = new Vector2(0.5f, 0.5f);
+                prt.offsetMin = Vector2.zero; prt.offsetMax = Vector2.zero;
+                prt.localScale = Vector3.one;
+                percentTxt.alignment = TextAlignmentOptions.Center;
+                percentTxt.fontSize = 26;
+                percentTxt.color = new Color32(251, 246, 233, 255);
+                percentTxt.enableAutoSizing = false;
+            }
+        }
+    }
+
+    void DecorateMinimap(MinimapManager mm)
+    {
+        if (minimapRect == null) return;
+
+        var maskT = minimapRect.Find("Minimap Mask");
+        if (maskT != null)
+        {
+            var raw = maskT.GetComponentInChildren<RawImage>(true);
+            if (raw != null) raw.color = new Color(0.86f, 0.93f, 1f, 1f);
+
+            if (maskT.Find("RadarTintOverlay") == null)
+            {
+                var ov = new GameObject("RadarTintOverlay", typeof(RectTransform), typeof(Image));
+                ov.transform.SetParent(maskT, false);
+                var rt = ov.GetComponent<RectTransform>();
+                rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+                rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
+                var img = ov.GetComponent<Image>();
+                img.color = new Color(0.06f, 0.14f, 0.28f, 0.22f);
+                img.raycastTarget = false;
+            }
+        }
+
+        // Click minimap -> open Full Map
+        var btn = minimapRect.GetComponent<Button>();
+        if (btn == null) btn = minimapRect.gameObject.AddComponent<Button>();
+        btn.transition = Selectable.Transition.None;
+        btn.onClick.RemoveAllListeners();
+        btn.onClick.AddListener(() =>
+        {
+            if (mm != null && mm.mapUIPanel != null && !OHPopup.IsOpen)
+            {
+                bool open = !mm.mapUIPanel.activeSelf;
+                mm.mapUIPanel.SetActive(open);
+                if (mm.smallMinimap != null) mm.smallMinimap.SetActive(!open);
+            }
+        });
+
+        // Crisp [M MAP] keycap badge pinned neatly at bottom-left of minimap
+        if (minimapRect.Find("MapKeycapBadge") == null)
+        {
+            var keycapSpr = Resources.Load<Sprite>("PixelHUD/hud_keycap");
+            var badge = new GameObject("MapKeycapBadge", typeof(RectTransform), typeof(Image));
+            badge.transform.SetParent(minimapRect, false);
+            var brt = badge.GetComponent<RectTransform>();
+            brt.anchorMin = brt.anchorMax = brt.pivot = Vector2.zero;
+            brt.sizeDelta = new Vector2(92f, 36f);
+            brt.anchoredPosition = new Vector2(8f, -14f);
+
+            var bImg = badge.GetComponent<Image>();
+            if (keycapSpr != null) { bImg.sprite = keycapSpr; bImg.type = Image.Type.Sliced; bImg.color = Color.white; }
+            else bImg.color = new Color32(11, 15, 28, 255);
+            bImg.raycastTarget = false;
+
+            var lbl = OHPopup.Text("Label", brt, "M  MAP", 20, new Color32(245, 192, 74, 255), TextAlignmentOptions.Center);
+            OHPopup.Place(lbl.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            lbl.fontStyle = FontStyles.Bold;
+            lbl.raycastTarget = false;
+        }
+
+        // Quest Compass Arrow inside minimap pointing directly toward tracked quest!
+        if (minimapRect.Find("QuestCompassArrow") == null)
+        {
+            var arrowSpr = Resources.Load<Sprite>("PixelHUD/hud_compass_arrow");
+            var ago = new GameObject("QuestCompassArrow", typeof(RectTransform), typeof(Image));
+            ago.transform.SetParent(minimapRect, false);
+            compassArrow = ago.GetComponent<RectTransform>();
+            compassArrow.anchorMin = compassArrow.anchorMax = new Vector2(0.5f, 0.5f);
+            compassArrow.sizeDelta = new Vector2(36f, 36f);
+            var aImg = ago.GetComponent<Image>();
+            if (arrowSpr != null) { aImg.sprite = arrowSpr; aImg.preserveAspect = true; aImg.color = Color.white; }
+            else aImg.color = new Color32(245, 192, 74, 255);
+            aImg.raycastTarget = false;
+            ago.SetActive(false);
+        }
+        else
+        {
+            compassArrow = minimapRect.Find("QuestCompassArrow") as RectTransform;
+        }
+    }
+
+    void LateUpdate()
+    {
+        if (topBar == null) BindHUD();
+
+        string scene = SceneManager.GetActiveScene().name;
+        bool inLLM = scene == "LLM_Minigame";
+        bool homeOpen = FrontEndUI.Instance != null && FrontEndUI.Instance.frontEndRoot != null && FrontEndUI.Instance.frontEndRoot.activeInHierarchy;
+        bool dialogueOpen = DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning;
+        bool mapOpen = PauseMenu.MapOpen;
+        bool popupOpen = OHPopup.IsOpen;
+
+        bool hideAllHud = homeOpen || dialogueOpen || mapOpen || popupOpen;
+
+        float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+        float k = 1f - Mathf.Exp(-SlideSpeed * dt);
+
+        // 1. Top CloudNetworkBar: hidden in LLM_Minigame; slides out during popups/dialogue/map/home
+        if (topBar != null && hasTopRest)
+        {
+            if (inLLM)
+            {
+                if (topBar.gameObject.activeSelf) topBar.gameObject.SetActive(false);
+            }
+            else
+            {
+                if (!topBar.gameObject.activeSelf) topBar.gameObject.SetActive(true);
+                Vector2 target = !hideAllHud ? topRestPos : (topRestPos + new Vector2(0f, 160f));
+                topBar.anchoredPosition = Vector2.Lerp(topBar.anchoredPosition, target, k);
+            }
+        }
+
+        // 2. SmallMinimap: slides out during popups/dialogue/map/home!
+        if (minimapRect != null && hasMinimapRest && minimapRect.gameObject.activeInHierarchy)
+        {
+            Vector2 target = !hideAllHud ? minimapRestPos : (minimapRestPos + new Vector2(400f, 0f));
+            minimapRect.anchoredPosition = Vector2.Lerp(minimapRect.anchoredPosition, target, k);
+        }
+
+        // 2b. QuestSlider: hide cleanly during popups/dialogue/map/home!
+        if (questSlider != null && hasQuestRest)
+        {
+            bool wantQuest = !hideAllHud;
+            if (questSlider.gameObject.activeSelf != wantQuest)
+                questSlider.gameObject.SetActive(wantQuest);
+        }
+
+        // 3. Minimap Quest Compass Arrow pointing toward tracked quest target
+        if (compassArrow != null)
+        {
+            var tgt = PathGuide.CurrentGuideTarget;
+            bool showArrow = !hideAllHud && player != null && tgt.HasValue;
+            compassArrow.gameObject.SetActive(showArrow);
+            if (showArrow)
+            {
+                Vector2 dir = ((Vector2)tgt.Value - (Vector2)player.position).normalized;
+                float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f; // sprite points UP
+                compassArrow.localRotation = Quaternion.Euler(0f, 0f, angle);
+                // Orbit smoothly near the inner edge of the radar minimap
+                compassArrow.anchoredPosition = dir * 116f;
+            }
+        }
+
+        // 4. Animate Normal DialogueBox 3-frame pixel border while dialogue is visible
+        if (dialogueBoxImg != null && dialogueBoxImg.gameObject.activeInHierarchy &&
+            dialogueAnimFrames != null && dialogueAnimFrames.Length > 0 && dialogueAnimFrames[0] != null)
+        {
+            int fi = Mathf.FloorToInt(Time.unscaledTime * 3.5f) % dialogueAnimFrames.Length;
+            if (dialogueBoxImg.sprite != dialogueAnimFrames[fi])
+            {
+                dialogueBoxImg.sprite = dialogueAnimFrames[fi];
+                dialogueBoxImg.type = Image.Type.Sliced;
+                dialogueBoxImg.pixelsPerUnitMultiplier = 0.25f;
+            }
+        }
+    }
+}

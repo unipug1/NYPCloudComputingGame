@@ -16,6 +16,7 @@ public class PathGuide : MonoBehaviour
     [HideInInspector] public byte[] walk;   // 1 = walkable
 
     [Header("Look")]
+    public bool showFloorDots = false;      // Floor breadcrumbs moved to Minimap compass arrow!
     public Sprite dotSprite;
     public Color dotColor = new Color(0.35f, 0.9f, 1f, 0.95f);
     public float dotSize = 0.28f;
@@ -32,9 +33,12 @@ public class PathGuide : MonoBehaviour
     readonly List<Vector2> path = new List<Vector2>();
     readonly List<SpriteRenderer> dots = new List<SpriteRenderer>();
     SpriteRenderer ring;
+    Sprite[] exclamFrames;
     float repathTimer, scroll;
     Vector2Int lastStart = new Vector2Int(int.MinValue, 0);
     bool warned;
+
+    public static Vector3? CurrentGuideTarget { get; private set; }
 
     // teleport links: entry cell -> exit cell (refreshed every few seconds, so pads you place are picked up)
     struct Link { public int entry, exit; public Vector3 pad; }
@@ -49,7 +53,17 @@ public class PathGuide : MonoBehaviour
         // draw on the player's sorting layer, just under the player, so the floor never hides the dots
         var psr = p ? p.GetComponentInChildren<SpriteRenderer>() : null;
         if (psr != null) { sortingLayerID = psr.sortingLayerID; sortingOrder = psr.sortingOrder - 1; }
-        ring = NewSprite("Quest Target Ring");
+        ring = NewSprite("Quest Target Exclamation");
+        exclamFrames = new Sprite[] {
+            Resources.Load<Sprite>("PixelHUD/exclam_0"),
+            Resources.Load<Sprite>("PixelHUD/exclam_1"),
+            Resources.Load<Sprite>("PixelHUD/exclam_2")
+        };
+        if (exclamFrames[0] != null)
+        {
+            ring.sprite = exclamFrames[0];
+            ring.sortingOrder = sortingOrder + 12; // float cleanly above NPC heads
+        }
         ring.gameObject.SetActive(false);
     }
 
@@ -58,18 +72,43 @@ public class PathGuide : MonoBehaviour
         var nav = QuestNavigator.Instance;
         string q = nav != null ? nav.TrackedQuest : null;
         var area = string.IsNullOrEmpty(q) ? null : MapArea.ForQuest(q);
-        if (player == null || area == null || walk == null || walk.Length != width * height) { HideAll(); trackedQuest = null; return; }
+        if (player == null || area == null || walk == null || walk.Length != width * height) { HideAll(); CurrentGuideTarget = null; trackedQuest = null; return; }
 
         if (q != trackedQuest) { trackedQuest = q; repathTimer = 0; lastStart = new Vector2Int(int.MinValue, 0); }
         targetPos = QuestNpcState.GuideTarget(q, area.transform.position);   // talk-in-order quests move the target along
+        CurrentGuideTarget = viaPad ?? targetPos;
 
-        // pulsing ring on the quest (or on the teleport pad to take first)
+        // Hide '!' while talking to an NPC or once this quest is already completed!
+        var qm = QuestManager.Instance;
+        var qObj = qm != null ? qm.quests.Find(x => x.questName == q) : null;
+        bool inDialogue = DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning;
+        bool hideMarker = inDialogue || (qObj != null && qObj.completed);
+        if (hideMarker)
+        {
+            if (ring != null && ring.gameObject.activeSelf) ring.gameObject.SetActive(false);
+            HideDots();
+            return;
+        }
+
+        // Animated 3-frame pixel exclamation mark floating cleanly above the quest target!
         ring.gameObject.SetActive(true);
-        ring.transform.position = viaPad ?? targetPos;
-        float pulse = 1.6f + 0.35f * Mathf.Sin(Time.time * 5f);
-        ring.transform.localScale = new Vector3(pulse, pulse, 1);
-        var rc = dotColor; rc.a = 0.35f + 0.2f * Mathf.Sin(Time.time * 5f); ring.color = rc;
+        Vector3 markerPos = viaPad ?? targetPos;
+        ring.transform.position = markerPos + new Vector3(0f, 1.55f, 0f);
+        if (exclamFrames != null && exclamFrames.Length > 0 && exclamFrames[0] != null)
+        {
+            int fi = Mathf.FloorToInt(Time.time * 5f) % exclamFrames.Length;
+            ring.sprite = exclamFrames[fi];
+            ring.transform.localScale = Vector3.one * 0.9f;
+            ring.color = Color.white;
+        }
+        else
+        {
+            float pulse = 1.6f + 0.35f * Mathf.Sin(Time.time * 5f);
+            ring.transform.localScale = new Vector3(pulse, pulse, 1);
+            var rc = dotColor; rc.a = 0.35f + 0.2f * Mathf.Sin(Time.time * 5f); ring.color = rc;
+        }
 
+        if (!showFloorDots) { HideDots(); return; }
         if (viaPad == null && Vector2.Distance(player.position, targetPos) < arriveDistance) { HideDots(); return; }
 
         repathTimer -= Time.deltaTime;

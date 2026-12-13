@@ -235,7 +235,7 @@ public class QuestPanelUI : MonoBehaviour
                 r.label.text = done ? "<s>" + name + "</s>"
                              : tracked ? "<b>" + name + "</b>"
                                                           : name;
-            r.label.color = done ? new Color32(8, 47, 125, 200) : locked ? new Color32(60, 62, 75, 255) : new Color32(20, 24, 40, 255);
+            r.label.color = done ? new Color32(168, 238, 205, 255) : locked ? new Color32(60, 62, 75, 255) : new Color32(20, 24, 40, 255);
         }
     }
 

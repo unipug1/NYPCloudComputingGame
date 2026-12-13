@@ -29,8 +29,8 @@ public class GameAudio : MonoBehaviour
 
     [Header("Scenes with their own audio")]
     public string[] musicOffInScenes = { };
-    [Tooltip("Scenes where the main music keeps playing but quieter (e.g. the LLM chat, so the guard's lines are easy to follow)")]
-    public string[] quietMusicInScenes = { "LLM_Minigame" };
+    [Tooltip("Scenes where the main music keeps playing but quieter")]
+    public string[] quietMusicInScenes = { };
     [Range(0, 1)] public float quietMusicScale = 0.6f;
     public string[] clickOffInScenes = { "LLM_Minigame" };
 
@@ -43,8 +43,12 @@ public class GameAudio : MonoBehaviour
     {
         if (Instance != null && Instance != this) { enabled = false; return; }
         Instance = this;
-        // the LLM game now uses the main game music too (older GameSystems prefabs still list it as "music off")
-        musicOffInScenes = System.Array.FindAll(musicOffInScenes, s => s != "LLM_Minigame");
+        // Keep main scene music playing seamlessly in LLM_Minigame (LLM minigame's own BGM is scrapped)
+        var filtered = new List<string>();
+        if (musicOffInScenes != null)
+            foreach (var sc in musicOffInScenes)
+                if (!string.IsNullOrEmpty(sc) && sc != "LLM_Minigame") filtered.Add(sc);
+        musicOffInScenes = filtered.ToArray();
         musicSource = gameObject.AddComponent<AudioSource>();
         musicSource.loop = true; musicSource.playOnAwake = false; musicSource.volume = 0;
         sfxSource = gameObject.AddComponent<AudioSource>();

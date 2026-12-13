@@ -14,6 +14,7 @@ public class NpcRoamer : MonoBehaviour
     Vector3 home, target;
     float waitUntil;
     bool moving;
+    public bool IsMoving => moving;
     PathGuide grid;
     Transform player;
     public float stopDistance = 2.2f;
@@ -54,10 +55,17 @@ public class NpcRoamer : MonoBehaviour
             if (!moving) waitUntil = Time.time + 1f;
             return;
         }
-        var p = Vector3.MoveTowards(transform.position, target, speed * Time.deltaTime);
+        var nextPos = Vector3.MoveTowards(transform.position, target, speed * Time.deltaTime);
+        // Live collision check ahead so roaming NPCs never walk through newly-collided furniture/walls
+        if (!ClearOfColliders(nextPos))
+        {
+            moving = false;
+            waitUntil = Time.time + Random.Range(0.5f, 1.5f);
+            return;
+        }
         if (body != null && Mathf.Abs(target.x - transform.position.x) > 0.01f) body.flipX = target.x < transform.position.x;
-        transform.position = p;
-        if ((p - target).sqrMagnitude < 0.0004f)
+        transform.position = nextPos;
+        if ((nextPos - target).sqrMagnitude < 0.0004f)
         {
             moving = false;
             waitUntil = Time.time + Random.Range(waitSeconds.x, waitSeconds.y);
@@ -100,9 +108,24 @@ public class NpcRoamer : MonoBehaviour
         return true;
     }
 
+    bool ClearOfColliders(Vector3 pos)
+    {
+        var hits = Physics2D.OverlapCircleAll(pos, 0.32f);
+        for (int i = 0; i < hits.Length; i++)
+        {
+            var c = hits[i];
+            if (c == null || c.isTrigger) continue;
+            if (c.transform == transform || c.transform.IsChildOf(transform)) continue;
+            if (player != null && (c.transform == player || c.transform.IsChildOf(player))) continue;
+            return false;
+        }
+        return true;
+    }
+
     bool Open(Vector3 w)
     {
         if (grid == null || grid.walk == null || grid.walk.Length != grid.width * grid.height) return false;
+        if (!ClearOfColliders(w)) return false;
         // feet are at the object's position; check the cell under the feet and a little either side
         for (int dx = -1; dx <= 1; dx += 2)
         {

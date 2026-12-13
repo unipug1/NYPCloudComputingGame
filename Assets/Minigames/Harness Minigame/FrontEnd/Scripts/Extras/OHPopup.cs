@@ -95,13 +95,13 @@ public class OHPopup : MonoBehaviour
         var p = go.AddComponent<OHPopup>();
         if (details != null) p.BuildScroll(title, body, details, image, accent ?? Amber, buttonText);
         else p.Build(title, body, image, accent ?? Amber, buttonText);
-        p.lockFor = Mathf.Max(0, lockSeconds);
-        p.autoClose = autoCloseSeconds > 0 ? Mathf.Max(autoCloseSeconds, p.lockFor) : 0;
+        p.lockFor = 0f; // No 3-2-1 countdown lock on read/help popups
+        p.autoClose = autoCloseSeconds > 0 ? autoCloseSeconds : 0;
         p.onClose = onClose;
         p.shownAt = Time.unscaledTime;
         p.voice = title;
         Current = p;
-        p.StartTyping();
+        // No typewriter effect on non-dialogue info/help/billboard cards (instant readable text)
 
         var pm = FindFirstObjectByType<PlayerMovement>();
         if (pm != null && !pm.IsMovementBlocked) { pm.SetMovementBlocked(true); p.blockedPlayer = pm; }

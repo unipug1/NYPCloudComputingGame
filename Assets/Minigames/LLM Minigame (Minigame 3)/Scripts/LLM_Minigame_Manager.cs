@@ -112,7 +112,7 @@ public class LLM_Minigame_Manager : MonoBehaviour
                 "Convince <b>Mr. Tan</b> to let you into the Server Room by filling the <color=#3DDC97>TRUST meter</color> to 100%.\n\n" +
                 "• Type your own reply on the <color=#F5C04A>Clipboard</color>, or click <color=#F5C04A>PHONE</color> (Tab) for quick-reply ideas.\n" +
                 "• Click or press <color=#F5C04A>Space</color> anytime to skip text typing.",
-                null, 1f, 0f, "Start", BeginIntroWarning
+                null, 0f, 0f, "Start", BeginIntroWarning
             );
         }
         else
