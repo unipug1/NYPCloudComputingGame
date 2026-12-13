@@ -1,0 +1,2938 @@
+fileFormatVersion: 2
+guid: e725e65b378561348b0302ff0895c5a5
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -2994321397162981188
+    second: Tiles Recent 1_n_0
+  - first:
+      213: -6572567574595808327
+    second: Tiles Recent 1_n_1
+  - first:
+      213: 995003354024633494
+    second: Tiles Recent 1_n_2
+  - first:
+      213: -7885249752672900430
+    second: Tiles Recent 1_n_3
+  - first:
+      213: 8201611426978076905
+    second: Tiles Recent 1_n_4
+  - first:
+      213: 534536709375489374
+    second: Tiles Recent 1_n_5
+  - first:
+      213: 6417625165523758249
+    second: Tiles Recent 1_n_6
+  - first:
+      213: -1159007427784906412
+    second: Tiles Recent 1_n_7
+  - first:
+      213: 891997031492902178
+    second: Tiles Recent 1_n_8
+  - first:
+      213: 7560602317069969520
+    second: Tiles Recent 1_n_9
+  - first:
+      213: 3227119849411971037
+    second: Tiles Recent 1_n_10
+  - first:
+      213: 4302976933932316415
+    second: Tiles Recent 1_n_11
+  - first:
+      213: -3134165781393734704
+    second: Tiles Recent 1_n_12
+  - first:
+      213: -8826815917743905657
+    second: Tiles Recent 1_n_13
+  - first:
+      213: 6440050200343513283
+    second: Tiles Recent 1_n_14
+  - first:
+      213: 8338555336455825839
+    second: Tiles Recent 1_n_15
+  - first:
+      213: 3852919603650585719
+    second: Tiles Recent 1_n_16
+  - first:
+      213: 1427888253721866459
+    second: Tiles Recent 1_n_17
+  - first:
+      213: 267171258826182076
+    second: Tiles Recent 1_n_18
+  - first:
+      213: 184411551706309761
+    second: Tiles Recent 1_n_19
+  - first:
+      213: 5400674123453038653
+    second: Tiles Recent 1_n_20
+  - first:
+      213: -1960581876728713351
+    second: Tiles Recent 1_n_21
+  - first:
+      213: -7845396453701862177
+    second: Tiles Recent 1_n_22
+  - first:
+      213: 4778109489542400602
+    second: Tiles Recent 1_n_23
+  - first:
+      213: 1876319442181609956
+    second: Tiles Recent 1_n_24
+  - first:
+      213: 7334551745642153403
+    second: Tiles Recent 1_n_25
+  - first:
+      213: 212248050627972153
+    second: Tiles Recent 1_n_26
+  - first:
+      213: -6760050504537691536
+    second: Tiles Recent 1_n_27
+  - first:
+      213: -4908295655754597080
+    second: Tiles Recent 1_n_28
+  - first:
+      213: -344056756590487935
+    second: Tiles Recent 1_n_29
+  - first:
+      213: -5618228316740196374
+    second: Tiles Recent 1_n_30
+  - first:
+      213: -6575245966291994326
+    second: Tiles Recent 1_n_31
+  - first:
+      213: 7986803878629441014
+    second: Tiles Recent 1_n_32
+  - first:
+      213: -5281079395936146549
+    second: Tiles Recent 1_n_33
+  - first:
+      213: 1837235845432287345
+    second: Tiles Recent 1_n_34
+  - first:
+      213: 7779814389492974855
+    second: Tiles Recent 1_n_35
+  - first:
+      213: -4691846161207147823
+    second: Tiles Recent 1_n_36
+  - first:
+      213: -3598195547957619868
+    second: Tiles Recent 1_n_37
+  - first:
+      213: 8297823764861259975
+    second: Tiles Recent 1_n_38
+  - first:
+      213: -200006735118155704
+    second: Tiles Recent 1_n_39
+  - first:
+      213: 9035105242867080771
+    second: Tiles Recent 1_n_40
+  - first:
+      213: -2615640776092938151
+    second: Tiles Recent 1_n_41
+  - first:
+      213: 5674748771710293219
+    second: Tiles Recent 1_n_42
+  - first:
+      213: 1993146748295592718
+    second: Tiles Recent 1_n_43
+  - first:
+      213: -2113884422469753130
+    second: Tiles Recent 1_n_44
+  - first:
+      213: 4746297361104942089
+    second: Tiles Recent 1_n_45
+  - first:
+      213: -4986315367089138294
+    second: Tiles Recent 1_n_46
+  - first:
+      213: -3268094899904164987
+    second: Tiles Recent 1_n_47
+  - first:
+      213: -4178098152777601022
+    second: Tiles Recent 1_n_48
+  - first:
+      213: -7086572945674645687
+    second: Tiles Recent 1_n_49
+  - first:
+      213: -6065015920121164876
+    second: Tiles Recent 1_n_50
+  - first:
+      213: -3513798863340570639
+    second: Tiles Recent 1_n_51
+  - first:
+      213: 8901743556574241090
+    second: Tiles Recent 1_n_52
+  - first:
+      213: -1800012860252611502
+    second: Tiles Recent 1_n_53
+  - first:
+      213: -4927045990292982201
+    second: Tiles Recent 1_n_54
+  - first:
+      213: 3791703215342803123
+    second: Tiles Recent 1_n_55
+  - first:
+      213: -2405202200213960258
+    second: Tiles Recent 1_n_56
+  - first:
+      213: -2715217513849280049
+    second: Tiles Recent 1_n_57
+  - first:
+      213: -1872982753223615142
+    second: Tiles Recent 1_n_58
+  - first:
+      213: 4734303651810168321
+    second: Tiles Recent 1_n_59
+  - first:
+      213: 6325325182838931538
+    second: Tiles Recent 1_n_60
+  - first:
+      213: 2246164262935941435
+    second: Tiles Recent 1_n_61
+  - first:
+      213: -3360147214859537739
+    second: Tiles Recent 1_n_62
+  - first:
+      213: -4795057313580548735
+    second: Tiles Recent 1_n_63
+  - first:
+      213: 835061657733450501
+    second: Tiles Recent 1_n_64
+  - first:
+      213: -5429877402210642655
+    second: Tiles Recent 1_n_65
+  - first:
+      213: -5324194962901980247
+    second: Tiles Recent 1_n_66
+  - first:
+      213: -4352690831466159851
+    second: Tiles Recent 1_n_67
+  - first:
+      213: 4254131029685264004
+    second: Tiles Recent 1_n_68
+  - first:
+      213: 8959775462500727798
+    second: Tiles Recent 1_n_69
+  - first:
+      213: -5477156555295680011
+    second: Tiles Recent 1_n_70
+  - first:
+      213: 7367564411426216113
+    second: Tiles Recent 1_n_71
+  - first:
+      213: -4299369196653457404
+    second: Tiles Recent 1_n_72
+  - first:
+      213: -5879207682648888433
+    second: Tiles Recent 1_n_73
+  - first:
+      213: 1807895447787309253
+    second: Tiles Recent 1_n_74
+  - first:
+      213: -5377841841128902860
+    second: Tiles Recent 1_n_75
+  - first:
+      213: -7512099925376130587
+    second: Tiles Recent 1_n_76
+  - first:
+      213: -1537040808106192615
+    second: Tiles Recent 1_n_77
+  - first:
+      213: 2645293267549082390
+    second: Tiles Recent 1_n_78
+  - first:
+      213: 3025616562190599929
+    second: Tiles Recent 1_n_79
+  - first:
+      213: 4937013217622940408
+    second: Tiles Recent 1_n_80
+  - first:
+      213: 4459287698441943714
+    second: Tiles Recent 1_n_81
+  - first:
+      213: -7691733958111727991
+    second: Tiles Recent 1_n_82
+  - first:
+      213: -9083751402602838389
+    second: Tiles Recent 1_n_83
+  - first:
+      213: 6689298922519922396
+    second: Tiles Recent 1_n_84
+  - first:
+      213: 8127444256886831593
+    second: Tiles Recent 1_n_85
+  - first:
+      213: 3988170572853622423
+    second: Tiles Recent 1_n_86
+  - first:
+      213: -1071628219225492901
+    second: Tiles Recent 1_n_87
+  - first:
+      213: -8431189950850862017
+    second: Tiles Recent 1_n_88
+  - first:
+      213: -8152788938852590542
+    second: Tiles Recent 1_n_89
+  - first:
+      213: 1138189901247055883
+    second: Tiles Recent 1_n_90
+  - first:
+      213: -4785592074946290755
+    second: Tiles Recent 1_n_91
+  - first:
+      213: -3295474951506925332
+    second: Tiles Recent 1_n_92
+  - first:
+      213: -1762155169723397637
+    second: Tiles Recent 1_n_93
+  - first:
+      213: -3754813796155042210
+    second: Tiles Recent 1_n_94
+  - first:
+      213: -3500183134589678656
+    second: Tiles Recent 1_n_95
+  - first:
+      213: -1892672316756284529
+    second: Tiles Recent 1_n_96
+  - first:
+      213: 4316766852095551930
+    second: Tiles Recent 1_n_97
+  - first:
+      213: -3772673760014871739
+    second: Tiles Recent 1_n_98
+  - first:
+      213: -4875215223512316904
+    second: Tiles Recent 1_n_99
+  - first:
+      213: 140583508566183017
+    second: Tiles Recent 1_n_100
+  - first:
+      213: 6231880108567512369
+    second: Tiles Recent 1_n_101
+  - first:
+      213: -1929403679934988817
+    second: Tiles Recent 1_n_102
+  - first:
+      213: 4587875078960374983
+    second: Tiles Recent 1_n_103
+  - first:
+      213: -482871304275876850
+    second: Tiles Recent 1_n_104
+  - first:
+      213: -4743962244400621657
+    second: Tiles Recent 1_n_105
+  - first:
+      213: 7612063176114619673
+    second: Tiles Recent 1_n_106
+  - first:
+      213: -7311467986570397830
+    second: Tiles Recent 1_n_107
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 0
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 0
+  spriteTessellationDetail: -1
+  textureType: 1
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 239
+        width: 225
+        height: 258
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cb8cfbacd880276d0800000000000000
+      internalID: -2994321397162981188
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_1
+      rect:
+        serializedVersion: 2
+        x: 271
+        y: 271
+        width: 98
+        height: 210
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9b357f52d9c89c4a0800000000000000
+      internalID: -6572567574595808327
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_2
+      rect:
+        serializedVersion: 2
+        x: 367
+        y: 463
+        width: 130
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 694e5fa5746fecd00800000000000000
+      internalID: 995003354024633494
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_3
+      rect:
+        serializedVersion: 2
+        x: 623
+        y: 463
+        width: 220
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2bae1b6b027f19290800000000000000
+      internalID: -7885249752672900430
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_4
+      rect:
+        serializedVersion: 2
+        x: 373
+        y: 432
+        width: 54
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9e810da832af1d170800000000000000
+      internalID: 8201611426978076905
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_5
+      rect:
+        serializedVersion: 2
+        x: 431
+        y: 432
+        width: 66
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e557bb91e4e0b6700800000000000000
+      internalID: 534536709375489374
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_6
+      rect:
+        serializedVersion: 2
+        x: 496
+        y: 419
+        width: 15
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9aca6a4061cff0950800000000000000
+      internalID: 6417625165523758249
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_7
+      rect:
+        serializedVersion: 2
+        x: 510
+        y: 401
+        width: 19
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 45967d692e06aefe0800000000000000
+      internalID: -1159007427784906412
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_8
+      rect:
+        serializedVersion: 2
+        x: 528
+        y: 432
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 22d56daf292016c00800000000000000
+      internalID: 891997031492902178
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_9
+      rect:
+        serializedVersion: 2
+        x: 542
+        y: 385
+        width: 19
+        height: 76
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 07863f4efb7ace860800000000000000
+      internalID: 7560602317069969520
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_10
+      rect:
+        serializedVersion: 2
+        x: 574
+        y: 401
+        width: 19
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd700dfa76809cc20800000000000000
+      internalID: 3227119849411971037
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_11
+      rect:
+        serializedVersion: 2
+        x: 606
+        y: 385
+        width: 147
+        height: 76
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ff63cb729be37bb30800000000000000
+      internalID: 4302976933932316415
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_12
+      rect:
+        serializedVersion: 2
+        x: 756
+        y: 383
+        width: 8
+        height: 79
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0d387dcc3d43184d0800000000000000
+      internalID: -3134165781393734704
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_13
+      rect:
+        serializedVersion: 2
+        x: 772
+        y: 383
+        width: 36
+        height: 78
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7846c1570b9d08580800000000000000
+      internalID: -8826815917743905657
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_14
+      rect:
+        serializedVersion: 2
+        x: 789
+        y: 367
+        width: 166
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3c8882f4987af5950800000000000000
+      internalID: 6440050200343513283
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_15
+      rect:
+        serializedVersion: 2
+        x: 821
+        y: 431
+        width: 92
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fa9236126ef78b370800000000000000
+      internalID: 8338555336455825839
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_16
+      rect:
+        serializedVersion: 2
+        x: 373
+        y: 400
+        width: 54
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7746bb347f1587530800000000000000
+      internalID: 3852919603650585719
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_17
+      rect:
+        serializedVersion: 2
+        x: 431
+        y: 400
+        width: 66
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd07b0e2dc0e0d310800000000000000
+      internalID: 1427888253721866459
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_18
+      rect:
+        serializedVersion: 2
+        x: 528
+        y: 407
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cbd478828de25b300800000000000000
+      internalID: 267171258826182076
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_19
+      rect:
+        serializedVersion: 2
+        x: 783
+        y: 399
+        width: 76
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 184eee744592f8200800000000000000
+      internalID: 184411551706309761
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_20
+      rect:
+        serializedVersion: 2
+        x: 368
+        y: 335
+        width: 59
+        height: 61
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d300014508c03fa40800000000000000
+      internalID: 5400674123453038653
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_21
+      rect:
+        serializedVersion: 2
+        x: 431
+        y: 337
+        width: 83
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 97f2484bb2d9ac4e0800000000000000
+      internalID: -1960581876728713351
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_22
+      rect:
+        serializedVersion: 2
+        x: 513
+        y: 355
+        width: 15
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fdcbdf6fd7d8f1390800000000000000
+      internalID: -7845396453701862177
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_23
+      rect:
+        serializedVersion: 2
+        x: 527
+        y: 305
+        width: 19
+        height: 76
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a5a0916e3414f4240800000000000000
+      internalID: 4778109489542400602
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_24
+      rect:
+        serializedVersion: 2
+        x: 545
+        y: 352
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4e9d46c67960a0a10800000000000000
+      internalID: 1876319442181609956
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_25
+      rect:
+        serializedVersion: 2
+        x: 559
+        y: 337
+        width: 19
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bb5c8b9d3ff89c560800000000000000
+      internalID: 7334551745642153403
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_26
+      rect:
+        serializedVersion: 2
+        x: 591
+        y: 305
+        width: 19
+        height: 76
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 93c03fd3a7e02f200800000000000000
+      internalID: 212248050627972153
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_27
+      rect:
+        serializedVersion: 2
+        x: 623
+        y: 367
+        width: 66
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 07aa455e1e97f22a0800000000000000
+      internalID: -6760050504537691536
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_28
+      rect:
+        serializedVersion: 2
+        x: 869
+        y: 335
+        width: 92
+        height: 49
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 82d772a3b1b32ebb0800000000000000
+      internalID: -4908295655754597080
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_29
+      rect:
+        serializedVersion: 2
+        x: 399
+        y: 336
+        width: 50
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 186d9d8e33aa93bf0800000000000000
+      internalID: -344056756590487935
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_30
+      rect:
+        serializedVersion: 2
+        x: 545
+        y: 327
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ae7e8a1dc1b0802b0800000000000000
+      internalID: -5618228316740196374
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_31
+      rect:
+        serializedVersion: 2
+        x: 623
+        y: 319
+        width: 130
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a29785c71a800c4a0800000000000000
+      internalID: -6575245966291994326
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_32
+      rect:
+        serializedVersion: 2
+        x: 367
+        y: 271
+        width: 18
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6fd7b6ccfc3d6de60800000000000000
+      internalID: 7986803878629441014
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_33
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 271
+        width: 16
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b8b679e0546d5b6b0800000000000000
+      internalID: -5281079395936146549
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_34
+      rect:
+        serializedVersion: 2
+        x: 400
+        y: 271
+        width: 16
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1702b9f644c2f7910800000000000000
+      internalID: 1837235845432287345
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_35
+      rect:
+        serializedVersion: 2
+        x: 453
+        y: 304
+        width: 54
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7058330d7f377fb60800000000000000
+      internalID: 7779814389492974855
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_36
+      rect:
+        serializedVersion: 2
+        x: 623
+        y: 284
+        width: 66
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1d2c77c56c633eeb0800000000000000
+      internalID: -4691846161207147823
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_37
+      rect:
+        serializedVersion: 2
+        x: 689
+        y: 288
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 46318939634a01ec0800000000000000
+      internalID: -3598195547957619868
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_38
+      rect:
+        serializedVersion: 2
+        x: 703
+        y: 284
+        width: 17
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7c0995910cac72370800000000000000
+      internalID: 8297823764861259975
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_39
+      rect:
+        serializedVersion: 2
+        x: 721
+        y: 288
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 840c8902fee693df0800000000000000
+      internalID: -200006735118155704
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_40
+      rect:
+        serializedVersion: 2
+        x: 735
+        y: 284
+        width: 17
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 34e9c5d2954236d70800000000000000
+      internalID: 9035105242867080771
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_41
+      rect:
+        serializedVersion: 2
+        x: 869
+        y: 261
+        width: 92
+        height: 73
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 95014f8829063bbd0800000000000000
+      internalID: -2615640776092938151
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_42
+      rect:
+        serializedVersion: 2
+        x: 323
+        y: 225
+        width: 45
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e4506711f1c0ce40800000000000000
+      internalID: 5674748771710293219
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_43
+      rect:
+        serializedVersion: 2
+        x: 408
+        y: 242
+        width: 8
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e0b326d486419ab10800000000000000
+      internalID: 1993146748295592718
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_44
+      rect:
+        serializedVersion: 2
+        x: 421
+        y: 272
+        width: 54
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6d6657e4159f9a2e0800000000000000
+      internalID: -2113884422469753130
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_45
+      rect:
+        serializedVersion: 2
+        x: 479
+        y: 272
+        width: 66
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 904b80f8d4c3ed140800000000000000
+      internalID: 4746297361104942089
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_46
+      rect:
+        serializedVersion: 2
+        x: 558
+        y: 225
+        width: 36
+        height: 76
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a85949e979c0dcab0800000000000000
+      internalID: -4986315367089138294
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_47
+      rect:
+        serializedVersion: 2
+        x: 271
+        y: 232
+        width: 50
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58b42fee00565a2d0800000000000000
+      internalID: -3268094899904164987
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_48
+      rect:
+        serializedVersion: 2
+        x: 371
+        y: 241
+        width: 26
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 200b9f6ddd96406c0800000000000000
+      internalID: -4178098152777601022
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_49
+      rect:
+        serializedVersion: 2
+        x: 421
+        y: 239
+        width: 54
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 94f4b22c37f67ad90800000000000000
+      internalID: -7086572945674645687
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_50
+      rect:
+        serializedVersion: 2
+        x: 479
+        y: 240
+        width: 66
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4bbc61c872cb4dba0800000000000000
+      internalID: -6065015920121164876
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_51
+      rect:
+        serializedVersion: 2
+        x: 623
+        y: 223
+        width: 66
+        height: 43
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1f7f96afc8a7c3fc0800000000000000
+      internalID: -3513798863340570639
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_52
+      rect:
+        serializedVersion: 2
+        x: 688
+        y: 236
+        width: 17
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 241ea3be998598b70800000000000000
+      internalID: 8901743556574241090
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_53
+      rect:
+        serializedVersion: 2
+        x: 704
+        y: 240
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 25c128927d11507e0800000000000000
+      internalID: -1800012860252611502
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_54
+      rect:
+        serializedVersion: 2
+        x: 720
+        y: 236
+        width: 17
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 746f294c6cd9f9bb0800000000000000
+      internalID: -4927045990292982201
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_55
+      rect:
+        serializedVersion: 2
+        x: 736
+        y: 240
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3b8d63c2cf5de9430800000000000000
+      internalID: 3791703215342803123
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_56
+      rect:
+        serializedVersion: 2
+        x: 271
+        y: 178
+        width: 50
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eb9424b97510f9ed0800000000000000
+      internalID: -2405202200213960258
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_57
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 177
+        width: 45
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fc928179e0c915ad0800000000000000
+      internalID: -2715217513849280049
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_58
+      rect:
+        serializedVersion: 2
+        x: 371
+        y: 209
+        width: 11
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a5d5ca30c14d106e0800000000000000
+      internalID: -1872982753223615142
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_59
+      rect:
+        serializedVersion: 2
+        x: 387
+        y: 209
+        width: 11
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 10ecaf08610a3b140800000000000000
+      internalID: 4734303651810168321
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_60
+      rect:
+        serializedVersion: 2
+        x: 400
+        y: 210
+        width: 8
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 25082f3adb118c750800000000000000
+      internalID: 6325325182838931538
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_61
+      rect:
+        serializedVersion: 2
+        x: 421
+        y: 208
+        width: 54
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b3159771f7afb2f10800000000000000
+      internalID: 2246164262935941435
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_62
+      rect:
+        serializedVersion: 2
+        x: 479
+        y: 207
+        width: 66
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5b2774139eb5e51d0800000000000000
+      internalID: -3360147214859537739
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_63
+      rect:
+        serializedVersion: 2
+        x: 558
+        y: 161
+        width: 36
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 18d746257c8847db0800000000000000
+      internalID: -4795057313580548735
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_64
+      rect:
+        serializedVersion: 2
+        x: 623
+        y: 179
+        width: 81
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 50b40c2472cb69b00800000000000000
+      internalID: 835061657733450501
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_65
+      rect:
+        serializedVersion: 2
+        x: 703
+        y: 188
+        width: 17
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 125505b754335a4b0800000000000000
+      internalID: -5429877402210642655
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_66
+      rect:
+        serializedVersion: 2
+        x: 720
+        y: 188
+        width: 17
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9abad49d3e8ac16b0800000000000000
+      internalID: -5324194962901980247
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_67
+      rect:
+        serializedVersion: 2
+        x: 736
+        y: 188
+        width: 17
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5112c5510c22893c0800000000000000
+      internalID: -4352690831466159851
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_68
+      rect:
+        serializedVersion: 2
+        x: 271
+        y: 144
+        width: 64
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 48e5b54d1a5b90b30800000000000000
+      internalID: 4254131029685264004
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_69
+      rect:
+        serializedVersion: 2
+        x: 335
+        y: 143
+        width: 64
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6fbfd9def44875c70800000000000000
+      internalID: 8959775462500727798
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_70
+      rect:
+        serializedVersion: 2
+        x: 404
+        y: 145
+        width: 40
+        height: 64
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5f91666d12b3df3b0800000000000000
+      internalID: -5477156555295680011
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_71
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 176
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1b89ed21cc8de3660800000000000000
+      internalID: 7367564411426216113
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_72
+      rect:
+        serializedVersion: 2
+        x: 494
+        y: 129
+        width: 36
+        height: 76
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 400d633ae729554c0800000000000000
+      internalID: -4299369196653457404
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_73
+      rect:
+        serializedVersion: 2
+        x: 529
+        y: 176
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f8b27f213cbd86ea0800000000000000
+      internalID: -5879207682648888433
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_74
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 151
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5c88864c45fe61910800000000000000
+      internalID: 1807895447787309253
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_75
+      rect:
+        serializedVersion: 2
+        x: 529
+        y: 151
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 43f6749a6511e55b0800000000000000
+      internalID: -5377841841128902860
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_76
+      rect:
+        serializedVersion: 2
+        x: 558
+        y: 97
+        width: 36
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5e1a7be2be8afb790800000000000000
+      internalID: -7512099925376130587
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_77
+      rect:
+        serializedVersion: 2
+        x: 623
+        y: 143
+        width: 66
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9111d8357855baae0800000000000000
+      internalID: -1537040808106192615
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_78
+      rect:
+        serializedVersion: 2
+        x: 688
+        y: 144
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 613def22638f5b420800000000000000
+      internalID: 2645293267549082390
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_79
+      rect:
+        serializedVersion: 2
+        x: 702
+        y: 95
+        width: 36
+        height: 78
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f6c8ef9b362df920800000000000000
+      internalID: 3025616562190599929
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_80
+      rect:
+        serializedVersion: 2
+        x: 737
+        y: 144
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8fad2df2d5bc38440800000000000000
+      internalID: 4937013217622940408
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_81
+      rect:
+        serializedVersion: 2
+        x: 273
+        y: 95
+        width: 126
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2aab6e0198292ed30800000000000000
+      internalID: 4459287698441943714
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_82
+      rect:
+        serializedVersion: 2
+        x: 407
+        y: 81
+        width: 66
+        height: 64
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 98ee0f7b7b8714590800000000000000
+      internalID: -7691733958111727991
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_83
+      rect:
+        serializedVersion: 2
+        x: 544
+        y: 115
+        width: 15
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b86c6e32a3800f180800000000000000
+      internalID: -9083751402602838389
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_84
+      rect:
+        serializedVersion: 2
+        x: 593
+        y: 115
+        width: 15
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd60439bde925dc50800000000000000
+      internalID: 6689298922519922396
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_85
+      rect:
+        serializedVersion: 2
+        x: 624
+        y: 79
+        width: 48
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9e937879d7b7ac070800000000000000
+      internalID: 8127444256886831593
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_86
+      rect:
+        serializedVersion: 2
+        x: 688
+        y: 119
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7963b9a7104d85730800000000000000
+      internalID: 3988170572853622423
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_87
+      rect:
+        serializedVersion: 2
+        x: 737
+        y: 119
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b52b7c5ffcfc021f0800000000000000
+      internalID: -1071628219225492901
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_88
+      rect:
+        serializedVersion: 2
+        x: 271
+        y: 64
+        width: 64
+        height: 43
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f34f0b9f8656efa80800000000000000
+      internalID: -8431189950850862017
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_89
+      rect:
+        serializedVersion: 2
+        x: 337
+        y: 47
+        width: 80
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 23c15fac7a97bde80800000000000000
+      internalID: -8152788938852590542
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_90
+      rect:
+        serializedVersion: 2
+        x: 418
+        y: 47
+        width: 12
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b0884ce4fa9abcf00800000000000000
+      internalID: 1138189901247055883
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_91
+      rect:
+        serializedVersion: 2
+        x: 431
+        y: 15
+        width: 26
+        height: 62
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dbbd6ecec59269db0800000000000000
+      internalID: -4785592074946290755
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_92
+      rect:
+        serializedVersion: 2
+        x: 463
+        y: 49
+        width: 114
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ce86b35edfe1442d0800000000000000
+      internalID: -3295474951506925332
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_93
+      rect:
+        serializedVersion: 2
+        x: 579
+        y: 49
+        width: 38
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bf9c48d95319b87e0800000000000000
+      internalID: -1762155169723397637
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_94
+      rect:
+        serializedVersion: 2
+        x: 624
+        y: 15
+        width: 48
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e56517a0fb834ebc0800000000000000
+      internalID: -3754813796155042210
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_95
+      rect:
+        serializedVersion: 2
+        x: 672
+        y: 15
+        width: 48
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0cb08fddbf9dc6fc0800000000000000
+      internalID: -3500183134589678656
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_96
+      rect:
+        serializedVersion: 2
+        x: 720
+        y: 15
+        width: 48
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f8ba6834e80ebb5e0800000000000000
+      internalID: -1892672316756284529
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_97
+      rect:
+        serializedVersion: 2
+        x: 273
+        y: 5
+        width: 64
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ab9265da49c38eb30800000000000000
+      internalID: 4316766852095551930
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_98
+      rect:
+        serializedVersion: 2
+        x: 300
+        y: 5
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 54350e82435c4abc0800000000000000
+      internalID: -3772673760014871739
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_99
+      rect:
+        serializedVersion: 2
+        x: 341
+        y: 8
+        width: 54
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 814c8fe8591c75cb0800000000000000
+      internalID: -4875215223512316904
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_100
+      rect:
+        serializedVersion: 2
+        x: 405
+        y: 8
+        width: 38
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 96c8d59c4f373f100800000000000000
+      internalID: 140583508566183017
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_101
+      rect:
+        serializedVersion: 2
+        x: 469
+        y: 8
+        width: 54
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1354df9d0f51c7650800000000000000
+      internalID: 6231880108567512369
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_102
+      rect:
+        serializedVersion: 2
+        x: 527
+        y: 2
+        width: 50
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fedb42553916935e0800000000000000
+      internalID: -1929403679934988817
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_103
+      rect:
+        serializedVersion: 2
+        x: 583
+        y: 1
+        width: 38
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7c4ec43a3186baf30800000000000000
+      internalID: 4587875078960374983
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_104
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 0
+        width: 48
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e04286c6b1f7c49f0800000000000000
+      internalID: -482871304275876850
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_105
+      rect:
+        serializedVersion: 2
+        x: 816
+        y: 0
+        width: 48
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7a7d2aa297f0a2eb0800000000000000
+      internalID: -4743962244400621657
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_106
+      rect:
+        serializedVersion: 2
+        x: 864
+        y: 0
+        width: 48
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 915c424d02b73a960800000000000000
+      internalID: 7612063176114619673
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tiles Recent 1_n_107
+      rect:
+        serializedVersion: 2
+        x: 912
+        y: 0
+        width: 48
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a77b4d1aa92788a90800000000000000
+      internalID: -7311467986570397830
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Tiles Recent 1_n_0: -2994321397162981188
+      Tiles Recent 1_n_1: -6572567574595808327
+      Tiles Recent 1_n_10: 3227119849411971037
+      Tiles Recent 1_n_100: 140583508566183017
+      Tiles Recent 1_n_101: 6231880108567512369
+      Tiles Recent 1_n_102: -1929403679934988817
+      Tiles Recent 1_n_103: 4587875078960374983
+      Tiles Recent 1_n_104: -482871304275876850
+      Tiles Recent 1_n_105: -4743962244400621657
+      Tiles Recent 1_n_106: 7612063176114619673
+      Tiles Recent 1_n_107: -7311467986570397830
+      Tiles Recent 1_n_11: 4302976933932316415
+      Tiles Recent 1_n_12: -3134165781393734704
+      Tiles Recent 1_n_13: -8826815917743905657
+      Tiles Recent 1_n_14: 6440050200343513283
+      Tiles Recent 1_n_15: 8338555336455825839
+      Tiles Recent 1_n_16: 3852919603650585719
+      Tiles Recent 1_n_17: 1427888253721866459
+      Tiles Recent 1_n_18: 267171258826182076
+      Tiles Recent 1_n_19: 184411551706309761
+      Tiles Recent 1_n_2: 995003354024633494
+      Tiles Recent 1_n_20: 5400674123453038653
+      Tiles Recent 1_n_21: -1960581876728713351
+      Tiles Recent 1_n_22: -7845396453701862177
+      Tiles Recent 1_n_23: 4778109489542400602
+      Tiles Recent 1_n_24: 1876319442181609956
+      Tiles Recent 1_n_25: 7334551745642153403
+      Tiles Recent 1_n_26: 212248050627972153
+      Tiles Recent 1_n_27: -6760050504537691536
+      Tiles Recent 1_n_28: -4908295655754597080
+      Tiles Recent 1_n_29: -344056756590487935
+      Tiles Recent 1_n_3: -7885249752672900430
+      Tiles Recent 1_n_30: -5618228316740196374
+      Tiles Recent 1_n_31: -6575245966291994326
+      Tiles Recent 1_n_32: 7986803878629441014
+      Tiles Recent 1_n_33: -5281079395936146549
+      Tiles Recent 1_n_34: 1837235845432287345
+      Tiles Recent 1_n_35: 7779814389492974855
+      Tiles Recent 1_n_36: -4691846161207147823
+      Tiles Recent 1_n_37: -3598195547957619868
+      Tiles Recent 1_n_38: 8297823764861259975
+      Tiles Recent 1_n_39: -200006735118155704
+      Tiles Recent 1_n_4: 8201611426978076905
+      Tiles Recent 1_n_40: 9035105242867080771
+      Tiles Recent 1_n_41: -2615640776092938151
+      Tiles Recent 1_n_42: 5674748771710293219
+      Tiles Recent 1_n_43: 1993146748295592718
+      Tiles Recent 1_n_44: -2113884422469753130
+      Tiles Recent 1_n_45: 4746297361104942089
+      Tiles Recent 1_n_46: -4986315367089138294
+      Tiles Recent 1_n_47: -3268094899904164987
+      Tiles Recent 1_n_48: -4178098152777601022
+      Tiles Recent 1_n_49: -7086572945674645687
+      Tiles Recent 1_n_5: 534536709375489374
+      Tiles Recent 1_n_50: -6065015920121164876
+      Tiles Recent 1_n_51: -3513798863340570639
+      Tiles Recent 1_n_52: 8901743556574241090
+      Tiles Recent 1_n_53: -1800012860252611502
+      Tiles Recent 1_n_54: -4927045990292982201
+      Tiles Recent 1_n_55: 3791703215342803123
+      Tiles Recent 1_n_56: -2405202200213960258
+      Tiles Recent 1_n_57: -2715217513849280049
+      Tiles Recent 1_n_58: -1872982753223615142
+      Tiles Recent 1_n_59: 4734303651810168321
+      Tiles Recent 1_n_6: 6417625165523758249
+      Tiles Recent 1_n_60: 6325325182838931538
+      Tiles Recent 1_n_61: 2246164262935941435
+      Tiles Recent 1_n_62: -3360147214859537739
+      Tiles Recent 1_n_63: -4795057313580548735
+      Tiles Recent 1_n_64: 835061657733450501
+      Tiles Recent 1_n_65: -5429877402210642655
+      Tiles Recent 1_n_66: -5324194962901980247
+      Tiles Recent 1_n_67: -4352690831466159851
+      Tiles Recent 1_n_68: 4254131029685264004
+      Tiles Recent 1_n_69: 8959775462500727798
+      Tiles Recent 1_n_7: -1159007427784906412
+      Tiles Recent 1_n_70: -5477156555295680011
+      Tiles Recent 1_n_71: 7367564411426216113
+      Tiles Recent 1_n_72: -4299369196653457404
+      Tiles Recent 1_n_73: -5879207682648888433
+      Tiles Recent 1_n_74: 1807895447787309253
+      Tiles Recent 1_n_75: -5377841841128902860
+      Tiles Recent 1_n_76: -7512099925376130587
+      Tiles Recent 1_n_77: -1537040808106192615
+      Tiles Recent 1_n_78: 2645293267549082390
+      Tiles Recent 1_n_79: 3025616562190599929
+      Tiles Recent 1_n_8: 891997031492902178
+      Tiles Recent 1_n_80: 4937013217622940408
+      Tiles Recent 1_n_81: 4459287698441943714
+      Tiles Recent 1_n_82: -7691733958111727991
+      Tiles Recent 1_n_83: -9083751402602838389
+      Tiles Recent 1_n_84: 6689298922519922396
+      Tiles Recent 1_n_85: 8127444256886831593
+      Tiles Recent 1_n_86: 3988170572853622423
+      Tiles Recent 1_n_87: -1071628219225492901
+      Tiles Recent 1_n_88: -8431189950850862017
+      Tiles Recent 1_n_89: -8152788938852590542
+      Tiles Recent 1_n_9: 7560602317069969520
+      Tiles Recent 1_n_90: 1138189901247055883
+      Tiles Recent 1_n_91: -4785592074946290755
+      Tiles Recent 1_n_92: -3295474951506925332
+      Tiles Recent 1_n_93: -1762155169723397637
+      Tiles Recent 1_n_94: -3754813796155042210
+      Tiles Recent 1_n_95: -3500183134589678656
+      Tiles Recent 1_n_96: -1892672316756284529
+      Tiles Recent 1_n_97: 4316766852095551930
+      Tiles Recent 1_n_98: -3772673760014871739
+      Tiles Recent 1_n_99: -4875215223512316904
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

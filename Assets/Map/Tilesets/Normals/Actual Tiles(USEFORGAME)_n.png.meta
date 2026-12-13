@@ -1,0 +1,416 @@
+fileFormatVersion: 2
+guid: 36be8e7bd245d6c42b1db3a18d00f798
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 4269981138150127415
+    second: Actual Tiles(USEFORGAME)_n_0
+  - first:
+      213: 3786290336032340925
+    second: Actual Tiles(USEFORGAME)_n_1
+  - first:
+      213: 13923183998585670
+    second: Actual Tiles(USEFORGAME)_n_2
+  - first:
+      213: -70178954646308871
+    second: Actual Tiles(USEFORGAME)_n_3
+  - first:
+      213: -1163596370524427129
+    second: Actual Tiles(USEFORGAME)_n_4
+  - first:
+      213: 2735253234167547514
+    second: Actual Tiles(USEFORGAME)_n_5
+  - first:
+      213: 8242000222302211798
+    second: Actual Tiles(USEFORGAME)_n_6
+  - first:
+      213: -686442948365698129
+    second: Actual Tiles(USEFORGAME)_n_7
+  - first:
+      213: 4245431744263561818
+    second: Actual Tiles(USEFORGAME)_n_8
+  - first:
+      213: -2602548793535049345
+    second: Actual Tiles(USEFORGAME)_n_9
+  - first:
+      213: 159761708714540427
+    second: Actual Tiles(USEFORGAME)_n_10
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 0
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 0
+  spriteTessellationDetail: -1
+  textureType: 1
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Actual Tiles(USEFORGAME)_n_0
+      rect:
+        serializedVersion: 2
+        x: 177
+        y: 371
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7377e09c835024b30800000000000000
+      internalID: 4269981138150127415
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Actual Tiles(USEFORGAME)_n_1
+      rect:
+        serializedVersion: 2
+        x: 184
+        y: 371
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dbbb3bffffa9b8430800000000000000
+      internalID: 3786290336032340925
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Actual Tiles(USEFORGAME)_n_2
+      rect:
+        serializedVersion: 2
+        x: 189
+        y: 371
+        width: 10
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 64bc064ef07713000800000000000000
+      internalID: 13923183998585670
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Actual Tiles(USEFORGAME)_n_3
+      rect:
+        serializedVersion: 2
+        x: 247
+        y: 127
+        width: 9
+        height: 257
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f73991dc9ca60ff0800000000000000
+      internalID: -70178954646308871
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Actual Tiles(USEFORGAME)_n_4
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 127
+        width: 9
+        height: 257
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 78c25f814431adfe0800000000000000
+      internalID: -1163596370524427129
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Actual Tiles(USEFORGAME)_n_5
+      rect:
+        serializedVersion: 2
+        x: 309
+        y: 372
+        width: 6
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a768b41135295f520800000000000000
+      internalID: 2735253234167547514
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Actual Tiles(USEFORGAME)_n_6
+      rect:
+        serializedVersion: 2
+        x: 314
+        y: 372
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6de8301c887716270800000000000000
+      internalID: 8242000222302211798
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Actual Tiles(USEFORGAME)_n_7
+      rect:
+        serializedVersion: 2
+        x: 321
+        y: 372
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fab371086c34976f0800000000000000
+      internalID: -686442948365698129
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Actual Tiles(USEFORGAME)_n_8
+      rect:
+        serializedVersion: 2
+        x: 330
+        y: 372
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a522ffa9dadcaea30800000000000000
+      internalID: 4245431744263561818
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Actual Tiles(USEFORGAME)_n_9
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 111
+        width: 225
+        height: 258
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f71d8b249a3e1ebd0800000000000000
+      internalID: -2602548793535049345
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Actual Tiles(USEFORGAME)_n_10
+      rect:
+        serializedVersion: 2
+        x: 271
+        y: 303
+        width: 98
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b8db3a87d66973200800000000000000
+      internalID: 159761708714540427
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Actual Tiles(USEFORGAME)_n_0: 4269981138150127415
+      Actual Tiles(USEFORGAME)_n_1: 3786290336032340925
+      Actual Tiles(USEFORGAME)_n_10: 159761708714540427
+      Actual Tiles(USEFORGAME)_n_2: 13923183998585670
+      Actual Tiles(USEFORGAME)_n_3: -70178954646308871
+      Actual Tiles(USEFORGAME)_n_4: -1163596370524427129
+      Actual Tiles(USEFORGAME)_n_5: 2735253234167547514
+      Actual Tiles(USEFORGAME)_n_6: 8242000222302211798
+      Actual Tiles(USEFORGAME)_n_7: -686442948365698129
+      Actual Tiles(USEFORGAME)_n_8: 4245431744263561818
+      Actual Tiles(USEFORGAME)_n_9: -2602548793535049345
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
