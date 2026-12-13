@@ -14,6 +14,9 @@ public class LLM_Minigame_UIController : MonoBehaviour
     [SerializeField] private LLM_Minigame_SlideButton phoneSlideButton;
     [SerializeField] private LLM_Minigame_SlideButton chatSlideButton;
     [SerializeField] private string chatButtonLetter = "R";
+    [SerializeField] private Sprite phoneIcon;
+    [SerializeField] private Sprite clipboardIcon;
+    [SerializeField] private Sprite logIcon;
 
     [Header("custom keybinds")]
     [SerializeField] private KeyCode togglePropKey = KeyCode.Tab;
@@ -64,6 +67,7 @@ public class LLM_Minigame_UIController : MonoBehaviour
     private Coroutine thinkingRoutine;
     private Coroutine hotkeyFadeRoutine;
     private bool isTyping = false;
+    private bool skipTypingRequested = false;
     private bool hasPastAnswer = false;
     private string fullCurrentLine = "";
     private LLM_Minigame_PresetOption[] currentPresets;
@@ -89,13 +93,15 @@ public class LLM_Minigame_UIController : MonoBehaviour
 
         if (phoneSlideButton != null)
         {
-            phoneSlideButton.SetText("P");
+            if (phoneIcon != null) phoneSlideButton.SetIcon(phoneIcon);
+            else phoneSlideButton.SetText("PHONE");
             phoneSlideButton.SnapOut();
         }
 
         if (chatSlideButton != null)
         {
-            chatSlideButton.SetText(chatButtonLetter);
+            if (logIcon != null) chatSlideButton.SetIcon(logIcon);
+            else chatSlideButton.SetText("LOG");
             chatSlideButton.SnapOut();
         }
     }
@@ -201,6 +207,13 @@ public class LLM_Minigame_UIController : MonoBehaviour
 
     private void Update()
     {
+        // Allow clicking or pressing Space/Enter to skip Mr. Tan's typewriter animation immediately
+        if (isTyping && (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return)))
+        {
+            skipTypingRequested = true;
+            return;
+        }
+
         if (canPlayerInteractCheck == null || !canPlayerInteractCheck.Invoke())
         {
             if (playerInputField != null && playerInputField.isFocused)
@@ -313,7 +326,9 @@ public class LLM_Minigame_UIController : MonoBehaviour
     {
         if (phoneSlideButton != null)
         {
-            phoneSlideButton.SetText(propController.IsClipboardActive() ? "P" : "C");
+            Sprite targetIcon = propController.IsClipboardActive() ? phoneIcon : clipboardIcon;
+            if (targetIcon != null) phoneSlideButton.SetIcon(targetIcon);
+            else phoneSlideButton.SetText(propController.IsClipboardActive() ? "PHONE" : "TYPE");
             phoneSlideButton.SlideIn();
         }
 
@@ -322,7 +337,8 @@ public class LLM_Minigame_UIController : MonoBehaviour
         {
             if (hasPastAnswer)
             {
-                chatSlideButton.SetText(chatButtonLetter);
+                if (logIcon != null) chatSlideButton.SetIcon(logIcon);
+                else chatSlideButton.SetText("LOG");
                 chatSlideButton.SlideIn();
             }
             else
@@ -433,11 +449,13 @@ public class LLM_Minigame_UIController : MonoBehaviour
     {
         UpdateHotkeyPrompt("");
 
-        // animate the phone button text swap: slides out, changes to P or C, bounces back in
-        string nextLetter = propController.IsClipboardActive() ? "C" : "P";
+        // animate the phone button swap: slides out, swaps icon/text, bounces back in
+        Sprite nextIcon = propController.IsClipboardActive() ? clipboardIcon : phoneIcon;
+        string nextLetter = propController.IsClipboardActive() ? "TYPE" : "PHONE";
         if (phoneSlideButton != null)
         {
-            phoneSlideButton.SwapTextWithAnimation(nextLetter);
+            if (nextIcon != null) phoneSlideButton.SwapIconWithAnimation(nextIcon);
+            else phoneSlideButton.SwapTextWithAnimation(nextLetter);
         }
 
         propController.ToggleProps(() =>
@@ -462,11 +480,11 @@ public class LLM_Minigame_UIController : MonoBehaviour
         string c1 = GetCleanKeyName(phoneChoice1Key);
         string c3 = GetCleanKeyName(phoneChoice3Key);
 
-        string pastLine = hasPastAnswer ? "\n<color=#FF6666>[" + reviewLabel + "]</color> Past" : "";
+        string pastLine = hasPastAnswer ? "\n<color=#E8505B>[" + reviewLabel + "]</color> Past" : "";
 
         if (propController.IsClipboardActive())
         {
-            UpdateHotkeyPrompt("<color=#FFE600>[ENTER]</color> Send\n<color=#00F0FF>[" + toggleLabel + "]</color> Phone" + pastLine);
+            UpdateHotkeyPrompt("<color=#F5C04A>[ENTER]</color> Send\n<color=#3DDC97>[" + toggleLabel + "]</color> Phone Ideas" + pastLine);
         }
         else
         {
@@ -578,6 +596,7 @@ public class LLM_Minigame_UIController : MonoBehaviour
     private IEnumerator TypewriterRoutine(string speech, Action onComplete)
     {
         isTyping = true;
+        skipTypingRequested = false;
         dialogueText.text = speech;
         dialogueText.maxVisibleCharacters = 0;
         dialogueText.ForceMeshUpdate();
@@ -588,6 +607,12 @@ public class LLM_Minigame_UIController : MonoBehaviour
 
         while (currentVisible < totalVisibleCharacters)
         {
+            if (skipTypingRequested)
+            {
+                dialogueText.maxVisibleCharacters = totalVisibleCharacters;
+                break;
+            }
+
             currentVisible++;
             dialogueText.maxVisibleCharacters = currentVisible;
 
@@ -598,10 +623,17 @@ public class LLM_Minigame_UIController : MonoBehaviour
                 LLM_Minigame_AudioManager.Instance?.PlayVoiceBlip();
             }
 
-            yield return new WaitForSeconds(speed);
+            float elapsed = 0f;
+            while (elapsed < speed)
+            {
+                if (skipTypingRequested) break;
+                elapsed += Time.deltaTime;
+                yield return null;
+            }
         }
 
         isTyping = false;
+        skipTypingRequested = false;
         onComplete?.Invoke();
     }
 

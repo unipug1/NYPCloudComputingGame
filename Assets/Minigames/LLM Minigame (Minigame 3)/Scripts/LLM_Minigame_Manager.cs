@@ -105,14 +105,26 @@ public class LLM_Minigame_Manager : MonoBehaviour
         ResetStateAndBoards();
 
         SetState(LLM_Minigame_State.IntroWarning);
-        if (warningBar != null)
+        if (isFirstBoot)
         {
-            warningBar.PlayWarning(OnWarningComplete);
+            OHPopup.Show(
+                "HOW TO PLAY",
+                "Convince <b>Mr. Tan</b> to let you into the Server Room by filling the <color=#3DDC97>TRUST meter</color> to 100%.\n\n" +
+                "• Type your own reply on the <color=#F5C04A>Clipboard</color>, or click <color=#F5C04A>PHONE</color> (Tab) for quick-reply ideas.\n" +
+                "• Click or press <color=#F5C04A>Space</color> anytime to skip text typing.",
+                null, 1f, 0f, "Start", BeginIntroWarning
+            );
         }
         else
         {
-            OnWarningComplete();
+            BeginIntroWarning();
         }
+    }
+
+    private void BeginIntroWarning()
+    {
+        // Intro banner removed; go straight into opening dialogue after HOW TO PLAY
+        OnWarningComplete();
     }
 
     private void ResetStateAndBoards()

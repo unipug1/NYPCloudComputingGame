@@ -10,6 +10,7 @@ public class LLM_Minigame_SlideButton : MonoBehaviour
     [SerializeField] private RectTransform buttonRect;
     [SerializeField] private Button button;
     [SerializeField] private TextMeshProUGUI buttonLabel;
+    [SerializeField] private Image buttonIcon;
 
     [Header("positions")]
     [SerializeField] private float inPosX = 22f;
@@ -66,6 +67,51 @@ public class LLM_Minigame_SlideButton : MonoBehaviour
         }
     }
 
+    public void SetIcon(Sprite sprite)
+    {
+        if (buttonIcon != null)
+        {
+            buttonIcon.sprite = sprite;
+            buttonIcon.enabled = sprite != null;
+            if (buttonLabel != null && sprite != null) buttonLabel.text = "";
+        }
+    }
+
+    public void SwapIconWithAnimation(Sprite nextSprite)
+    {
+        if (buttonIcon == null) return;
+        if (!isShown || !gameObject.activeInHierarchy)
+        {
+            SetIcon(nextSprite);
+            return;
+        }
+        if (slideRoutine != null) StopCoroutine(slideRoutine);
+        slideRoutine = StartCoroutine(SwapIconRoutine(nextSprite));
+    }
+
+    private IEnumerator SwapIconRoutine(Sprite nextSprite)
+    {
+        if (button != null) button.interactable = false;
+
+        // Slide out WITHOUT deactivating the GameObject (which would kill this coroutine!)
+        float timer = 0f;
+        float startX = buttonRect.anchoredPosition.x;
+        while (timer < slideOutDuration)
+        {
+            timer += Time.deltaTime;
+            float progress = Mathf.Clamp01(timer / slideOutDuration);
+            float curveVal = slideOutCurve.Evaluate(progress);
+            float currentX = Mathf.Lerp(startX, outPosX, curveVal);
+            buttonRect.anchoredPosition = new Vector2(currentX, defaultPosY);
+            yield return null;
+        }
+        buttonRect.anchoredPosition = new Vector2(outPosX, defaultPosY);
+
+        SetIcon(nextSprite);
+
+        yield return SlideInRoutine(null);
+    }
+
     public void SlideIn(Action onComplete = null)
     {
         if (isShown && slideRoutine == null)
@@ -114,6 +160,13 @@ public class LLM_Minigame_SlideButton : MonoBehaviour
 
         isShown = false;
         if (button != null) button.interactable = false;
+
+        if (!gameObject.activeInHierarchy)
+        {
+            SnapOut();
+            onComplete?.Invoke();
+            return;
+        }
 
         if (slideRoutine != null) StopCoroutine(slideRoutine);
         slideRoutine = StartCoroutine(SlideOutRoutine(onComplete));

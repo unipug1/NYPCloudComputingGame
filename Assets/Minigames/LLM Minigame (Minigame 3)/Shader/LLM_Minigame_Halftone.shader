@@ -104,15 +104,14 @@ Shader "UI/LLM_Minigame_Halftone"
                 float2 grid = animatedUV * _Density;
                 float2 cellUV = frac(grid) - 0.5;
 
-                // distance from the center of each cell
-                float dist = length(cellUV);
+                // Chebyshev distance from the center of each cell -> crisp pixel square
+                float dist = max(abs(cellUV.x), abs(cellUV.y));
 
-                // smooth anti-aliased circle edge
-                float edgeSoftness = 0.04;
-                float circle = smoothstep(targetRadius, targetRadius - edgeSoftness, dist);
+                // hard pixel-art edge (no anti-aliased blur)
+                float square = step(dist, targetRadius);
 
-                // blend between background and dot color
-                fixed4 finalColor = lerp(_BgColor, _DotColor, circle);
+                // blend between background and square color
+                fixed4 finalColor = lerp(_BgColor, _DotColor, square);
 
                 // multiply with canvas UI tint
                 finalColor *= IN.color;
