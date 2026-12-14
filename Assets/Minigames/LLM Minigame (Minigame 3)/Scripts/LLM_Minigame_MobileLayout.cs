@@ -1,9 +1,7 @@
 using System.Collections.Generic;
-using System.Text.RegularExpressions;
-using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
+// dedicated responsive mobile layout for the llm minigame with zero overlap
 public class LLM_Minigame_MobileLayout : MonoBehaviour
 {
     private static bool editorForceMobile = false;
@@ -15,7 +13,7 @@ public class LLM_Minigame_MobileLayout : MonoBehaviour
 #if UNITY_EDITOR
             if (editorForceMobile) return true;
 #endif
-            return Application.isMobilePlatform;
+            return Application.isMobilePlatform || BuildFlavor.PhoneControls;
         }
     }
 
@@ -29,6 +27,7 @@ public class LLM_Minigame_MobileLayout : MonoBehaviour
     [SerializeField] private RectTransform dialogueBoxRect;
     [SerializeField] private RectTransform trustRowRect;
 
+    private LLM_Minigame_PropController propController;
     private readonly List<GameObject> hotkeyBadges = new List<GameObject>();
     private readonly List<RectTransform> presetButtonRects = new List<RectTransform>();
     private readonly List<Vector2> defaultPresetPositions = new List<Vector2>();
@@ -37,26 +36,24 @@ public class LLM_Minigame_MobileLayout : MonoBehaviour
     private Vector2 defaultPresetPanelSize;
     private Vector2 defaultSendSize;
     private Vector2 defaultDialoguePos;
+    private Vector2 defaultDialogueSize;
     private Vector2 defaultTrustPos;
+    private Vector3 defaultTrustScale = Vector3.one;
     private Vector3 defaultPhoneBtnScale = Vector3.one;
     private Vector3 defaultChatBtnScale = Vector3.one;
+    private Vector2 defaultPhoneBtnPos;
+    private Vector2 defaultChatBtnPos;
     private bool cachedDefaults = false;
 
-    private GameObject pinnedReplyStrip;
-    private RectTransform pinnedReplyRect;
-    private TextMeshProUGUI pinnedReplyText;
     private bool lastAppliedMobile = false;
     private Rect lastSafeArea = Rect.zero;
     private int lastScreenW = 0;
     private int lastScreenH = 0;
 
-    private static readonly Regex RichTagRegex = new Regex("<.*?>", RegexOptions.Compiled);
-
     private void Awake()
     {
         ResolveReferences();
         CacheDefaults();
-        BuildPinnedReplyStrip();
         ApplyLayout(true);
     }
 
@@ -75,13 +72,12 @@ public class LLM_Minigame_MobileLayout : MonoBehaviour
         {
             ApplyLayout(true);
         }
-
-        UpdatePinnedReplyStrip();
     }
 
     private void ResolveReferences()
     {
         if (uiController == null) uiController = FindFirstObjectByType<LLM_Minigame_UIController>();
+        if (propController == null) propController = FindFirstObjectByType<LLM_Minigame_PropController>();
         if (rootCanvas == null) rootCanvas = FindFirstObjectByType<Canvas>();
 
         if (phoneButtonRect == null) phoneButtonRect = FindRectByName("Phone_Button");
@@ -126,12 +122,28 @@ public class LLM_Minigame_MobileLayout : MonoBehaviour
         if (cachedDefaults) return;
         cachedDefaults = true;
 
-        if (phoneButtonRect != null) defaultPhoneBtnScale = phoneButtonRect.localScale;
-        if (chatButtonRect != null) defaultChatBtnScale = chatButtonRect.localScale;
+        if (phoneButtonRect != null)
+        {
+            defaultPhoneBtnScale = phoneButtonRect.localScale;
+            defaultPhoneBtnPos = phoneButtonRect.anchoredPosition;
+        }
+        if (chatButtonRect != null)
+        {
+            defaultChatBtnScale = chatButtonRect.localScale;
+            defaultChatBtnPos = chatButtonRect.anchoredPosition;
+        }
         if (presetPanelRect != null) defaultPresetPanelSize = presetPanelRect.sizeDelta;
         if (sendButtonRect != null) defaultSendSize = sendButtonRect.sizeDelta;
-        if (dialogueBoxRect != null) defaultDialoguePos = dialogueBoxRect.anchoredPosition;
-        if (trustRowRect != null) defaultTrustPos = trustRowRect.anchoredPosition;
+        if (dialogueBoxRect != null)
+        {
+            defaultDialoguePos = dialogueBoxRect.anchoredPosition;
+            defaultDialogueSize = dialogueBoxRect.sizeDelta;
+        }
+        if (trustRowRect != null)
+        {
+            defaultTrustPos = trustRowRect.anchoredPosition;
+            defaultTrustScale = trustRowRect.localScale;
+        }
 
         defaultPresetPositions.Clear();
         defaultPresetSizes.Clear();
@@ -158,26 +170,57 @@ public class LLM_Minigame_MobileLayout : MonoBehaviour
             if (mobile) uiController.UpdateHotkeyPrompt("");
         }
 
+        if (propController != null)
+        {
+            propController.SetMobilePoseMode(mobile);
+        }
+
         for (int i = 0; i < hotkeyBadges.Count; i++)
         {
             if (hotkeyBadges[i] != null) hotkeyBadges[i].SetActive(!mobile);
         }
 
+        Vector4 pad = GetCanvasSafePadding();
+        float topPad = mobile ? pad.w : 0f;
+        float leftPad = mobile ? pad.x : 0f;
+        float rightPad = mobile ? pad.z : 0f;
+
         if (phoneButtonRect != null)
         {
-            phoneButtonRect.localScale = mobile ? new Vector3(1.34f, 1.34f, 1f) : defaultPhoneBtnScale;
+            phoneButtonRect.localScale = mobile ? new Vector3(1.26f, 1.26f, 1f) : defaultPhoneBtnScale;
+            var sb = phoneButtonRect.GetComponent<LLM_Minigame_SlideButton>();
+            if (sb != null) sb.SetCustomPosY(mobile ? -125f - topPad : defaultPhoneBtnPos.y);
         }
+
         if (chatButtonRect != null)
         {
-            chatButtonRect.localScale = mobile ? new Vector3(1.34f, 1.34f, 1f) : defaultChatBtnScale;
+            chatButtonRect.localScale = mobile ? new Vector3(1.26f, 1.26f, 1f) : defaultChatBtnScale;
+            var sb = chatButtonRect.GetComponent<LLM_Minigame_SlideButton>();
+            if (sb != null) sb.SetCustomPosY(mobile ? -265f - topPad : defaultChatBtnPos.y);
+        }
+
+        if (dialogueBoxRect != null)
+        {
+            dialogueBoxRect.sizeDelta = mobile ? new Vector2(980f, 248f) : defaultDialogueSize;
+            dialogueBoxRect.anchoredPosition = mobile
+                ? new Vector2(-176f - rightPad, -20f - topPad)
+                : defaultDialoguePos;
+        }
+
+        if (trustRowRect != null)
+        {
+            trustRowRect.localScale = mobile ? new Vector3(0.88f, 0.88f, 1f) : defaultTrustScale;
+            trustRowRect.anchoredPosition = mobile
+                ? new Vector2(160f + leftPad, -172f)
+                : defaultTrustPos;
         }
 
         if (presetPanelRect != null)
         {
-            presetPanelRect.sizeDelta = mobile ? new Vector2(490f, 490f) : defaultPresetPanelSize;
+            presetPanelRect.sizeDelta = mobile ? new Vector2(490f, 476f) : defaultPresetPanelSize;
         }
 
-        float[] mobileY = { 142f, 0f, -142f };
+        float[] mobileY = { 138f, 0f, -138f };
         for (int i = 0; i < presetButtonRects.Count; i++)
         {
             RectTransform rt = presetButtonRects[i];
@@ -185,7 +228,7 @@ public class LLM_Minigame_MobileLayout : MonoBehaviour
             if (mobile)
             {
                 rt.anchoredPosition = new Vector2(0f, i < mobileY.Length ? mobileY[i] : 0f);
-                rt.sizeDelta = new Vector2(416f, 124f);
+                rt.sizeDelta = new Vector2(416f, 120f);
             }
             else if (i < defaultPresetPositions.Count)
             {
@@ -196,32 +239,7 @@ public class LLM_Minigame_MobileLayout : MonoBehaviour
 
         if (sendButtonRect != null)
         {
-            sendButtonRect.sizeDelta = mobile ? new Vector2(256f, 92f) : defaultSendSize;
-        }
-
-        ApplySafeAreaInsets(mobile);
-    }
-
-    private void ApplySafeAreaInsets(bool mobile)
-    {
-        Vector4 pad = GetCanvasSafePadding();
-        float topPad = mobile ? pad.w : 0f;
-        float leftPad = mobile ? pad.x : 0f;
-        float rightPad = mobile ? pad.z : 0f;
-
-        if (dialogueBoxRect != null)
-        {
-            dialogueBoxRect.anchoredPosition = defaultDialoguePos + new Vector2(-rightPad, -topPad);
-        }
-
-        if (trustRowRect != null)
-        {
-            trustRowRect.anchoredPosition = defaultTrustPos + new Vector2(leftPad, 0f);
-        }
-
-        if (pinnedReplyRect != null)
-        {
-            pinnedReplyRect.anchoredPosition = new Vector2(0f, -14f - pad.w);
+            sendButtonRect.sizeDelta = mobile ? new Vector2(264f, 96f) : defaultSendSize;
         }
     }
 
@@ -247,72 +265,5 @@ public class LLM_Minigame_MobileLayout : MonoBehaviour
         float right = ((Screen.width - safe.xMax) / Screen.width) * canvasW;
         float top = ((Screen.height - safe.yMax) / Screen.height) * canvasH;
         return new Vector4(left, bottom, right, top);
-    }
-
-    private void BuildPinnedReplyStrip()
-    {
-        if (pinnedReplyStrip != null || rootCanvas == null) return;
-
-        pinnedReplyStrip = new GameObject("MobilePinnedReplyStrip", typeof(RectTransform), typeof(Image), typeof(Outline));
-        pinnedReplyStrip.transform.SetParent(rootCanvas.transform, false);
-        pinnedReplyStrip.transform.SetAsLastSibling();
-
-        pinnedReplyRect = pinnedReplyStrip.GetComponent<RectTransform>();
-        pinnedReplyRect.anchorMin = new Vector2(0.5f, 1f);
-        pinnedReplyRect.anchorMax = new Vector2(0.5f, 1f);
-        pinnedReplyRect.pivot = new Vector2(0.5f, 1f);
-        pinnedReplyRect.sizeDelta = new Vector2(1260f, 118f);
-        pinnedReplyRect.anchoredPosition = new Vector2(0f, -14f);
-
-        Image bg = pinnedReplyStrip.GetComponent<Image>();
-        bg.color = new Color(0.06f, 0.08f, 0.14f, 0.94f);
-        bg.raycastTarget = false;
-
-        Outline border = pinnedReplyStrip.GetComponent<Outline>();
-        border.effectColor = new Color(0.24f, 0.86f, 0.59f, 0.85f);
-        border.effectDistance = new Vector2(3f, -3f);
-
-        GameObject textObj = new GameObject("PinnedReplyText", typeof(RectTransform), typeof(TextMeshProUGUI));
-        textObj.transform.SetParent(pinnedReplyStrip.transform, false);
-
-        RectTransform tr = textObj.GetComponent<RectTransform>();
-        tr.anchorMin = Vector2.zero;
-        tr.anchorMax = Vector2.one;
-        tr.offsetMin = new Vector2(24f, 12f);
-        tr.offsetMax = new Vector2(-24f, -12f);
-
-        pinnedReplyText = textObj.GetComponent<TextMeshProUGUI>();
-        pinnedReplyText.fontSize = 30f;
-        pinnedReplyText.color = Color.white;
-        pinnedReplyText.alignment = TextAlignmentOptions.MidlineLeft;
-        pinnedReplyText.enableWordWrapping = true;
-        pinnedReplyText.overflowMode = TextOverflowModes.Ellipsis;
-        pinnedReplyText.maxVisibleLines = 2;
-        pinnedReplyText.raycastTarget = false;
-
-        TMP_FontAsset gameFont = uiController != null ? uiController.DialogueFont : null;
-        if (gameFont == null) gameFont = Resources.Load<TMP_FontAsset>("OHFont SDF");
-        if (gameFont != null) pinnedReplyText.font = gameFont;
-
-        pinnedReplyStrip.SetActive(false);
-    }
-
-    private void UpdatePinnedReplyStrip()
-    {
-        if (pinnedReplyStrip == null || uiController == null) return;
-
-        bool keyboardOrInputActive = uiController.IsInputFieldFocused() || TouchScreenKeyboard.visible;
-        bool shouldShow = IsMobileMode && keyboardOrInputActive && !string.IsNullOrEmpty(uiController.CurrentGuardDialogue);
-
-        if (pinnedReplyStrip.activeSelf != shouldShow)
-        {
-            pinnedReplyStrip.SetActive(shouldShow);
-        }
-
-        if (shouldShow && pinnedReplyText != null)
-        {
-            string cleanLine = RichTagRegex.Replace(uiController.CurrentGuardDialogue, "");
-            pinnedReplyText.text = "<color=#3DDC97><b>MR. TAN:</b></color> " + cleanLine;
-        }
     }
 }

@@ -77,9 +77,8 @@ public class GuidedTutorial : MonoBehaviour
     {
         if (doneThisSession || Running) return;
         doneThisSession = true;
-        // returning players (logged in, or already finished a quest) skip the tutorial
-        bool returning = AccountManager.LoggedIn
-            || (QuestManager.Instance != null && QuestManager.Instance.CompletedNames().Count > 0);
+        // only skip tutorial when quests are already completed
+        bool returning = QuestManager.Instance != null && QuestManager.Instance.CompletedNames().Count > 0;
         if (returning) return;
         Running = true;
         StartCoroutine(Run());

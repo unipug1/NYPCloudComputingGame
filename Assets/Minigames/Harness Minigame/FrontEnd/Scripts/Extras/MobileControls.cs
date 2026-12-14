@@ -9,6 +9,7 @@ public class MobileControls : MonoBehaviour
 {
     public static Vector2 Move { get; private set; }
     public static bool IsMobileActive { get; private set; }
+    public static bool IsMobileUIActive => IsMobileActive;
     public static MobileControls Instance { get; private set; }
 
     static bool editorForce;
@@ -90,8 +91,8 @@ public class MobileControls : MonoBehaviour
         crt.offsetMin = Vector2.zero;
         crt.offsetMax = Vector2.zero;
 
-        // bottom left pixel four way dpad supporting hold and finger slide
-        dpadRect = OHPopup.Rect("PixelDPad", crt, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(44f, 36f), new Vector2(316f, 316f));
+        // bottom left pixel four way dpad large and moved inward for thumb comfort
+        dpadRect = OHPopup.Rect("PixelDPad", crt, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(84f, 64f), new Vector2(410f, 410f));
         dpadRect.pivot = new Vector2(0f, 0f);
         var dpadHit = dpadRect.gameObject.AddComponent<Image>();
         dpadHit.color = new Color(0f, 0f, 0f, 0.01f);
@@ -100,18 +101,18 @@ public class MobileControls : MonoBehaviour
         padHandler.Owner = this;
 
         // subtle dark center cap joining the four arrow pieces
-        var hub = OHPopup.Rect("DPadCenter", dpadRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(88f, 88f));
+        var hub = OHPopup.Rect("DPadCenter", dpadRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(114f, 114f));
         var hubImg = hub.gameObject.AddComponent<Image>();
         hubImg.color = new Color32(16, 22, 36, 180);
         hubImg.raycastTarget = false;
 
-        dpadUpImg = CreateDpadArrow(dpadRect, "DPadUp", new Vector2(0f, 98f), "PixelHUD/mobile_dpad_up");
-        dpadDownImg = CreateDpadArrow(dpadRect, "DPadDown", new Vector2(0f, -98f), "PixelHUD/mobile_dpad_down");
-        dpadLeftImg = CreateDpadArrow(dpadRect, "DPadLeft", new Vector2(-98f, 0f), "PixelHUD/mobile_dpad_left");
-        dpadRightImg = CreateDpadArrow(dpadRect, "DPadRight", new Vector2(98f, 0f), "PixelHUD/mobile_dpad_right");
+        dpadUpImg = CreateDpadArrow(dpadRect, "DPadUp", new Vector2(0f, 126f), "PixelHUD/mobile_dpad_up");
+        dpadDownImg = CreateDpadArrow(dpadRect, "DPadDown", new Vector2(0f, -126f), "PixelHUD/mobile_dpad_down");
+        dpadLeftImg = CreateDpadArrow(dpadRect, "DPadLeft", new Vector2(-126f, 0f), "PixelHUD/mobile_dpad_left");
+        dpadRightImg = CreateDpadArrow(dpadRect, "DPadRight", new Vector2(126f, 0f), "PixelHUD/mobile_dpad_right");
 
-        // bottom right chunky interact icon with no e text
-        interactRect = OHPopup.Rect("InteractIconButton", crt, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-44f, 38f), new Vector2(184f, 184f));
+        // bottom right chunky interact icon large and moved inward with no e text
+        interactRect = OHPopup.Rect("InteractIconButton", crt, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-84f, 66f), new Vector2(232f, 232f));
         interactRect.pivot = new Vector2(1f, 0f);
         interactImg = interactRect.gameObject.AddComponent<Image>();
         var interactSprite = Resources.Load<Sprite>("PixelHUD/mobile_btn_interact");
@@ -136,7 +137,7 @@ public class MobileControls : MonoBehaviour
 
     Image CreateDpadArrow(RectTransform parent, string objName, Vector2 pos, string resourcePath)
     {
-        var rt = OHPopup.Rect(objName, parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, new Vector2(104f, 104f));
+        var rt = OHPopup.Rect(objName, parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, new Vector2(136f, 136f));
         var img = rt.gameObject.AddComponent<Image>();
         var sp = Resources.Load<Sprite>(resourcePath);
         if (sp != null)
@@ -239,11 +240,11 @@ public class MobileControls : MonoBehaviour
 
         if (dpadRect != null)
         {
-            dpadRect.anchoredPosition = new Vector2(44f + padLeft, 36f + padBottom);
+            dpadRect.anchoredPosition = new Vector2(84f + padLeft, 64f + padBottom);
         }
         if (interactRect != null)
         {
-            interactRect.anchoredPosition = new Vector2(-44f - padRight, 38f + padBottom);
+            interactRect.anchoredPosition = new Vector2(-84f - padRight, 66f + padBottom);
         }
     }
 

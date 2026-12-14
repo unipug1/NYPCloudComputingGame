@@ -77,9 +77,48 @@ public class LLM_Minigame_PropController : MonoBehaviour
     private Coroutine propRoutine;
     private Coroutine typeRoutine;
 
+    private Vector3 desktopClipboardPos;
+    private Vector3 desktopClipboardScale;
+    private Vector3 desktopPhonePos;
+    private Vector3 desktopPhoneScale;
+    private bool cachedDesktopPoses = false;
+
     public bool IsClipboardActive() => isClipboardActive;
     public PropData GetCurrentProp() => isClipboardActive ? clipboard : phone;
     public bool IsAnimating() => propRoutine != null || isSwitching;
+
+    public void SetMobilePoseMode(bool mobile)
+    {
+        if (!cachedDesktopPoses)
+        {
+            cachedDesktopPoses = true;
+            desktopClipboardPos = clipboard.availablePos;
+            desktopClipboardScale = clipboard.availableScale;
+            desktopPhonePos = phone.availablePos;
+            desktopPhoneScale = phone.availableScale;
+        }
+
+        if (mobile)
+        {
+            clipboard.availablePos = new Vector3(-42f, -720f, 0f);
+            clipboard.availableScale = new Vector3(0.78f, 0.78f, 1f);
+            phone.availablePos = new Vector3(-30f, -430f, 0f);
+            phone.availableScale = new Vector3(0.9f, 0.9f, 1f);
+        }
+        else
+        {
+            clipboard.availablePos = desktopClipboardPos;
+            clipboard.availableScale = desktopClipboardScale;
+            phone.availablePos = desktopPhonePos;
+            phone.availableScale = desktopPhoneScale;
+        }
+
+        PropData active = GetCurrentProp();
+        if (active != null && active.rect != null && active.rect.gameObject.activeInHierarchy && !IsAnimating())
+        {
+            ApplyPoseInstant(active, active.availablePos, active.availableRotZ, active.availableScale);
+        }
+    }
 
     public void SetupInitialState()
     {

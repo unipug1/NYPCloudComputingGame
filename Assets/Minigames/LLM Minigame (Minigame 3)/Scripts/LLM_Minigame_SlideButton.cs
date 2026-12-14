@@ -36,6 +36,15 @@ public class LLM_Minigame_SlideButton : MonoBehaviour
     public bool IsShown() => isShown;
     public bool IsAnimating() => slideRoutine != null;
 
+    public void SetCustomPosY(float y)
+    {
+        defaultPosY = y;
+        if (buttonRect != null && slideRoutine == null)
+        {
+            buttonRect.anchoredPosition = new Vector2(buttonRect.anchoredPosition.x, defaultPosY);
+        }
+    }
+
     private void Awake()
     {
         if (buttonRect == null) buttonRect = GetComponent<RectTransform>();

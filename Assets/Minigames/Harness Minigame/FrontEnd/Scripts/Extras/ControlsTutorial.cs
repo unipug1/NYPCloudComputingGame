@@ -129,8 +129,8 @@ public class ControlsTutorial : MonoBehaviour
             btnRect.anchorMin = new Vector2(0.5f, 0f);
             btnRect.anchorMax = new Vector2(0.5f, 0f);
             btnRect.pivot = new Vector2(0.5f, 0f);
-            restPos = new Vector2(0f, 36f + safeBottom);
-            btnRect.sizeDelta = new Vector2(132f, 52f);
+            restPos = new Vector2(0f, 52f + safeBottom);
+            btnRect.sizeDelta = new Vector2(144f, 56f);
             if (labelRect != null) OHPopup.Place(labelRect, Vector2.zero, Vector2.one, new Vector2(8f, 0f), new Vector2(-8f, 0f));
         }
         else

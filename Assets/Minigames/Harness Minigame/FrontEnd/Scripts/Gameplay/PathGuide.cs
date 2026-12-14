@@ -16,15 +16,19 @@ public class PathGuide : MonoBehaviour
     [HideInInspector] public byte[] walk;   // 1 = walkable
 
     [Header("Look")]
-    public bool showFloorDots = false;      // Floor breadcrumbs moved to Minimap compass arrow!
+    public bool showFloorDots = false;
+    public bool showMinimapTrail = true;
+    public int minimapLayer = 6;
+    public float minimapDotSize = 0.9f;
+    public float minimapSpacing = 1.45f;
     public Sprite dotSprite;
-    public Color dotColor = new Color(0.35f, 0.9f, 1f, 0.95f);
+    public Color dotColor = new Color(0.25f, 0.95f, 1f, 0.98f);
     public float dotSize = 0.28f;
     public float spacing = 0.9f;
-    public float speed = 1.6f;              // how fast the dots march towards the quest
+    public float speed = 2.2f;
     public int sortingOrder = 5;
     int sortingLayerID;
-    public float arriveDistance = 3.5f;     // hide the path when this close
+    public float arriveDistance = 3.5f;
     public float repathEvery = 0.35f;
 
     Transform player;
@@ -33,6 +37,8 @@ public class PathGuide : MonoBehaviour
     readonly List<Vector2> path = new List<Vector2>();
     readonly List<SpriteRenderer> dots = new List<SpriteRenderer>();
     SpriteRenderer ring;
+    SpriteRenderer minimapBeacon;
+    Sprite fallbackDotSprite;
     Sprite[] exclamFrames;
     float repathTimer, scroll;
     Vector2Int lastStart = new Vector2Int(int.MinValue, 0);
@@ -54,6 +60,11 @@ public class PathGuide : MonoBehaviour
         // draw on the player's sorting layer, just under the player, so the floor never hides the dots
         var psr = p ? p.GetComponentInChildren<SpriteRenderer>() : null;
         if (psr != null) { sortingLayerID = psr.sortingLayerID; sortingOrder = psr.sortingOrder - 1; }
+        if (dotSprite == null) dotSprite = BuildCircleSprite();
+        fallbackDotSprite = dotSprite;
+        int mmLayer = LayerMask.NameToLayer("Minimap");
+        if (mmLayer >= 0) minimapLayer = mmLayer;
+
         ring = NewSprite("Quest Target Exclamation");
         exclamFrames = new Sprite[] {
             Resources.Load<Sprite>("PixelHUD/exclam_0"),
@@ -63,9 +74,15 @@ public class PathGuide : MonoBehaviour
         if (exclamFrames[0] != null)
         {
             ring.sprite = exclamFrames[0];
-            ring.sortingOrder = sortingOrder + 12; // float cleanly above NPC heads
+            ring.sortingOrder = sortingOrder + 12;
         }
         ring.gameObject.SetActive(false);
+
+        minimapBeacon = NewSprite("Minimap Target Beacon");
+        minimapBeacon.gameObject.layer = minimapLayer;
+        minimapBeacon.sortingOrder = 505;
+        minimapBeacon.color = new Color32(245, 192, 74, 255);
+        minimapBeacon.gameObject.SetActive(false);
     }
 
     void Update()
@@ -111,8 +128,19 @@ public class PathGuide : MonoBehaviour
             var rc = dotColor; rc.a = 0.35f + 0.2f * Mathf.Sin(Time.time * 5f); ring.color = rc;
         }
 
-        if (!showFloorDots) { HideDots(); return; }
+        if (!showFloorDots && !showMinimapTrail) { HideDots(); return; }
         if (nearFinalTarget) { HideDots(); return; }
+
+        if (minimapBeacon != null)
+        {
+            minimapBeacon.gameObject.SetActive(showMinimapTrail);
+            if (showMinimapTrail)
+            {
+                minimapBeacon.transform.position = markerPos;
+                float beaconScale = 1.45f + 0.25f * Mathf.Sin(Time.time * 5.5f);
+                minimapBeacon.transform.localScale = new Vector3(beaconScale, beaconScale, 1f);
+            }
+        }
 
         repathTimer -= Time.deltaTime;
         var start = ToCell(player.position);
@@ -285,10 +313,12 @@ public class PathGuide : MonoBehaviour
     {
         if (path.Count < 2) { HideDots(); return; }
         path[0] = player.position;
-        scroll = (scroll + Time.deltaTime * speed) % spacing;
+        bool minimapOnly = !showFloorDots && showMinimapTrail;
+        float stepSpacing = minimapOnly ? Mathf.Max(0.4f, minimapSpacing) : Mathf.Max(0.3f, spacing);
+        scroll = (scroll + Time.deltaTime * speed) % stepSpacing;
 
         int used = 0;
-        float carry = spacing - scroll;          // distance to the first dot
+        float carry = stepSpacing - scroll;
         float total = 0;
         for (int i = 0; i < path.Count - 1; i++) total += Vector2.Distance(path[i], path[i + 1]);
         float walked = 0;
@@ -296,17 +326,18 @@ public class PathGuide : MonoBehaviour
         {
             Vector2 a = path[i], b = path[i + 1];
             float len = Vector2.Distance(a, b);
+            if (len < 0.001f) continue;
             float t = carry;
             while (t <= len && used < 200)
             {
                 var pos = Vector2.Lerp(a, b, t / len);
-                var d = GetDot(used++);
+                var d = GetDot(used++, minimapOnly);
                 d.transform.position = new Vector3(pos.x, pos.y, 0);
                 float along = (walked + t) / Mathf.Max(0.01f, total);
                 var c = dotColor;
-                c.a *= Mathf.Clamp01((walked + t) / 1.2f) * Mathf.Lerp(1f, 0.6f, along);   // fade in near the player
+                c.a *= Mathf.Clamp01((walked + t) / 1.0f) * Mathf.Lerp(1f, 0.72f, along);
                 d.color = c;
-                t += spacing;
+                t += stepSpacing;
             }
             carry = t - len;
             walked += len;
@@ -314,16 +345,21 @@ public class PathGuide : MonoBehaviour
         for (int i = used; i < dots.Count; i++) dots[i].gameObject.SetActive(false);
     }
 
-    SpriteRenderer GetDot(int i)
+    SpriteRenderer GetDot(int i, bool minimapOnly)
     {
         while (dots.Count <= i)
         {
             var sr = NewSprite("Path Dot");
-            sr.transform.localScale = new Vector3(dotSize, dotSize, 1);
             dots.Add(sr);
         }
-        dots[i].gameObject.SetActive(true);
-        return dots[i];
+        var dot = dots[i];
+        dot.gameObject.SetActive(true);
+        dot.gameObject.layer = minimapOnly ? minimapLayer : 0;
+        dot.sortingOrder = minimapOnly ? 500 : sortingOrder;
+        float sz = minimapOnly ? minimapDotSize : dotSize;
+        dot.transform.localScale = new Vector3(sz, sz, 1f);
+        if (dot.sprite == null) dot.sprite = fallbackDotSprite;
+        return dot;
     }
 
     SpriteRenderer NewSprite(string n)
@@ -331,11 +367,39 @@ public class PathGuide : MonoBehaviour
         var go = new GameObject(n);
         go.transform.SetParent(transform, false);
         var sr = go.AddComponent<SpriteRenderer>();
-        sr.sprite = dotSprite; sr.color = dotColor; sr.sortingOrder = sortingOrder; sr.sortingLayerID = sortingLayerID;
+        sr.sprite = dotSprite != null ? dotSprite : fallbackDotSprite;
+        sr.color = dotColor;
+        sr.sortingOrder = sortingOrder;
+        sr.sortingLayerID = sortingLayerID;
         return sr;
     }
 
-    void HideDots() { foreach (var d in dots) if (d.gameObject.activeSelf) d.gameObject.SetActive(false); }
+    static Sprite BuildCircleSprite()
+    {
+        int size = 16;
+        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Bilinear;
+        float r = (size - 1) * 0.5f;
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float dx = x - r;
+                float dy = y - r;
+                float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                float a = Mathf.Clamp01((r - dist) * 1.4f);
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+            }
+        }
+        tex.Apply(false, true);
+        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 16f);
+    }
+
+    void HideDots()
+    {
+        foreach (var d in dots) if (d.gameObject.activeSelf) d.gameObject.SetActive(false);
+        if (minimapBeacon != null && minimapBeacon.gameObject.activeSelf) minimapBeacon.gameObject.SetActive(false);
+    }
     void HideAll() { HideDots(); if (ring != null && ring.gameObject.activeSelf) ring.gameObject.SetActive(false); }
 
     // tiny binary min-heap for A*

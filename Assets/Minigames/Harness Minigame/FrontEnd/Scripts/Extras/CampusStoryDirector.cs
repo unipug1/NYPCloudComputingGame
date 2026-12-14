@@ -46,11 +46,22 @@ public class CampusStoryDirector : MonoBehaviour
     void Start()
     {
         ApplyAllNpcScriptsInScene();
+        TryTriggerIfGameActive();
     }
 
     void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         ApplyAllNpcScriptsInScene();
+        TryTriggerIfGameActive();
+    }
+
+    void TryTriggerIfGameActive()
+    {
+        var fe = FrontEndUI.Instance;
+        if (fe == null || fe.frontEndRoot == null || !fe.frontEndRoot.activeInHierarchy)
+        {
+            OnGameStarted();
+        }
     }
 
     void OnGameStarted()
@@ -62,8 +73,8 @@ public class CampusStoryDirector : MonoBehaviour
         if (SceneManager.GetActiveScene().name != mapScene) return;
 
         var qm = QuestManager.Instance;
-        bool returning = AccountManager.LoggedIn || (qm != null && qm.quests.Exists(q => q.completed));
-        if (returning)
+        bool hasProgress = qm != null && qm.quests.Exists(q => q.completed);
+        if (hasProgress)
         {
             playedOpeningThisSession = true;
             return;
@@ -76,12 +87,32 @@ public class CampusStoryDirector : MonoBehaviour
 
     IEnumerator PlayOpeningCutsceneRoutine()
     {
-        // wait one frame so front end fade and scene objects finish settling
-        yield return null;
-        yield return new WaitForSecondsRealtime(0.25f);
+        // wait until front end overlay finishes fading out and closing
+        float wait = 0f;
+        while (wait < 4f)
+        {
+            var fe = FrontEndUI.Instance;
+            bool frontOpen = fe != null && fe.frontEndRoot != null && fe.frontEndRoot.activeInHierarchy;
+            if (!frontOpen) break;
+            wait += Time.unscaledDeltaTime;
+            yield return null;
+        }
 
-        var dm = DialogueManager.Instance;
-        var nimbus = GameObject.Find("NPC - Lobby Guide");
+        yield return null;
+        yield return new WaitForSecondsRealtime(0.2f);
+
+        DialogueManager dm = null;
+        GameObject nimbus = null;
+        float settle = 0f;
+        while (settle < 2f)
+        {
+            dm = DialogueManager.Instance;
+            nimbus = GameObject.Find("NPC - Lobby Guide");
+            if (dm != null && nimbus != null && !dm.IsDialogueRunning) break;
+            settle += Time.unscaledDeltaTime;
+            yield return null;
+        }
+
         if (dm == null || nimbus == null || dm.IsDialogueRunning)
         {
             IsOpeningCutsceneRunning = false;
@@ -405,13 +436,13 @@ public class CampusStoryDirector : MonoBehaviour
         switch (clueId)
         {
             case "ray_pass":
-                text = "You pick up a crumpled sticky note: 'RAY - Server Room pass is under the keyboard. DO NOT LOSE AGAIN.' Classic.";
+                text = "You collected Ray's Server Pass Note! Looks like Ray hid his pass under the keyboard and locked himself out. Show this to Mr. Tan!";
                 break;
             case "byte_log":
-                text = "A thermal printout curls from the desk: 'FATAL: ERR_TRAFFIC_STORM - Cloud AI Node overloaded during Open House.' Useful ammo for Mr. Tan.";
+                text = "You collected BYTE's Crash Log Printout! 'FATAL: ERR_TRAFFIC_STORM - Cloud AI Node overloaded during Open House.' Great evidence for Mr. Tan!";
                 break;
             default:
-                text = "Someone pinned a frantic chart to the wall: visitor QR scans spiked 400 percent at 9am right before the NYP Cloud faceplanted.";
+                text = "You collected the Open House Traffic Spike Chart! Visitor QR scans spiked 400 percent at 9am right before the NYP Cloud faceplanted.";
                 break;
         }
         return new List<DialogueLine>

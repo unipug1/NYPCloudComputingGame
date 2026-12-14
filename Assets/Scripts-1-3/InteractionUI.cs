@@ -46,7 +46,7 @@ public class InteractionUI : MonoBehaviour
 
     private void LateUpdate()
     {
-        bool mobile = MobileControls.IsMobileActive;
+        bool mobile = MobileControls.IsMobileUIActive;
         if (mobile != lastMobileActive)
         {
             lastMobileActive = mobile;
@@ -58,13 +58,13 @@ public class InteractionUI : MonoBehaviour
     {
         bool changed = displayedTarget != target;
         displayedTarget = target;
-        bool visible = target != null && !MobileControls.IsMobileActive;
+        bool visible = target != null && !MobileControls.IsMobileUIActive;
 
         if (interactButton != null && interactButton.gameObject.activeSelf != visible)
             interactButton.gameObject.SetActive(visible);
 
         if (promptLabel != null && (changed || !visible))
-            promptLabel.text = visible ? $"{target.Prompt} (E / tap)" : string.Empty;
+            promptLabel.text = visible ? $"{target.Prompt} (E)" : string.Empty;
     }
 
     private void RequestInteraction()

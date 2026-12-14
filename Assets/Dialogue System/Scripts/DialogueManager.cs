@@ -165,7 +165,7 @@ public class DialogueManager : MonoBehaviour
             }
         }
 
-        // build bottom left persona style portrait slot when missing in scene
+        // build frameless bottom left persona style portrait slot when missing in scene
         if (cinematicRootRect != null && portraitContainerRect == null)
         {
             Transform existing = cinematicRootRect.Find("PortraitFrame");
@@ -173,37 +173,24 @@ public class DialogueManager : MonoBehaviour
             {
                 portraitContainerRect = existing as RectTransform;
                 portraitContainerGroup = existing.GetComponent<CanvasGroup>();
+                var strayFrameImg = existing.GetComponent<Image>();
+                if (strayFrameImg != null) strayFrameImg.enabled = false;
             }
             else
             {
-                var frameGo = new GameObject("PortraitFrame", typeof(RectTransform), typeof(CanvasGroup), typeof(Image));
+                var frameGo = new GameObject("PortraitFrame", typeof(RectTransform), typeof(CanvasGroup));
                 frameGo.transform.SetParent(cinematicRootRect, false);
                 frameGo.transform.SetAsLastSibling();
                 portraitContainerRect = frameGo.GetComponent<RectTransform>();
                 portraitContainerGroup = frameGo.GetComponent<CanvasGroup>();
-
-                var frameImg = frameGo.GetComponent<Image>();
-                Sprite frameSpr = Resources.Load<Sprite>("PixelHUD/hud_map_panel");
-                if (frameSpr != null)
-                {
-                    frameImg.sprite = frameSpr;
-                    frameImg.type = Image.Type.Sliced;
-                    frameImg.pixelsPerUnitMultiplier = 0.25f;
-                    frameImg.color = Color.white;
-                }
-                else
-                {
-                    frameImg.color = new Color32(20, 27, 46, 245);
-                }
-                frameImg.raycastTarget = false;
 
                 var portGo = new GameObject("PortraitImage", typeof(RectTransform), typeof(Image));
                 portGo.transform.SetParent(portraitContainerRect, false);
                 cinematicPortraitRect = portGo.GetComponent<RectTransform>();
                 cinematicPortraitRect.anchorMin = Vector2.zero;
                 cinematicPortraitRect.anchorMax = Vector2.one;
-                cinematicPortraitRect.offsetMin = new Vector2(14f, 14f);
-                cinematicPortraitRect.offsetMax = new Vector2(-14f, -14f);
+                cinematicPortraitRect.offsetMin = Vector2.zero;
+                cinematicPortraitRect.offsetMax = Vector2.zero;
 
                 cinematicPortraitImage = portGo.GetComponent<Image>();
                 cinematicPortraitImage.preserveAspect = true;
@@ -258,10 +245,15 @@ public class DialogueManager : MonoBehaviour
 
             if (continueArrowSprite == null)
                 continueArrowSprite = Resources.Load<Sprite>("PixelHUD/hud_continue_arrow");
+            if (continueArrowSprite == null && arrowImg != null && arrowImg.sprite != null)
+                continueArrowSprite = arrowImg.sprite;
+            if (continueArrowSprite == null)
+                continueArrowSprite = BuildFallbackContinueArrow();
 
             if (arrowImg != null)
             {
                 if (continueArrowSprite != null) arrowImg.sprite = continueArrowSprite;
+                arrowImg.type = Image.Type.Simple;
                 arrowImg.preserveAspect = true;
                 arrowImg.color = Color.white;
                 arrowImg.raycastTarget = false;
@@ -287,6 +279,36 @@ public class DialogueManager : MonoBehaviour
             cinematicSentenceText.fontSizeMin = 24f;
             cinematicSentenceText.fontSizeMax = 34f;
         }
+    }
+
+    private static Sprite BuildFallbackContinueArrow()
+    {
+        Texture2D tex = new Texture2D(14, 10, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Point;
+        Color clear = new Color(0f, 0f, 0f, 0f);
+        Color gold = new Color32(245, 192, 74, 255);
+        Color dark = new Color32(20, 27, 46, 255);
+        for (int y = 0; y < 10; y++)
+        {
+            for (int x = 0; x < 14; x++)
+            {
+                tex.SetPixel(x, y, clear);
+            }
+        }
+        for (int row = 0; row < 7; row++)
+        {
+            int inset = row;
+            int minX = inset;
+            int maxX = 13 - inset;
+            int py = 9 - row;
+            for (int x = minX; x <= maxX; x++)
+            {
+                bool edge = (row == 0 || x == minX || x == maxX);
+                tex.SetPixel(x, py, edge ? dark : gold);
+            }
+        }
+        tex.Apply(false, true);
+        return Sprite.Create(tex, new Rect(0, 0, 14, 10), new Vector2(0.5f, 0.5f), 16f);
     }
 
     private void SaveRestingPositions()

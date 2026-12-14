@@ -19,6 +19,11 @@ public class MainHudPolish : MonoBehaviour
     Vector2 topRestPos;
     bool hasTopRest;
 
+    RectTransform topBarBacking;
+    RectTransform backToMapBtn;
+    RectTransform playerNameRect;
+    Vector2 backBtnRestPos;
+
     RectTransform questSlider;
     Vector2 questRestPos;
     bool hasQuestRest;
@@ -92,10 +97,15 @@ public class MainHudPolish : MonoBehaviour
                         topBar.anchoredPosition = topRestPos + new Vector2(0f, 160f);
                     }
                     var qs = topBar.parent != null ? topBar.parent.Find("QuestSlider") as RectTransform : null;
+                    if (qs == null)
+                    {
+                        var qp = FindFirstObjectByType<QuestPanelUI>(FindObjectsInactive.Include);
+                        if (qp != null) qs = qp.slider != null ? qp.slider : qp.transform as RectTransform;
+                    }
                     if (qs != null && !hasQuestRest)
                     {
                         questSlider = qs;
-                        questRestPos = qs.anchoredPosition;
+                        questRestPos = new Vector2(0f, qs.anchoredPosition.y);
                         hasQuestRest = true;
                     }
                 }
@@ -143,12 +153,40 @@ public class MainHudPolish : MonoBehaviour
         RectTransform barFillRt = null;
         TMP_Text percentTxt = null;
 
-        // Ensure TopBarBacking is 104px tall so Pause (II) and the progress bar sit 100% centered inside with zero intersection!
+        // stretch top bar backing full width edge to edge under game hud
         if (topBar != null)
         {
             var bk = topBar.Find("TopBarBacking") as RectTransform;
             if (bk == null && topBar.parent != null) bk = topBar.parent.Find("TopBarBacking") as RectTransform;
-            if (bk != null) bk.sizeDelta = new Vector2(bk.sizeDelta.x, 104f);
+            if (bk != null)
+            {
+                if (topBar.parent != null && bk.parent != topBar.parent)
+                {
+                    bk.SetParent(topBar.parent, false);
+                    bk.SetSiblingIndex(0);
+                }
+                bk.anchorMin = new Vector2(0f, 1f);
+                bk.anchorMax = new Vector2(1f, 1f);
+                bk.pivot = new Vector2(0.5f, 1f);
+                bk.anchoredPosition = Vector2.zero;
+                bk.offsetMin = new Vector2(0f, -104f);
+                bk.offsetMax = new Vector2(0f, 0f);
+                bk.localScale = Vector3.one;
+                topBarBacking = bk;
+            }
+
+            var pn = topBar.Find("PlayerName") as RectTransform;
+            if (pn != null)
+            {
+                playerNameRect = pn;
+                pn.anchorMin = new Vector2(1f, 1f);
+                pn.anchorMax = new Vector2(1f, 1f);
+                pn.pivot = new Vector2(1f, 0.5f);
+                pn.anchoredPosition = new Vector2(-124f, -52f);
+                pn.sizeDelta = new Vector2(260f, 44f);
+                var pt = pn.GetComponent<TMP_Text>();
+                if (pt != null) pt.alignment = TextAlignmentOptions.MidlineRight;
+            }
         }
 
         foreach (var img in gameHud.GetComponentsInChildren<Image>(true))
@@ -182,21 +220,29 @@ public class MainHudPolish : MonoBehaviour
             {
                 img.sprite = backBtnSpr;
                 img.type = Image.Type.Sliced;
-                img.pixelsPerUnitMultiplier = 1.65f;
+                img.pixelsPerUnitMultiplier = 1.45f;
                 img.color = Color.white;
-                img.rectTransform.sizeDelta = new Vector2(276f, 64f);
+                var rtb = img.rectTransform;
+                rtb.anchorMin = new Vector2(0f, 0f);
+                rtb.anchorMax = new Vector2(0f, 0f);
+                rtb.pivot = new Vector2(0f, 0f);
+                rtb.localScale = Vector3.one;
+                rtb.sizeDelta = new Vector2(344f, 80f);
+                rtb.anchoredPosition = new Vector2(30f, 30f);
+                backToMapBtn = rtb;
+                backBtnRestPos = rtb.anchoredPosition;
                 var bt = img.GetComponentInChildren<TMP_Text>(true);
                 if (bt != null)
                 {
                     bt.text = "BACK TO MAP";
                     bt.color = new Color32(251, 246, 233, 255);
-                    bt.fontSize = 23;
+                    bt.fontSize = 26;
                     bt.fontStyle = FontStyles.Bold;
                     bt.textWrappingMode = TextWrappingModes.NoWrap;
                     bt.alignment = TextAlignmentOptions.Center;
                     var btrt = bt.rectTransform;
                     btrt.anchorMin = Vector2.zero; btrt.anchorMax = Vector2.one;
-                    btrt.offsetMin = new Vector2(50f, 0f); btrt.offsetMax = new Vector2(-12f, 0f);
+                    btrt.offsetMin = new Vector2(56f, 0f); btrt.offsetMax = new Vector2(-14f, 0f);
                 }
             }
         }
@@ -343,7 +389,35 @@ public class MainHudPolish : MonoBehaviour
         float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
         float k = 1f - Mathf.Exp(-SlideSpeed * dt);
 
-        // top bar hidden in llm minigame and shifted by safe area on mobile
+        // top bar and full width backing hidden in llm minigame and shifted by safe area
+        if (topBarBacking != null)
+        {
+            if (inLLM)
+            {
+                if (topBarBacking.gameObject.activeSelf) topBarBacking.gameObject.SetActive(false);
+            }
+            else
+            {
+                if (!topBarBacking.gameObject.activeSelf) topBarBacking.gameObject.SetActive(true);
+                float backingH = 104f + safePad.w;
+                if (!Mathf.Approximately(topBarBacking.sizeDelta.y, backingH) || !Mathf.Approximately(topBarBacking.sizeDelta.x, 0f))
+                    topBarBacking.sizeDelta = new Vector2(0f, backingH);
+                Vector2 bTarget = !hideAllHud ? Vector2.zero : new Vector2(0f, backingH + 20f);
+                topBarBacking.anchoredPosition = Vector2.Lerp(topBarBacking.anchoredPosition, bTarget, k);
+            }
+        }
+
+        if (playerNameRect != null)
+        {
+            playerNameRect.anchoredPosition = new Vector2(-124f - safePad.z, -52f);
+        }
+
+        if (backToMapBtn != null)
+        {
+            backToMapBtn.localScale = mobile ? new Vector3(1.16f, 1.16f, 1f) : Vector3.one;
+            backToMapBtn.anchoredPosition = backBtnRestPos + new Vector2(safePad.x, safePad.y);
+        }
+
         if (topBar != null && hasTopRest)
         {
             if (inLLM)
@@ -353,7 +427,7 @@ public class MainHudPolish : MonoBehaviour
             else
             {
                 if (!topBar.gameObject.activeSelf) topBar.gameObject.SetActive(true);
-                topBar.localScale = mobile ? new Vector3(0.9f, 0.9f, 1f) : Vector3.one;
+                topBar.localScale = Vector3.one;
                 Vector2 mobileTopRest = topRestPos + new Vector2(0f, -safePad.w);
                 Vector2 target = !hideAllHud ? mobileTopRest : (mobileTopRest + new Vector2(0f, 160f));
                 topBar.anchoredPosition = Vector2.Lerp(topBar.anchoredPosition, target, k);
@@ -365,19 +439,19 @@ public class MainHudPolish : MonoBehaviour
         {
             minimapRect.localScale = mobile ? new Vector3(0.76f, 0.76f, 1f) : Vector3.one;
             Vector2 activeMinimapRest = mobile
-                ? new Vector2(-148f - safePad.z, -238f - safePad.w)
+                ? new Vector2(-148f - safePad.z, -242f - safePad.w)
                 : minimapRestPos;
             Vector2 target = !hideAllHud ? activeMinimapRest : (activeMinimapRest + new Vector2(400f, 0f));
             minimapRect.anchoredPosition = Vector2.Lerp(minimapRect.anchoredPosition, target, k);
         }
 
-        // quest slider scaled and padded away from mobile dpad and top bar
+        // quest slider stays clickable and preserves its collapse slide offset
         if (questSlider != null && hasQuestRest)
         {
             bool wantQuest = !hideAllHud;
             if (questSlider.gameObject.activeSelf != wantQuest)
                 questSlider.gameObject.SetActive(wantQuest);
-            questSlider.localScale = mobile ? new Vector3(0.82f, 0.82f, 1f) : Vector3.one;
+            questSlider.localScale = mobile ? new Vector3(0.84f, 0.84f, 1f) : Vector3.one;
             questSlider.anchoredPosition = new Vector2(questSlider.anchoredPosition.x, mobile ? (questRestPos.y - safePad.w) : questRestPos.y);
         }
 
