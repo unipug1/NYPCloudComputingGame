@@ -13019,6 +13019,7 @@ GameObject:
   - component: {fileID: 1986164210}
   - component: {fileID: 1986164217}
   - component: {fileID: 1986164218}
+  - component: {fileID: 1986164220}
   m_Layer: 0
   m_Name: LLM_Minigame_System
   m_TagString: Untagged
@@ -14203,6 +14204,26 @@ MonoBehaviour:
   m_EffectColor: {r: 0, g: 0, b: 0, a: 1}
   m_EffectDistance: {x: 20, y: -20}
   m_UseGraphicAlpha: 1
+--- !u!114 &1986164220
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1986164209}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7d91c4e82b045a19c3f6e2d4b8015a7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LLM_Minigame_MobileLayout
+  uiController: {fileID: 1986164210}
+  rootCanvas: {fileID: 1745993890}
+  phoneButtonRect: {fileID: 1980452287}
+  chatButtonRect: {fileID: 813581468}
+  presetPanelRect: {fileID: 1346197364}
+  sendButtonRect: {fileID: 1609735784}
+  dialogueBoxRect: {fileID: 1515448311}
+  trustRowRect: {fileID: 2035671906}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

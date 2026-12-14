@@ -14,6 +14,7 @@ public class InteractionUI : MonoBehaviour
     [SerializeField] private DialogueManager dialogueManager;
 
     private Interactable displayedTarget;
+    private bool lastMobileActive;
 
     public event Action InteractionRequested;
 
@@ -43,11 +44,21 @@ public class InteractionUI : MonoBehaviour
         ShowPrompt(null);
     }
 
+    private void LateUpdate()
+    {
+        bool mobile = MobileControls.IsMobileActive;
+        if (mobile != lastMobileActive)
+        {
+            lastMobileActive = mobile;
+            ShowPrompt(displayedTarget);
+        }
+    }
+
     public void ShowPrompt(Interactable target)
     {
         bool changed = displayedTarget != target;
         displayedTarget = target;
-        bool visible = target != null;
+        bool visible = target != null && !MobileControls.IsMobileActive;
 
         if (interactButton != null && interactButton.gameObject.activeSelf != visible)
             interactButton.gameObject.SetActive(visible);

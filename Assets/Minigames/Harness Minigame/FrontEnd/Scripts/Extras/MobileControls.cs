@@ -1,149 +1,372 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
-using TMPro;
 
-// On-screen phone controls for the DEMO web build (BuildFlavor.PhoneControls): a joystick to walk,
-// an ACTION button (same as E: talk / use) and a MAP button (same as M).
-// Only on phones/tablets, only on the map, and hidden while the home screen, a pop-up, a chat or the SUMO card is open.
-// Minigames and dialogue already work by tapping (Unity treats a tap as a mouse click).
-// Editor testing: F11 shows/hides them in Play mode (any build flavour).
+// pixel dpad and interact button overlay for mobile and editor preview
 public class MobileControls : MonoBehaviour
 {
     public static Vector2 Move { get; private set; }
-    static MobileControls instance;
-#if UNITY_EDITOR
-    static bool editorForce;
-#endif
+    public static bool IsMobileActive { get; private set; }
+    public static MobileControls Instance { get; private set; }
 
-    GameObject root;
-    RectTransform stickBase, stickKnob;
-    Image actImg;
-    TextMeshProUGUI actLabel;
-    PlayerInteraction player;
-    MinimapManager map;
-    float nextFind;
+    static bool editorForce;
+
+    Canvas rootCanvas;
+    RectTransform canvasRect;
+    GameObject container;
+    RectTransform dpadRect;
+    RectTransform interactRect;
+    Image dpadUpImg;
+    Image dpadDownImg;
+    Image dpadLeftImg;
+    Image dpadRightImg;
+    Image interactImg;
+    Button interactButton;
+
+    PlayerMovement cachedPlayer;
+    PlayerInteraction cachedInteraction;
+    Rect lastSafeArea = Rect.zero;
+    int lastScreenW;
+    int lastScreenH;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    static void Create()
+    static void Boot()
     {
-        if (instance != null) return;
-#if !UNITY_EDITOR
-        if (!BuildFlavor.PhoneControls || !Application.isMobilePlatform) return;
-#endif
+        if (Instance != null) return;
         var go = new GameObject("[MobileControls]");
         DontDestroyOnLoad(go);
-        instance = go.AddComponent<MobileControls>();
+        go.AddComponent<MobileControls>();
     }
 
-    void Start()
+    void Awake()
     {
-        root = new GameObject("Phone Controls", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-        root.transform.SetParent(transform, false);
-        var c = root.GetComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 300;
-        var sc = root.GetComponent<CanvasScaler>(); sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        sc.referenceResolution = new Vector2(1920, 1080); sc.matchWidthOrHeight = 1f;   // phones: size by height
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        Instance = this;
+        SceneManager.sceneLoaded += OnSceneLoaded;
+        Build();
+    }
 
-        // joystick (bottom left)
-        stickBase = OHPopup.Rect("Stick", root.transform, Vector2.zero, Vector2.zero, new Vector2(260, 260), new Vector2(320, 320));
-        var bi = stickBase.gameObject.AddComponent<Image>(); bi.sprite = Circle(); bi.color = new Color(1, 1, 1, 0.18f);
-        stickKnob = OHPopup.Rect("Knob", stickBase, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(140, 140));
-        var ki = stickKnob.gameObject.AddComponent<Image>(); ki.sprite = Circle(); ki.color = new Color(1, 1, 1, 0.55f); ki.raycastTarget = false;
-        stickBase.gameObject.AddComponent<Stick>().owner = this;
+    void OnDestroy()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        if (Instance == this)
+        {
+            Move = Vector2.zero;
+            IsMobileActive = false;
+            Instance = null;
+        }
+    }
 
-        // ACTION button (bottom right) = E
-        var act = OHPopup.Rect("Action", root.transform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-230, 230), new Vector2(230, 230));
-        actImg = act.gameObject.AddComponent<Image>(); actImg.sprite = Circle(); actImg.color = new Color32(245, 192, 74, 200);
-        var ab = act.gameObject.AddComponent<Button>(); ab.targetGraphic = actImg; ab.onClick.AddListener(Act);
-        actLabel = OHPopup.Text("Label", act, "TALK", 44, new Color32(11, 15, 28, 255), TextAlignmentOptions.Center);
-        OHPopup.Place(actLabel.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        actLabel.fontStyle = FontStyles.Bold;
+    void OnSceneLoaded(Scene s, LoadSceneMode m)
+    {
+        cachedPlayer = null;
+        cachedInteraction = null;
+        Move = Vector2.zero;
+    }
 
-        // MAP button = M
-        var mp = OHPopup.Rect("Map", root.transform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-470, 140), new Vector2(170, 110));
-        var mi = mp.gameObject.AddComponent<Image>(); mi.color = new Color32(20, 27, 46, 210);
-        var mb = mp.gameObject.AddComponent<Button>(); mb.targetGraphic = mi; mb.onClick.AddListener(ToggleMap);
-        var ml = OHPopup.Text("Label", mp, "MAP", 40, new Color32(251, 246, 233, 255), TextAlignmentOptions.Center);
-        OHPopup.Place(ml.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        ml.fontStyle = FontStyles.Bold;
+    void Build()
+    {
+        rootCanvas = gameObject.AddComponent<Canvas>();
+        rootCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        rootCanvas.sortingOrder = 300;
+        var scaler = gameObject.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.matchWidthOrHeight = 0.5f;
+        gameObject.AddComponent<GraphicRaycaster>();
+        canvasRect = GetComponent<RectTransform>();
 
-        OHPopup.EnsureEventSystem();
-        root.SetActive(false);
+        container = new GameObject("ControlsContainer", typeof(RectTransform));
+        container.transform.SetParent(transform, false);
+        var crt = (RectTransform)container.transform;
+        crt.anchorMin = Vector2.zero;
+        crt.anchorMax = Vector2.one;
+        crt.offsetMin = Vector2.zero;
+        crt.offsetMax = Vector2.zero;
+
+        // bottom left pixel four way dpad supporting hold and finger slide
+        dpadRect = OHPopup.Rect("PixelDPad", crt, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(44f, 36f), new Vector2(316f, 316f));
+        dpadRect.pivot = new Vector2(0f, 0f);
+        var dpadHit = dpadRect.gameObject.AddComponent<Image>();
+        dpadHit.color = new Color(0f, 0f, 0f, 0.01f);
+        dpadHit.raycastTarget = true;
+        var padHandler = dpadRect.gameObject.AddComponent<DPadTouchPad>();
+        padHandler.Owner = this;
+
+        // subtle dark center cap joining the four arrow pieces
+        var hub = OHPopup.Rect("DPadCenter", dpadRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(88f, 88f));
+        var hubImg = hub.gameObject.AddComponent<Image>();
+        hubImg.color = new Color32(16, 22, 36, 180);
+        hubImg.raycastTarget = false;
+
+        dpadUpImg = CreateDpadArrow(dpadRect, "DPadUp", new Vector2(0f, 98f), "PixelHUD/mobile_dpad_up");
+        dpadDownImg = CreateDpadArrow(dpadRect, "DPadDown", new Vector2(0f, -98f), "PixelHUD/mobile_dpad_down");
+        dpadLeftImg = CreateDpadArrow(dpadRect, "DPadLeft", new Vector2(-98f, 0f), "PixelHUD/mobile_dpad_left");
+        dpadRightImg = CreateDpadArrow(dpadRect, "DPadRight", new Vector2(98f, 0f), "PixelHUD/mobile_dpad_right");
+
+        // bottom right chunky interact icon with no e text
+        interactRect = OHPopup.Rect("InteractIconButton", crt, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-44f, 38f), new Vector2(184f, 184f));
+        interactRect.pivot = new Vector2(1f, 0f);
+        interactImg = interactRect.gameObject.AddComponent<Image>();
+        var interactSprite = Resources.Load<Sprite>("PixelHUD/mobile_btn_interact");
+        if (interactSprite != null)
+        {
+            interactImg.sprite = interactSprite;
+            interactImg.preserveAspect = true;
+            interactImg.color = Color.white;
+        }
+        else
+        {
+            interactImg.color = new Color32(245, 192, 74, 230);
+        }
+        interactButton = interactRect.gameObject.AddComponent<Button>();
+        interactButton.targetGraphic = interactImg;
+        interactButton.transition = Selectable.Transition.None;
+        interactButton.onClick.AddListener(OnInteractPressed);
+
+        ApplySafeArea();
+        container.SetActive(false);
+    }
+
+    Image CreateDpadArrow(RectTransform parent, string objName, Vector2 pos, string resourcePath)
+    {
+        var rt = OHPopup.Rect(objName, parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, new Vector2(104f, 104f));
+        var img = rt.gameObject.AddComponent<Image>();
+        var sp = Resources.Load<Sprite>(resourcePath);
+        if (sp != null)
+        {
+            img.sprite = sp;
+            img.preserveAspect = true;
+            img.color = new Color(1f, 1f, 1f, 0.86f);
+        }
+        else
+        {
+            img.color = new Color32(180, 196, 224, 200);
+        }
+        img.raycastTarget = false;
+        return img;
     }
 
     void Update()
     {
 #if UNITY_EDITOR
-        var kb = UnityEngine.InputSystem.Keyboard.current;
+        var kb = Keyboard.current;
         if (kb != null && kb.f11Key.wasPressedThisFrame) editorForce = !editorForce;
-        if (!editorForce) { Show(false); return; }
 #endif
-        if (Time.unscaledTime > nextFind || player == null)
+        bool mobileMode = Application.isMobilePlatform || BuildFlavor.PhoneControls || editorForce;
+        IsMobileActive = mobileMode;
+
+        if (!mobileMode)
         {
-            nextFind = Time.unscaledTime + 1f;
-            player = FindFirstObjectByType<PlayerInteraction>();
-            map = FindFirstObjectByType<MinimapManager>();
+            SetContainerActive(false);
+            return;
         }
 
-        bool on = player != null && player.isActiveAndEnabled
-                  && !(FrontEndUI.Instance != null && FrontEndUI.Instance.frontEndRoot != null && FrontEndUI.Instance.frontEndRoot.activeInHierarchy)
-                  && !OHPopup.IsOpen && !SumoEmbed.IsOpen
-                  && !(DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning)
-                  && !PauseMenu.IsPaused;
-        Show(on);
-        if (!on) return;
+        if (cachedPlayer == null) cachedPlayer = FindFirstObjectByType<PlayerMovement>();
+        if (cachedInteraction == null) cachedInteraction = FindFirstObjectByType<PlayerInteraction>();
 
-        bool canAct = player.CurrentTarget != null;
-        actImg.color = canAct ? new Color32(245, 192, 74, 230) : new Color32(245, 192, 74, 90);
-        actLabel.text = canAct ? "TALK" : "-";
-        // the map hides the joystick (you drag the map instead)
-        stickBase.gameObject.SetActive(map == null || !map.MapOpen);
+        if (cachedPlayer == null)
+        {
+            SetContainerActive(false);
+            return;
+        }
+
+        var fe = FrontEndUI.Instance;
+        bool onHome = fe != null && fe.frontEndRoot != null && fe.frontEndRoot.activeInHierarchy;
+        bool inDialogue = DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning;
+        bool blocked = onHome
+            || inDialogue
+            || PauseMenu.IsPaused
+            || PauseMenu.MapOpen
+            || OHPopup.IsOpen
+            || SumoEmbed.IsOpen
+            || TypingGuard.IsTyping;
+
+        if (blocked)
+        {
+            SetContainerActive(false);
+            return;
+        }
+
+        SetContainerActive(true);
+
+        if (lastSafeArea != Screen.safeArea || lastScreenW != Screen.width || lastScreenH != Screen.height)
+        {
+            ApplySafeArea();
+        }
+
+        UpdateVisuals();
     }
 
-    void Show(bool on)
+    void SetContainerActive(bool active)
     {
-        if (root != null && root.activeSelf != on) root.SetActive(on);
-        if (!on) { Move = Vector2.zero; if (stickKnob != null) stickKnob.anchoredPosition = Vector2.zero; }
+        if (container != null && container.activeSelf != active)
+        {
+            container.SetActive(active);
+            if (!active)
+            {
+                Move = Vector2.zero;
+                ResetDpadTint();
+            }
+        }
     }
 
-    void Act() { if (player != null) player.TryInteract(); }
-    void ToggleMap() { if (map != null) map.ToggleMap(); }
-
-    // ---- joystick ----
-    class Stick : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
+    void ApplySafeArea()
     {
-        public MobileControls owner;
-        public void OnPointerDown(PointerEventData e) => OnDrag(e);
+        lastSafeArea = Screen.safeArea;
+        lastScreenW = Screen.width;
+        lastScreenH = Screen.height;
+        if (Screen.width <= 0 || Screen.height <= 0) return;
+
+        float canvasW = 1920f;
+        float canvasH = 1080f;
+        if (canvasRect != null && canvasRect.rect.width > 10f && canvasRect.rect.height > 10f)
+        {
+            canvasW = canvasRect.rect.width;
+            canvasH = canvasRect.rect.height;
+        }
+
+        Rect safe = Screen.safeArea;
+        float padLeft = (safe.xMin / Screen.width) * canvasW;
+        float padBottom = (safe.yMin / Screen.height) * canvasH;
+        float padRight = ((Screen.width - safe.xMax) / Screen.width) * canvasW;
+
+        if (dpadRect != null)
+        {
+            dpadRect.anchoredPosition = new Vector2(44f + padLeft, 36f + padBottom);
+        }
+        if (interactRect != null)
+        {
+            interactRect.anchoredPosition = new Vector2(-44f - padRight, 38f + padBottom);
+        }
+    }
+
+    void UpdateVisuals()
+    {
+        bool canInteract = cachedInteraction != null && cachedInteraction.CurrentTarget != null;
+        if (interactButton != null) interactButton.interactable = canInteract;
+        if (interactImg != null && interactRect != null)
+        {
+            if (canInteract)
+            {
+                float pulse = 1f + 0.05f * Mathf.Sin(Time.unscaledTime * 6f);
+                interactRect.localScale = new Vector3(pulse, pulse, 1f);
+                interactImg.color = Color.white;
+            }
+            else
+            {
+                interactRect.localScale = Vector3.one;
+                interactImg.color = new Color(0.65f, 0.72f, 0.85f, 0.46f);
+            }
+        }
+
+        UpdateDpadArrowVisual(dpadUpImg, Move.y > 0.35f);
+        UpdateDpadArrowVisual(dpadDownImg, Move.y < -0.35f);
+        UpdateDpadArrowVisual(dpadLeftImg, Move.x < -0.35f);
+        UpdateDpadArrowVisual(dpadRightImg, Move.x > 0.35f);
+    }
+
+    void UpdateDpadArrowVisual(Image img, bool active)
+    {
+        if (img == null) return;
+        img.color = active ? new Color(1f, 0.92f, 0.55f, 1f) : new Color(1f, 1f, 1f, 0.84f);
+        img.rectTransform.localScale = active ? new Vector3(1.1f, 1.1f, 1f) : Vector3.one;
+    }
+
+    void ResetDpadTint()
+    {
+        UpdateDpadArrowVisual(dpadUpImg, false);
+        UpdateDpadArrowVisual(dpadDownImg, false);
+        UpdateDpadArrowVisual(dpadLeftImg, false);
+        UpdateDpadArrowVisual(dpadRightImg, false);
+    }
+
+    void OnInteractPressed()
+    {
+        if (cachedInteraction != null && cachedInteraction.CurrentTarget != null)
+        {
+            cachedInteraction.TryInteract();
+        }
+    }
+
+    internal void SetDpadFromLocalPoint(Vector2 localPoint)
+    {
+        if (dpadRect == null) return;
+        Vector2 center = new Vector2(dpadRect.rect.width * 0.5f, dpadRect.rect.height * 0.5f);
+        Vector2 delta = localPoint - center;
+        if (delta.sqrMagnitude < 256f)
+        {
+            Move = Vector2.zero;
+            return;
+        }
+
+        Vector2 dir = Vector2.zero;
+        float ax = Mathf.Abs(delta.x);
+        float ay = Mathf.Abs(delta.y);
+
+        // allow clean cardinal input and smooth diagonal slide transitions
+        if (ax >= ay * 0.42f) dir.x = Mathf.Sign(delta.x);
+        if (ay >= ax * 0.42f) dir.y = Mathf.Sign(delta.y);
+
+        Move = dir.sqrMagnitude > 1f ? dir.normalized : dir;
+    }
+
+    internal void ClearMove()
+    {
+        Move = Vector2.zero;
+        ResetDpadTint();
+    }
+
+    class DPadTouchPad : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler, ICancelHandler
+    {
+        public MobileControls Owner;
+        int activePointerId = int.MinValue;
+
+        public void OnPointerDown(PointerEventData e)
+        {
+            activePointerId = e.pointerId;
+            UpdatePoint(e);
+        }
+
         public void OnDrag(PointerEventData e)
         {
-            var rt = owner.stickBase;
-            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, e.position, e.pressEventCamera, out var local)) return;
-            float r = rt.sizeDelta.x * 0.5f;
-            var v = Vector2.ClampMagnitude(local / r, 1f);
-            owner.stickKnob.anchoredPosition = v * r;
-            Move = v;
+            if (e.pointerId == activePointerId) UpdatePoint(e);
         }
-        public void OnPointerUp(PointerEventData e) { owner.stickKnob.anchoredPosition = Vector2.zero; Move = Vector2.zero; }
-    }
 
-    // a soft round sprite made in code (no art file needed)
-    static Sprite circle;
-    static Sprite Circle()
-    {
-        if (circle != null) return circle;
-        const int N = 128;
-        var tex = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-        var px = new Color32[N * N];
-        for (int y = 0; y < N; y++)
-            for (int x = 0; x < N; x++)
+        public void OnPointerUp(PointerEventData e)
+        {
+            if (e.pointerId == activePointerId) ResetPointer();
+        }
+
+        public void OnCancel(BaseEventData e)
+        {
+            ResetPointer();
+        }
+
+        void OnDisable()
+        {
+            ResetPointer();
+        }
+
+        void UpdatePoint(PointerEventData e)
+        {
+            if (Owner == null || Owner.dpadRect == null) return;
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(Owner.dpadRect, e.position, e.pressEventCamera, out Vector2 lp))
             {
-                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(N / 2f, N / 2f)) / (N / 2f);
-                byte a = (byte)(Mathf.Clamp01((1f - d) * 24f) * 255);
-                px[y * N + x] = new Color32(255, 255, 255, a);
+                Owner.SetDpadFromLocalPoint(lp);
             }
-        tex.SetPixels32(px); tex.Apply();
-        circle = Sprite.Create(tex, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f));
-        return circle;
+        }
+
+        void ResetPointer()
+        {
+            activePointerId = int.MinValue;
+            if (Owner != null) Owner.ClearMove();
+        }
     }
 }

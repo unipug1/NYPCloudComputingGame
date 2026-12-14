@@ -83,17 +83,35 @@ public class LLM_Minigame_PropController : MonoBehaviour
 
     public void SetupInitialState()
     {
+        SetupInitialState(false);
+    }
+
+    public void SetupInitialState(bool startWithPhone)
+    {
         StopCurrentRoutine();
 
-        isClipboardActive = true;
+        isClipboardActive = !startWithPhone;
 
-        clipboard.rect.gameObject.SetActive(true);
-        ApplyPoseInstant(clipboard, clipboard.unavailablePos, clipboard.unavailableRotZ, clipboard.unavailableScale);
-        SetShadowInstant(clipboard, dimAlpha, true);
+        if (isClipboardActive)
+        {
+            clipboard.rect.gameObject.SetActive(true);
+            ApplyPoseInstant(clipboard, clipboard.unavailablePos, clipboard.unavailableRotZ, clipboard.unavailableScale);
+            SetShadowInstant(clipboard, dimAlpha, true);
 
-        phone.rect.gameObject.SetActive(false);
-        ApplyPoseInstant(phone, phone.switchOffscreenPos, phone.switchOffscreenRotZ, phone.switchOffscreenScale);
-        SetShadowInstant(phone, 0f, false);
+            phone.rect.gameObject.SetActive(false);
+            ApplyPoseInstant(phone, phone.switchOffscreenPos, phone.switchOffscreenRotZ, phone.switchOffscreenScale);
+            SetShadowInstant(phone, 0f, false);
+        }
+        else
+        {
+            phone.rect.gameObject.SetActive(true);
+            ApplyPoseInstant(phone, phone.unavailablePos, phone.unavailableRotZ, phone.unavailableScale);
+            SetShadowInstant(phone, dimAlpha, true);
+
+            clipboard.rect.gameObject.SetActive(false);
+            ApplyPoseInstant(clipboard, clipboard.switchOffscreenPos, clipboard.switchOffscreenRotZ, clipboard.switchOffscreenScale);
+            SetShadowInstant(clipboard, 0f, false);
+        }
     }
 
     private void StopCurrentRoutine()

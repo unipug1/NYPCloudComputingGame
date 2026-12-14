@@ -29,6 +29,7 @@ public class MainHudPolish : MonoBehaviour
     bool minimapDecorated;
 
     RectTransform compassArrow;
+    GameObject mapKeycapBadge;
     Transform player;
 
     Image dialogueBoxImg;
@@ -52,6 +53,7 @@ public class MainHudPolish : MonoBehaviour
         minimapRect = null;
         minimapDecorated = false;
         compassArrow = null;
+        mapKeycapBadge = null;
         dialogueBoxImg = null;
         BindHUD();
     }
@@ -257,22 +259,20 @@ public class MainHudPolish : MonoBehaviour
             }
         }
 
-        // Click minimap -> open Full Map
+        // open full map when minimap is clicked or tapped
         var btn = minimapRect.GetComponent<Button>();
         if (btn == null) btn = minimapRect.gameObject.AddComponent<Button>();
         btn.transition = Selectable.Transition.None;
         btn.onClick.RemoveAllListeners();
         btn.onClick.AddListener(() =>
         {
-            if (mm != null && mm.mapUIPanel != null && !OHPopup.IsOpen)
+            if (mm != null && !OHPopup.IsOpen && !PauseMenu.IsPaused)
             {
-                bool open = !mm.mapUIPanel.activeSelf;
-                mm.mapUIPanel.SetActive(open);
-                if (mm.smallMinimap != null) mm.smallMinimap.SetActive(!open);
+                mm.ToggleMap();
             }
         });
 
-        // Crisp [M MAP] keycap badge pinned neatly at bottom-left of minimap
+        // keycap badge shown on desktop and hidden on mobile
         if (minimapRect.Find("MapKeycapBadge") == null)
         {
             var keycapSpr = Resources.Load<Sprite>("PixelHUD/hud_keycap");
@@ -292,6 +292,11 @@ public class MainHudPolish : MonoBehaviour
             OHPopup.Place(lbl.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             lbl.fontStyle = FontStyles.Bold;
             lbl.raycastTarget = false;
+            mapKeycapBadge = badge;
+        }
+        else
+        {
+            mapKeycapBadge = minimapRect.Find("MapKeycapBadge").gameObject;
         }
 
         // Quest Compass Arrow inside minimap pointing directly toward tracked quest!
@@ -327,11 +332,18 @@ public class MainHudPolish : MonoBehaviour
         bool popupOpen = OHPopup.IsOpen;
 
         bool hideAllHud = homeOpen || dialogueOpen || mapOpen || popupOpen;
+        bool mobile = MobileControls.IsMobileActive;
+        Vector4 safePad = GetSafeAreaPadding(mobile);
+
+        if (mapKeycapBadge != null && mapKeycapBadge.activeSelf == mobile)
+        {
+            mapKeycapBadge.SetActive(!mobile);
+        }
 
         float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
         float k = 1f - Mathf.Exp(-SlideSpeed * dt);
 
-        // 1. Top CloudNetworkBar: hidden in LLM_Minigame; slides out during popups/dialogue/map/home
+        // top bar hidden in llm minigame and shifted by safe area on mobile
         if (topBar != null && hasTopRest)
         {
             if (inLLM)
@@ -341,24 +353,32 @@ public class MainHudPolish : MonoBehaviour
             else
             {
                 if (!topBar.gameObject.activeSelf) topBar.gameObject.SetActive(true);
-                Vector2 target = !hideAllHud ? topRestPos : (topRestPos + new Vector2(0f, 160f));
+                topBar.localScale = mobile ? new Vector3(0.9f, 0.9f, 1f) : Vector3.one;
+                Vector2 mobileTopRest = topRestPos + new Vector2(0f, -safePad.w);
+                Vector2 target = !hideAllHud ? mobileTopRest : (mobileTopRest + new Vector2(0f, 160f));
                 topBar.anchoredPosition = Vector2.Lerp(topBar.anchoredPosition, target, k);
             }
         }
 
-        // 2. SmallMinimap: slides out during popups/dialogue/map/home!
+        // small minimap scaled and padded away from mobile safe edges and interact button
         if (minimapRect != null && hasMinimapRest && minimapRect.gameObject.activeInHierarchy)
         {
-            Vector2 target = !hideAllHud ? minimapRestPos : (minimapRestPos + new Vector2(400f, 0f));
+            minimapRect.localScale = mobile ? new Vector3(0.76f, 0.76f, 1f) : Vector3.one;
+            Vector2 activeMinimapRest = mobile
+                ? new Vector2(-148f - safePad.z, -238f - safePad.w)
+                : minimapRestPos;
+            Vector2 target = !hideAllHud ? activeMinimapRest : (activeMinimapRest + new Vector2(400f, 0f));
             minimapRect.anchoredPosition = Vector2.Lerp(minimapRect.anchoredPosition, target, k);
         }
 
-        // 2b. QuestSlider: hide cleanly during popups/dialogue/map/home!
+        // quest slider scaled and padded away from mobile dpad and top bar
         if (questSlider != null && hasQuestRest)
         {
             bool wantQuest = !hideAllHud;
             if (questSlider.gameObject.activeSelf != wantQuest)
                 questSlider.gameObject.SetActive(wantQuest);
+            questSlider.localScale = mobile ? new Vector3(0.82f, 0.82f, 1f) : Vector3.one;
+            questSlider.anchoredPosition = new Vector2(questSlider.anchoredPosition.x, mobile ? (questRestPos.y - safePad.w) : questRestPos.y);
         }
 
         // 3. Minimap Quest Compass Arrow pointing toward tracked quest target
@@ -389,5 +409,16 @@ public class MainHudPolish : MonoBehaviour
                 dialogueBoxImg.pixelsPerUnitMultiplier = 0.25f;
             }
         }
+    }
+
+    Vector4 GetSafeAreaPadding(bool mobile)
+    {
+        if (!mobile || Screen.width <= 0 || Screen.height <= 0) return Vector4.zero;
+        Rect safe = Screen.safeArea;
+        float left = (safe.xMin / Screen.width) * 1920f;
+        float bottom = (safe.yMin / Screen.height) * 1080f;
+        float right = ((Screen.width - safe.xMax) / Screen.width) * 1920f;
+        float top = ((Screen.height - safe.yMax) / Screen.height) * 1080f;
+        return new Vector4(left, bottom, right, top);
     }
 }

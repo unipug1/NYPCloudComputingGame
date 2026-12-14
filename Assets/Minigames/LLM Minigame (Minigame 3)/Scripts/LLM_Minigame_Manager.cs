@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public enum LLM_Minigame_State
@@ -107,11 +108,13 @@ public class LLM_Minigame_Manager : MonoBehaviour
         SetState(LLM_Minigame_State.IntroWarning);
         if (isFirstBoot)
         {
+            string helpBody = LLM_Minigame_MobileLayout.IsMobileMode
+                ? "BYTE crashed inside the Server Room. Convince <b>Mr. Tan</b> to let you reboot him by filling the <color=#3DDC97>TRUST meter</color> to 100%.\n\n• Tap quick replies on the <color=#F5C04A>Phone</color> or tap <color=#F5C04A>TYPE</color> to write your own reply."
+                : "BYTE crashed inside the Server Room. Convince <b>Mr. Tan</b> to let you reboot him by filling the <color=#3DDC97>TRUST meter</color> to 100%.\n\n• Type on the <color=#F5C04A>Clipboard</color>, or press <color=#F5C04A>Tab</color> for Phone quick replies.\n• Click or press <color=#F5C04A>Space</color> to skip typing.";
+
             OHPopup.Show(
                 "HOW TO PLAY",
-                "Convince <b>Mr. Tan</b> to let you into the Server Room by filling the <color=#3DDC97>TRUST meter</color> to 100%.\n\n" +
-                "• Type your own reply on the <color=#F5C04A>Clipboard</color>, or click <color=#F5C04A>PHONE</color> (Tab) for quick-reply ideas.\n" +
-                "• Click or press <color=#F5C04A>Space</color> anytime to skip text typing.",
+                helpBody,
                 null, 0f, 0f, "Start", BeginIntroWarning
             );
         }
@@ -150,7 +153,7 @@ public class LLM_Minigame_Manager : MonoBehaviour
         if (playerBubble != null) playerBubble.SnapClosed();
 
         characterView.ResetCharacter("Neutral");
-        propController.SetupInitialState();
+        propController.SetupInitialState(LLM_Minigame_MobileLayout.IsMobileMode);
         focusController.SnapToNPCFocus();
     }
 
@@ -249,7 +252,7 @@ public class LLM_Minigame_Manager : MonoBehaviour
 
         if (response.presetOptions != null && response.presetOptions.Length > 0)
         {
-            uiController.SetPresets(response.presetOptions);
+            uiController.SetPresets(MergeCollectedCluePresets(response.presetOptions));
         }
 
         // easy mode: bigger gains, smaller losses, no early dead ends
@@ -533,6 +536,40 @@ public class LLM_Minigame_Manager : MonoBehaviour
                 });
             }
         }
+    }
+
+    private LLM_Minigame_PresetOption[] MergeCollectedCluePresets(LLM_Minigame_PresetOption[] incoming)
+    {
+        var cluePresets = LLM_Minigame_ServiceBridge.GetCollectedCluePresets();
+        if (cluePresets.Count == 0) return incoming;
+
+        var merged = new List<LLM_Minigame_PresetOption>();
+        for (int i = 0; i < incoming.Length; i++)
+        {
+            if (incoming[i] != null) merged.Add(incoming[i]);
+        }
+
+        // keep up to one uncollected or relevant clue preset at front when slots allow
+        for (int c = 0; c < cluePresets.Count; c++)
+        {
+            var cp = cluePresets[c];
+            bool alreadyShown = false;
+            for (int m = 0; m < merged.Count; m++)
+            {
+                if (merged[m].summaryText == cp.summaryText)
+                {
+                    alreadyShown = true;
+                    break;
+                }
+            }
+            if (!alreadyShown && merged.Count > 0)
+            {
+                merged[merged.Count - 1] = cp;
+                break;
+            }
+        }
+
+        return merged.ToArray();
     }
 
     private void SetState(LLM_Minigame_State newState)

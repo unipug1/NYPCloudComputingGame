@@ -75,6 +75,11 @@ public class LLM_Minigame_UIController : MonoBehaviour
     private string previousInputText = "";
     private bool suppressTypingAudio = false;
 
+    public string CurrentGuardDialogue => fullCurrentLine;
+    public TMP_InputField PlayerInputField => playerInputField;
+    public TMP_FontAsset DialogueFont => dialogueText != null ? dialogueText.font : null;
+    public bool SuppressHotkeyPrompt { get; set; }
+
     private void Awake()
     {
         if (hotkeyPromptText != null && hotkeyPromptCanvasGroup == null)
@@ -360,6 +365,7 @@ public class LLM_Minigame_UIController : MonoBehaviour
     public void UpdateHotkeyPrompt(string prompt)
     {
         if (hotkeyPromptText == null) return;
+        if (SuppressHotkeyPrompt) prompt = "";
 
         if (hotkeyFadeRoutine != null)
         {
@@ -477,6 +483,11 @@ public class LLM_Minigame_UIController : MonoBehaviour
 
     public void RefreshPromptState()
     {
+        if (SuppressHotkeyPrompt)
+        {
+            UpdateHotkeyPrompt("");
+            return;
+        }
         string toggleLabel = GetCleanKeyName(togglePropKey);
         string reviewLabel = GetCleanKeyName(reviewDialogueKey);
         string c1 = GetCleanKeyName(phoneChoice1Key);

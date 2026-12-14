@@ -11,7 +11,10 @@ public class ControlsTutorial : MonoBehaviour
 
     GameObject strip;
     RectTransform btnRect;
+    RectTransform labelRect;
+    GameObject keyCapObj;
     Vector2 restPos;
+    bool lastMobileMode;
 
     void OnEnable() { FrontEndUI.OnGameStarted += OnGameStarted; }
     void OnDisable() { FrontEndUI.OnGameStarted -= OnGameStarted; }
@@ -46,10 +49,17 @@ public class ControlsTutorial : MonoBehaviour
 
         if (strip != null)
         {
+            bool mobile = MobileControls.IsMobileActive;
+            if (btnRect != null && mobile != lastMobileMode)
+            {
+                lastMobileMode = mobile;
+                ApplyResponsiveHelpLayout(mobile);
+            }
             strip.SetActive(!homeOpen);
             if (btnRect != null)
             {
-                Vector2 target = show ? restPos : (restPos + new Vector2(-220f, 0f));
+                Vector2 hiddenOffset = mobile ? new Vector2(0f, -120f) : new Vector2(-220f, 0f);
+                Vector2 target = show ? restPos : (restPos + hiddenOffset);
                 float k = 1f - Mathf.Exp(-10f * Mathf.Min(Time.unscaledDeltaTime, 0.05f));
                 btnRect.anchoredPosition = Vector2.Lerp(btnRect.anchoredPosition, target, k);
             }
@@ -99,7 +109,38 @@ public class ControlsTutorial : MonoBehaviour
         OHPopup.Place(lbl.rectTransform, Vector2.zero, Vector2.one, new Vector2(44f, 0f), new Vector2(-8f, 0f));
         lbl.fontStyle = FontStyles.Bold;
 
+        keyCapObj = kc.gameObject;
+        labelRect = lbl.rectTransform;
+        lastMobileMode = MobileControls.IsMobileActive;
+        ApplyResponsiveHelpLayout(lastMobileMode);
+
         strip = go;
         strip.SetActive(false);
+    }
+
+    void ApplyResponsiveHelpLayout(bool mobile)
+    {
+        if (btnRect == null) return;
+        if (keyCapObj != null) keyCapObj.SetActive(!mobile);
+
+        if (mobile)
+        {
+            float safeBottom = Screen.height > 0 ? (Screen.safeArea.yMin / Screen.height) * 1080f : 0f;
+            btnRect.anchorMin = new Vector2(0.5f, 0f);
+            btnRect.anchorMax = new Vector2(0.5f, 0f);
+            btnRect.pivot = new Vector2(0.5f, 0f);
+            restPos = new Vector2(0f, 36f + safeBottom);
+            btnRect.sizeDelta = new Vector2(132f, 52f);
+            if (labelRect != null) OHPopup.Place(labelRect, Vector2.zero, Vector2.one, new Vector2(8f, 0f), new Vector2(-8f, 0f));
+        }
+        else
+        {
+            btnRect.anchorMin = Vector2.zero;
+            btnRect.anchorMax = Vector2.zero;
+            btnRect.pivot = new Vector2(0.5f, 0.5f);
+            restPos = new Vector2(96f, 44f);
+            btnRect.sizeDelta = new Vector2(148f, 48f);
+            if (labelRect != null) OHPopup.Place(labelRect, Vector2.zero, Vector2.one, new Vector2(44f, 0f), new Vector2(-8f, 0f));
+        }
     }
 }

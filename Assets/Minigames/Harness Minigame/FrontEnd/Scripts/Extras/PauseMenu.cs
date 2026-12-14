@@ -13,7 +13,8 @@ public class PauseMenu : MonoBehaviour
     static readonly Color Navy = new Color32(20, 27, 46, 255), Ink = new Color32(11, 15, 28, 255), Cream = new Color32(251, 246, 233, 255),
         Amber = new Color32(245, 192, 74, 255), Track = new Color32(44, 53, 96, 255), Red = new Color32(232, 80, 91, 255), Muted = new Color32(174, 184, 218, 255);
 
-    GameObject panel, confirm, pauseButton;
+    GameObject panel, confirm, pauseButton, escHintObj;
+    RectTransform pauseBtnRect;
     public static bool MapOpen;      // the big map (M) is open: its close button sits where the pause button is
     TextMeshProUGUI soundLabel;
     float savedTimeScale = 1f;
@@ -43,7 +44,22 @@ public class PauseMenu : MonoBehaviour
         var fe = FrontEndUI.Instance;
         bool onHome = fe != null && fe.frontEndRoot != null && fe.frontEndRoot.activeInHierarchy;
         bool inDialogue = DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning;
-        if (pauseButton != null) pauseButton.SetActive(!onHome && !IsPaused && !MapOpen && !inDialogue);
+        if (pauseButton != null)
+        {
+            pauseButton.SetActive(!onHome && !IsPaused && !MapOpen && !inDialogue);
+            if (pauseBtnRect != null)
+            {
+                bool mobile = MobileControls.IsMobileActive;
+                float padRight = mobile && Screen.width > 0 ? ((Screen.width - Screen.safeArea.xMax) / Screen.width) * 1920f : 0f;
+                float padTop = mobile && Screen.height > 0 ? ((Screen.height - Screen.safeArea.yMax) / Screen.height) * 1080f : 0f;
+                pauseBtnRect.anchoredPosition = new Vector2(-50f - padRight, -52f - padTop);
+                pauseBtnRect.sizeDelta = mobile ? new Vector2(84f, 64f) : new Vector2(72f, 56f);
+            }
+        }
+        if (escHintObj != null && escHintObj.activeSelf == MobileControls.IsMobileActive)
+        {
+            escHintObj.SetActive(!MobileControls.IsMobileActive);
+        }
         if (onHome && !IsPaused) return;
 
 #if ENABLE_INPUT_SYSTEM
@@ -184,6 +200,7 @@ public class PauseMenu : MonoBehaviour
         var pbb = pb.gameObject.AddComponent<Button>(); pbb.targetGraphic = pbi; pbb.onClick.AddListener(() => { OHPopup.EnsureEventSystem(); Show(true); });
         var pbt = OHPopup.Text("Label", pb, "II", 28, Cream, TextAlignmentOptions.Center); OHPopup.Place(pbt.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         pbt.fontStyle = FontStyles.Bold;
+        pauseBtnRect = pb;
         pauseButton = pb.gameObject;
 
         panel = new GameObject("Pause Panel", typeof(RectTransform));
@@ -208,6 +225,7 @@ public class PauseMenu : MonoBehaviour
         Btn(card, "New visitor (reset)", y, Red, Cream, () => confirm.SetActive(true));
         var hint = OHPopup.Text("Hint", card, "Esc to resume", 22, Muted, TextAlignmentOptions.Center);
         OHPopup.Place(hint.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 16), new Vector2(0, 56));
+        escHintObj = hint.gameObject;
 
         // confirm box for the reset
         confirm = new GameObject("Confirm", typeof(RectTransform));
