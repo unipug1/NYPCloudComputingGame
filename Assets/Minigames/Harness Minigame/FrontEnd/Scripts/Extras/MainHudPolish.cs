@@ -460,10 +460,10 @@ public class MainHudPolish : MonoBehaviour
             minimapRect.anchoredPosition = Vector2.Lerp(minimapRect.anchoredPosition, target, k);
         }
 
-        // keep quest opener and panel large and visible on mobile while hidden before corridor unlock
+        // keep quest slider active during gameplay so it slides in cleanly once unlocked
         if (questSlider != null && hasQuestRest)
         {
-            bool wantQuest = !hideAllHud && CampusStoryDirector.IsQuestHudUnlocked;
+            bool wantQuest = !hideAllHud;
             if (questSlider.gameObject.activeSelf != wantQuest)
                 questSlider.gameObject.SetActive(wantQuest);
             questSlider.localScale = mobile ? new Vector3(1.08f, 1.08f, 1f) : Vector3.one;

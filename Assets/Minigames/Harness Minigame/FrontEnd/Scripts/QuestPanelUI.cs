@@ -55,11 +55,12 @@ public class QuestPanelUI : MonoBehaviour
 
     void Start()
     {
-        shownX = slider.anchoredPosition.x;
+        // resting expanded position is always zero on the left edge
+        shownX = 0f;
         targetX = shownX;
         rowTemplate.SetActive(false);
         Build();
-        SetCollapsed(!InMap(), true);     // open on the map, tucked away inside minigames
+        SetCollapsed(!InMap() || !CampusStoryDirector.IsQuestHudUnlocked, true);
         if (QuestManager.Instance != null) QuestManager.Instance.OnQuestsChanged += Refresh;
         if (QuestNavigator.Instance != null) QuestNavigator.Instance.OnTrackChanged += Refresh;
         SceneManager.sceneLoaded += OnSceneLoaded;
@@ -276,9 +277,10 @@ public class QuestPanelUI : MonoBehaviour
         if (expandTab != null) expandTab.SetActive(true);
         if (slider != null)
         {
+            if (!slider.gameObject.activeSelf) slider.gameObject.SetActive(true);
             float scaleX = Mathf.Max(0.5f, slider.localScale.x);
-            slider.anchoredPosition = new Vector2(shownX - 540f * scaleX, slider.anchoredPosition.y);
-            targetX = shownX + collapsedOffset * scaleX;
+            slider.anchoredPosition = new Vector2(-540f * scaleX, slider.anchoredPosition.y);
+            targetX = collapsedOffset * scaleX;
         }
     }
 
@@ -291,11 +293,11 @@ public class QuestPanelUI : MonoBehaviour
         float desiredX;
         if (!CampusStoryDirector.IsQuestHudUnlocked)
         {
-            desiredX = shownX - 540f * scaleX;
+            desiredX = -540f * scaleX;
         }
         else
         {
-            desiredX = isCollapsed ? shownX + collapsedOffset * scaleX : shownX;
+            desiredX = isCollapsed ? collapsedOffset * scaleX : 0f;
         }
         targetX = desiredX;
 

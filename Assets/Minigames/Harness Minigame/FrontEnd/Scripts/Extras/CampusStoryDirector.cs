@@ -314,26 +314,50 @@ public class CampusStoryDirector : MonoBehaviour
 
     GameObject CloneNpcActor(string sourceName, string actorName, Vector3 startPos, bool flipX)
     {
-        var src = GameObject.Find(sourceName);
+        // find source npc even if inactive or hidden in another room
+        GameObject src = GameObject.Find(sourceName);
+        if (src == null)
+        {
+            var allTrigs = FindObjectsByType<DialogueTrigger>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < allTrigs.Length; i++)
+            {
+                if (allTrigs[i] != null && allTrigs[i].gameObject.name == sourceName)
+                {
+                    src = allTrigs[i].gameObject;
+                    break;
+                }
+            }
+        }
+
         Transform srcBody = src != null ? src.transform.Find("Body") : null;
         SpriteRenderer srcSr = srcBody != null ? srcBody.GetComponent<SpriteRenderer>() : null;
         NpcIdleAnim srcAnim = srcBody != null ? srcBody.GetComponent<NpcIdleAnim>() : null;
 
         var root = new GameObject(actorName);
+        root.layer = 0;
         root.transform.position = startPos;
 
         var bodyGo = new GameObject("Body");
+        bodyGo.layer = 0;
         bodyGo.transform.SetParent(root.transform, false);
         bodyGo.transform.localPosition = srcBody != null ? srcBody.localPosition : new Vector3(0f, 0.1676f, 0f);
         bodyGo.transform.localScale = srcBody != null ? srcBody.localScale : Vector3.one;
 
         var sr = bodyGo.AddComponent<SpriteRenderer>();
+        Sprite picked = srcSr != null ? srcSr.sprite : null;
+        if (picked == null && srcAnim != null && srcAnim.frames != null && srcAnim.frames.Length > 0)
+            picked = srcAnim.frames[0];
+        sr.sprite = picked;
+        sr.color = Color.white;
         if (srcSr != null)
         {
-            sr.sprite = srcSr.sprite;
             sr.sharedMaterial = srcSr.sharedMaterial;
             sr.sortingLayerID = srcSr.sortingLayerID;
-            sr.sortingOrder = srcSr.sortingOrder;
+            sr.sortingOrder = Mathf.Max(22, srcSr.sortingOrder);
+        }
+        else
+        {
+            sr.sortingOrder = 22;
         }
         sr.flipX = flipX;
 

@@ -30,6 +30,8 @@ public class PlayerMovement : MonoBehaviour
     private DirectionSprites facing;
     private bool wasWalking;
     private float walkTime;
+    private bool cutsceneWalking;
+    private Vector2 cutsceneDir;
 
     public bool IsMovementBlocked => movementBlocked;
 
@@ -95,14 +97,30 @@ public class PlayerMovement : MonoBehaviour
         if (spriteRenderer == null)
             return;
 
-        bool hasMoveInput = moveInput != Vector2.zero;
-        DirectionSprites nextFacing = facing;
+        // drive directional walk sprites when moved automatically by a cutscene
+        if (cutsceneWalking)
+        {
+            DirectionSprites cutFacing = PickDirection(cutsceneDir, facing);
+            bool switched = cutFacing != facing;
+            facing = cutFacing;
+            if (!wasWalking || switched) walkTime = 0f;
+            else walkTime += Time.unscaledDeltaTime;
+            wasWalking = true;
+            Sprite[] cutFrames = facing.walkFrames;
+            if (cutFrames != null && cutFrames.Length > 0)
+            {
+                int fi = Mathf.FloorToInt(walkTime * walkFramesPerSecond) % cutFrames.Length;
+                ShowSprite(cutFrames[fi] != null ? cutFrames[fi] : facing.idle);
+            }
+            else
+            {
+                ShowSprite(facing.idle);
+            }
+            return;
+        }
 
-        // face the direction the player is trying to move
-        if (moveInput.x != 0f)
-            nextFacing = moveInput.x > 0f ? right : left;
-        else if (moveInput.y != 0f)
-            nextFacing = moveInput.y > 0f ? up : down;
+        bool hasMoveInput = moveInput != Vector2.zero;
+        DirectionSprites nextFacing = PickDirection(moveInput, facing);
 
         bool changedDirection = nextFacing != facing;
         facing = nextFacing;
@@ -137,6 +155,36 @@ public class PlayerMovement : MonoBehaviour
     {
         if (sprite != null && spriteRenderer.sprite != sprite)
             spriteRenderer.sprite = sprite;
+    }
+
+    private DirectionSprites PickDirection(Vector2 dir, DirectionSprites fallback)
+    {
+        if (Mathf.Abs(dir.x) >= Mathf.Abs(dir.y) && Mathf.Abs(dir.x) > 0.01f)
+            return dir.x > 0f ? right : left;
+        if (Mathf.Abs(dir.y) > 0.01f)
+            return dir.y > 0f ? up : down;
+        return fallback;
+    }
+
+    public void SetCutsceneWalk(Vector2 dir)
+    {
+        cutsceneWalking = true;
+        cutsceneDir = dir;
+        facing = PickDirection(dir, facing);
+    }
+
+    public void SetCutsceneFacing(Vector2 dir)
+    {
+        cutsceneWalking = false;
+        facing = PickDirection(dir, facing);
+        if (spriteRenderer != null) ShowSprite(facing.idle);
+    }
+
+    public void ClearCutsceneWalk()
+    {
+        cutsceneWalking = false;
+        wasWalking = false;
+        if (spriteRenderer != null) ShowSprite(facing.idle);
     }
 
     public void SetMovementBlocked(bool blocked)
