@@ -30,7 +30,7 @@ public class GuideProgress : MonoBehaviour
         trigger = GetComponent<DialogueTrigger>();
         if (linesField == null)
             linesField = typeof(DialogueTrigger).GetField("dialogueLines", BindingFlags.NonPublic | BindingFlags.Instance);
-        if (linesField != null) briefing = new List<DialogueLine>((List<DialogueLine>)linesField.GetValue(trigger));
+        briefing = CampusStoryDirector.GetNimbusBriefing();
     }
 
     void Update()
@@ -43,12 +43,12 @@ public class GuideProgress : MonoBehaviour
         lastKey = key;
 
         List<DialogueLine> lines;
-        if (done.Count == 0) lines = briefing;
+        if (done.Count == 0) lines = CampusStoryDirector.GetNimbusBriefing();
         else if (WinnerRoom.Unlocked)
             lines = new List<DialogueLine>
             {
-                QuestNpcState.Line(speaker, "You actually did it! The NYP Cloud is back online and the Open House is saved."),
-                QuestNpcState.Line(speaker, "Before you go, one last thing: your trophies are waiting in the Hall of Fame."),
+                QuestNpcState.Line(speaker, "Wait, you actually pulled it off?! Every screen is green and the NYP Cloud is humming again!"),
+                QuestNpcState.Line(speaker, "Before the Open House rush hits, let us wrap up and get your e-certificate and Hall of Fame tour sorted."),
             };
         else
         {
@@ -57,18 +57,17 @@ public class GuideProgress : MonoBehaviour
             if (left.Count > 1) todo += " and " + left[left.Count - 1].label; else todo = left[0].label;
             lines = new List<DialogueLine>
             {
-                QuestNpcState.Line(speaker, done.Count + " of 4 fixed! The Cloud Network bar is filling up nicely."),
-                QuestNpcState.Line(speaker, "Still broken: " + todo + "."),
+                QuestNpcState.Line(speaker, "Nice, " + done.Count + " of 4 systems back! Check the Cloud Network bar at the top, still down: " + todo + "."),
             };
             bool harnessLeft = left.Exists(s => s.quest == "Harness Game");
             if (harnessLeft && left.Count == 1)
-                lines.Add(QuestNpcState.Line(speaker, "Only the website is left. Pixel is waiting for you in the " + HarnessRoom() + "!"));
+                lines.Add(QuestNpcState.Line(speaker, "Only the website is left. Pixel is chilling in the " + HarnessRoom() + " sipping Chagee."));
             else if (harnessLeft)
-                lines.Add(QuestNpcState.Line(speaker, "The website goes last - it needs the other three running first. Pick a quest on the left!"));
+                lines.Add(QuestNpcState.Line(speaker, "Pixel's site runs on everything else, so fix the other three first. Pick a quest on the left!"));
             else
-                lines.Add(QuestNpcState.Line(speaker, "Pick a quest on the left and I'll send you there."));
+                lines.Add(QuestNpcState.Line(speaker, "Pick a quest on the left and I will send you straight there."));
         }
-        linesField.SetValue(trigger, new List<DialogueLine>(lines));
+        if (trigger != null) trigger.SetLines(new List<DialogueLine>(lines));
     }
 
     static string HarnessRoom()

@@ -23,6 +23,7 @@ public class Interactable : MonoBehaviour
         && (!interactOnce || !hasInteracted)
         && interactionArea != null && interactionArea.enabled
         && interactionArea.isTrigger && interactionArea.gameObject.activeInHierarchy
+        && !(DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning)
         && !NpcNameplateAndBark.IsBarking(transform)
         && (dialogueTrigger == null || dialogueTrigger.CanInteract);
 

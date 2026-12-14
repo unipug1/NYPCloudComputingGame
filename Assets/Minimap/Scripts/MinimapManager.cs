@@ -35,7 +35,9 @@ public class MinimapManager : MonoBehaviour
     private void Update()
     {
         // toggle map UI with 'M' key
-        if (Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame && !TypingGuard.IsTyping)
+        bool locked = (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning)
+                      || PauseMenu.IsPaused || OHPopup.IsOpen;
+        if (!locked && Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame && !TypingGuard.IsTyping)
             ToggleMap();
 
         // Only process map movement if the map is open
@@ -48,6 +50,9 @@ public class MinimapManager : MonoBehaviour
     // M key and the phone MAP button
     public void ToggleMap()
     {
+        if ((DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning)
+            || PauseMenu.IsPaused || OHPopup.IsOpen)
+            return;
         bool isActive = !mapUIPanel.activeSelf;
         mapUIPanel.SetActive(isActive);
         smallMinimap.SetActive(!isActive);

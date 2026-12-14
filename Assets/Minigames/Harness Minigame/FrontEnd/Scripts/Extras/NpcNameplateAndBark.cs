@@ -279,6 +279,7 @@ public class NpcNameplateAndBark : MonoBehaviour
 
     public void ShowBark(Transform npc, string line)
     {
+        if (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning) return;
         if (npc == null || string.IsNullOrEmpty(line)) return;
         EnsureBarkCanvas();
 

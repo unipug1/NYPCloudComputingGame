@@ -34,6 +34,22 @@ public class DialogueTrigger : MonoBehaviour
         && DialogueManager.Instance != null
         && !DialogueManager.Instance.IsDialogueRunning;
 
+    public List<DialogueLine> GetLines()
+    {
+        return dialogueLines != null ? dialogueLines : new List<DialogueLine>();
+    }
+
+    public void SetLines(List<DialogueLine> lines)
+    {
+        dialogueLines = lines ?? new List<DialogueLine>();
+        // reset trigger lock when quest state swaps script lines
+        if (GetComponent<QuestNpcState>() != null)
+        {
+            triggerOnlyOnce = false;
+            hasTriggered = false;
+        }
+    }
+
     [ContextMenu("test dialogue")]
     public void TestStartDialogueFromMenu()
     {
@@ -119,13 +135,15 @@ public class DialogueTrigger : MonoBehaviour
         if (DialogueManager.Instance.IsDialogueRunning)
             return;
 
-        hasTriggered = true;
+        bool keepRepeatable = !triggerOnlyOnce || GetComponent<QuestNpcState>() != null;
+        if (keepRepeatable) hasTriggered = false;
+        else hasTriggered = true;
 
         DialogueManager.Instance.StartDialogue(dialogueLines, () =>
         {
             onDialogueCompleted?.Invoke();
 
-            if (triggerOnlyOnce)
+            if (!keepRepeatable)
             {
                 Collider2D col = GetComponent<Collider2D>();
                 if (col != null) col.enabled = false;

@@ -186,6 +186,7 @@ public class QuestPanelUI : MonoBehaviour
 
     void Select(Row row)
     {
+        if (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning) return;
         var qm = QuestManager.Instance;
         if (qm == null) return;
 
@@ -240,8 +241,16 @@ public class QuestPanelUI : MonoBehaviour
     }
 
     // ---------------- collapse / expand ----------------
-    public void Collapse() => SetCollapsed(true, false);
-    public void Expand() => SetCollapsed(false, false);
+    public void Collapse()
+    {
+        if (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning) return;
+        SetCollapsed(true, false);
+    }
+    public void Expand()
+    {
+        if (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning) return;
+        SetCollapsed(false, false);
+    }
 
     void SetCollapsed(bool collapsed, bool instant)
     {

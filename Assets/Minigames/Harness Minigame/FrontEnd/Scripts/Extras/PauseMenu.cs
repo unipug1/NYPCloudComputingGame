@@ -39,10 +39,11 @@ public class PauseMenu : MonoBehaviour
 
     void Update()
     {
-        // hide the pause button on the home screen
+        // hide pause button during home screen pause map or active dialogue
         var fe = FrontEndUI.Instance;
         bool onHome = fe != null && fe.frontEndRoot != null && fe.frontEndRoot.activeInHierarchy;
-        if (pauseButton != null) pauseButton.SetActive(!onHome && !IsPaused && !MapOpen);
+        bool inDialogue = DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning;
+        if (pauseButton != null) pauseButton.SetActive(!onHome && !IsPaused && !MapOpen && !inDialogue);
         if (onHome && !IsPaused) return;
 
 #if ENABLE_INPUT_SYSTEM
@@ -54,7 +55,8 @@ public class PauseMenu : MonoBehaviour
         if (!esc) return;
         if (TypingGuard.IsTyping) { UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null); return; }   // Esc just leaves the text box
         if (confirm.activeSelf) { confirm.SetActive(false); return; }
-        if (!IsPaused && OHPopup.IsOpen) return;       // Esc doesn't pause over a card
+        // esc does not pause over a card or dialogue
+        if (!IsPaused && (OHPopup.IsOpen || inDialogue)) return;
         Show(!IsPaused);
     }
 
@@ -114,6 +116,8 @@ public class PauseMenu : MonoBehaviour
         PlayerPrefs.Save();
         AccountManager.LogOut();
         GuidedTutorial.ResetForNewVisitor();
+        CampusStoryDirector.ResetForNewVisitor();
+        if (QuestNavigator.Instance != null) QuestNavigator.Instance.ClearReturnPositions();
         QuestNpcState.ResetSteps();
         EndGameFlow.ResetState();
         GoToMapThen(() =>

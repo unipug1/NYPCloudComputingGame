@@ -9,6 +9,8 @@ public class DoorTeleport : MonoBehaviour
 
     public void Teleport()
     {
+        if (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning)
+            return;
         if (!isActiveAndEnabled || destination == null)
             return;
 

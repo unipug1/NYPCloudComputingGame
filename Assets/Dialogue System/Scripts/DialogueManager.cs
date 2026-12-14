@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -6,60 +7,77 @@ using UnityEngine.InputSystem;
 using UnityEngine.Events;
 using TMPro;
 
-// explicit aliases prevent ambiguous reference errors
 using Image = UnityEngine.UI.Image;
-using Debug = UnityEngine.Debug;
-using Application = UnityEngine.Application;
 
 public class DialogueManager : MonoBehaviour
 {
     public static DialogueManager Instance { get; private set; }
 
-    [Header("Cinematic Box & Root")]
+    [System.Serializable]
+    public class CharacterPortraitSlot
+    {
+        public string speakerKey = "";
+        public Sprite neutral;
+        public Sprite convinced;
+        public Sprite sus;
+        public Sprite thinking;
+    }
+
+    [Header("Cinematic Box and Root")]
     [SerializeField] private GameObject cinematicRoot;
     [SerializeField] private CanvasGroup cinematicCanvasGroup;
     [SerializeField] private RectTransform cinematicRootRect;
     [SerializeField] private RectTransform dialogueBoxRect;
     [SerializeField] private float cinematicSlideOffsetY = 80f;
-    [SerializeField] private float cinematicTransitionDuration = 0.22f;
+    [SerializeField] private float cinematicTransitionDuration = 0.2f;
     [SerializeField] private AnimationCurve cinematicSlideCurve = AnimationCurve.EaseInOut(0, 0, 1, 1);
 
     [Header("Text References")]
     [SerializeField] private TMP_Text cinematicNameText;
     [SerializeField] private TMP_Text cinematicSentenceText;
 
-    [Header("Portrait (Normal & Dark)")]
+    [Header("Portrait Registry")]
+    [SerializeField] private Sprite mrTanNeutral;
+    [SerializeField] private Sprite mrTanConvinced;
+    [SerializeField] private Sprite mrTanSus;
+    [SerializeField] private Sprite mrTanThinking;
+    [SerializeField] private Sprite placeholderMale;
+    [SerializeField] private Sprite placeholderFemale;
+    [SerializeField] private Sprite continueArrowSprite;
+    [SerializeField] private List<CharacterPortraitSlot> extraPortraits = new List<CharacterPortraitSlot>();
+
+    [Header("Portrait UI")]
     [SerializeField] private Image cinematicPortraitImage;
     [SerializeField] private RectTransform cinematicPortraitRect;
     [SerializeField] private Image portraitDarkImage;
     [SerializeField] private float targetDarkAlpha = 0.65f;
-    [SerializeField] private float portraitSlideDistance = 24f;
+    [SerializeField] private float portraitSlideDistance = 28f;
     [SerializeField] private float portraitAnimDuration = 0.18f;
-    [SerializeField] private float portraitDarkFadeDuration = 0.2f;
+    [SerializeField] private float portraitDarkFadeDuration = 0.18f;
     [SerializeField] private AnimationCurve portraitSlideCurve = AnimationCurve.EaseInOut(0, 0, 1, 1);
     [SerializeField] private AnimationCurve portraitDarkCurve = AnimationCurve.EaseInOut(0, 0, 1, 1);
 
-    [Header("Portrait Shadow Animation")]
+    [Header("Portrait Shadow")]
     [SerializeField] private Shadow portraitShadow;
-    [SerializeField] private Vector2 targetShadowDistance = new Vector2(-20f, -20f);
-    [SerializeField] private float shadowAnimDuration = 0.16f;
+    [SerializeField] private Vector2 targetShadowDistance = new Vector2(-14f, -14f);
+    [SerializeField] private float shadowAnimDuration = 0.14f;
     [SerializeField] private AnimationCurve shadowCurve = AnimationCurve.EaseInOut(0, 0, 1, 1);
 
-    [Header("Continue Prompt (Looping Movement)")]
+    [Header("Continue Prompt")]
     [SerializeField] private GameObject cinematicContinuePrompt;
     [SerializeField] private RectTransform continuePromptRect;
-    [SerializeField] private float promptBobDistanceX = 12f;
-    [SerializeField] private float promptBobSpeed = 2.5f;
+    [SerializeField] private float promptBobDistanceX = 8f;
+    [SerializeField] private float promptBobSpeed = 3.2f;
     [SerializeField] private AnimationCurve promptBobCurve = AnimationCurve.EaseInOut(0, 0, 1, 1);
 
-    [Header("Choice Buttons (Staggered Entrance)")]
-    [SerializeField] private GameObject choiceContainer;
-    [SerializeField] private Button[] choiceButtons;
-    [SerializeField] private TMP_Text[] choiceButtonTexts;
-    [SerializeField] private float choiceSlideDistanceX = 60f;
-    [SerializeField] private float choiceAnimDuration = 0.22f;
-    [SerializeField] private float choiceStaggerDelay = 0.08f;
-    [SerializeField] private AnimationCurve choiceEntranceCurve = AnimationCurve.EaseInOut(0, 0, 1, 1);
+    // kept hidden so scene fields remain compatible while choices stay unused
+    [HideInInspector] [SerializeField] private GameObject choiceContainer;
+    [HideInInspector] [SerializeField] private Button[] choiceButtons;
+    [HideInInspector] [SerializeField] private TMP_Text[] choiceButtonTexts;
+    [HideInInspector] [SerializeField] private float choiceSlideDistanceX = 60f;
+    [HideInInspector] [SerializeField] private float choiceAnimDuration = 0.22f;
+    [HideInInspector] [SerializeField] private float choiceStaggerDelay = 0.08f;
+    [HideInInspector] [SerializeField] private AnimationCurve choiceEntranceCurve = AnimationCurve.EaseInOut(0, 0, 1, 1);
 
     [Header("HUD Elements to Hide")]
     [SerializeField] private List<GameObject> hudElementsToHide = new List<GameObject>();
@@ -67,36 +85,53 @@ public class DialogueManager : MonoBehaviour
     [Header("Player Lock Event")]
     public UnityEvent<bool> onDialogueStateChanged = new UnityEvent<bool>();
 
-    [Tooltip("Enable when the UI has Continue/Close buttons; other scenes keep click-anywhere input.")]
     [SerializeField] private bool pointerInputHandledByButtons;
 
     private List<DialogueLine> currentLines = new List<DialogueLine>();
     private int currentLineIndex = 0;
     private bool isDialogueRunning = false;
-    private bool isDialogueClosing;
+    private bool isDialogueClosing = false;
     private int dialogueStartedFrame = -1;
     private int lastAdvanceFrame = -1;
     private bool isTyping = false;
-    private bool isWaitingForChoice = false;
-    private System.Action onCompleteCallback;
+    private bool isRunningCutsceneEvent = false;
+    private bool activeEventsWaitForExit = false;
+    private Action onCompleteCallback;
 
+    private Coroutine lineSequenceRoutine;
     private Coroutine typingRoutine;
     private Coroutine entryRoutine;
     private Coroutine portraitAnimRoutine;
-    private Coroutine portraitDarkRoutine;
     private Coroutine promptBobRoutine;
-    private List<Coroutine> choiceAnimRoutines = new List<Coroutine>();
+    private Coroutine boxMorphRoutine;
+    private readonly List<Coroutine> parallelEventRoutines = new List<Coroutine>();
+    private readonly Dictionary<string, GameObject> cutsceneActors = new Dictionary<string, GameObject>(StringComparer.OrdinalIgnoreCase);
+
+    private RectTransform portraitContainerRect;
+    private CanvasGroup portraitContainerGroup;
+    private RectTransform nameTextRect;
+    private RectTransform sentenceTextRect;
 
     private Sprite lastDisplayedPortrait = null;
+    private bool currentCharacterMode = false;
+    private float currentBoxLeftInset = 0f;
+    private bool cameraWasOverridden = false;
+
     private Vector2 cinematicRestingPos;
-    private Vector2 dialogueBoxRestingPos;
+    private Vector2 dialogueBoxBaseOffsetMin;
+    private Vector2 dialogueBoxBaseOffsetMax;
     private Vector2 portraitRestingPos;
     private Vector2 promptRestingPos;
-    private Vector2[] choiceRestingPositions;
-    private CanvasGroup[] choiceCanvasGroups;
+    private Vector2 nameBasePos;
+    private Vector2 sentenceBaseOffsetMin;
+    private Vector2 sentenceBaseOffsetMax;
     private bool hasSavedPositions = false;
+    private bool uiPrepared = false;
+    private Rect lastSafeArea = Rect.zero;
+    private Vector2Int lastScreenSize = Vector2Int.zero;
 
     public bool IsDialogueRunning => isDialogueRunning || isDialogueClosing;
+    public bool IsCutsceneEventRunning => isRunningCutsceneEvent;
 
     private void Awake()
     {
@@ -107,44 +142,213 @@ public class DialogueManager : MonoBehaviour
             return;
         }
 
-        // auto detect shadow component on portrait if unassigned
-        if (portraitShadow == null && cinematicPortraitImage != null)
+        PrepareUI();
+        SaveRestingPositions();
+    }
+
+    private void PrepareUI()
+    {
+        if (uiPrepared) return;
+        uiPrepared = true;
+
+        if (choiceContainer != null) choiceContainer.SetActive(false);
+
+        if (dialogueBoxRect != null)
         {
-            portraitShadow = cinematicPortraitImage.GetComponent<Shadow>();
+            var boxImg = dialogueBoxRect.GetComponent<Image>();
+            if (boxImg != null)
+            {
+                if (boxImg.sprite == null)
+                    boxImg.sprite = Resources.Load<Sprite>("PixelHUD/hud_dialogue_box");
+                boxImg.type = Image.Type.Sliced;
+                boxImg.pixelsPerUnitMultiplier = 0.25f;
+            }
         }
 
-        SaveRestingPositions();
+        // build bottom left persona style portrait slot when missing in scene
+        if (cinematicRootRect != null && portraitContainerRect == null)
+        {
+            Transform existing = cinematicRootRect.Find("PortraitFrame");
+            if (existing != null)
+            {
+                portraitContainerRect = existing as RectTransform;
+                portraitContainerGroup = existing.GetComponent<CanvasGroup>();
+            }
+            else
+            {
+                var frameGo = new GameObject("PortraitFrame", typeof(RectTransform), typeof(CanvasGroup), typeof(Image));
+                frameGo.transform.SetParent(cinematicRootRect, false);
+                frameGo.transform.SetAsLastSibling();
+                portraitContainerRect = frameGo.GetComponent<RectTransform>();
+                portraitContainerGroup = frameGo.GetComponent<CanvasGroup>();
+
+                var frameImg = frameGo.GetComponent<Image>();
+                Sprite frameSpr = Resources.Load<Sprite>("PixelHUD/hud_map_panel");
+                if (frameSpr != null)
+                {
+                    frameImg.sprite = frameSpr;
+                    frameImg.type = Image.Type.Sliced;
+                    frameImg.pixelsPerUnitMultiplier = 0.25f;
+                    frameImg.color = Color.white;
+                }
+                else
+                {
+                    frameImg.color = new Color32(20, 27, 46, 245);
+                }
+                frameImg.raycastTarget = false;
+
+                var portGo = new GameObject("PortraitImage", typeof(RectTransform), typeof(Image));
+                portGo.transform.SetParent(portraitContainerRect, false);
+                cinematicPortraitRect = portGo.GetComponent<RectTransform>();
+                cinematicPortraitRect.anchorMin = Vector2.zero;
+                cinematicPortraitRect.anchorMax = Vector2.one;
+                cinematicPortraitRect.offsetMin = new Vector2(14f, 14f);
+                cinematicPortraitRect.offsetMax = new Vector2(-14f, -14f);
+
+                cinematicPortraitImage = portGo.GetComponent<Image>();
+                cinematicPortraitImage.preserveAspect = true;
+                cinematicPortraitImage.raycastTarget = false;
+                portraitShadow = portGo.AddComponent<Shadow>();
+                portraitShadow.effectColor = new Color(0f, 0f, 0f, 0.5f);
+                portraitShadow.effectDistance = Vector2.zero;
+            }
+
+            if (portraitContainerGroup == null)
+                portraitContainerGroup = portraitContainerRect.gameObject.AddComponent<CanvasGroup>();
+
+            portraitContainerRect.anchorMin = new Vector2(0f, 0f);
+            portraitContainerRect.anchorMax = new Vector2(0f, 0f);
+            portraitContainerRect.pivot = new Vector2(0f, 0f);
+            portraitContainerRect.sizeDelta = new Vector2(260f, 260f);
+            portraitContainerRect.anchoredPosition = Vector2.zero;
+            portraitContainerGroup.alpha = 0f;
+            portraitContainerGroup.blocksRaycasts = false;
+            portraitContainerGroup.interactable = false;
+            portraitContainerRect.gameObject.SetActive(false);
+        }
+
+        // replace any text continue prompt with the bobbing pixel continue arrow
+        if (cinematicContinuePrompt != null)
+        {
+            var oldTmp = cinematicContinuePrompt.GetComponent<TMP_Text>();
+            if (oldTmp != null)
+            {
+                oldTmp.text = "";
+                oldTmp.enabled = false;
+            }
+
+            Image arrowImg = cinematicContinuePrompt.GetComponent<Image>();
+            if (arrowImg == null)
+            {
+                Transform childArrow = cinematicContinuePrompt.transform.Find("ArrowIcon");
+                if (childArrow != null) arrowImg = childArrow.GetComponent<Image>();
+                if (arrowImg == null)
+                {
+                    var ago = new GameObject("ArrowIcon", typeof(RectTransform), typeof(Image));
+                    ago.transform.SetParent(cinematicContinuePrompt.transform, false);
+                    var art = ago.GetComponent<RectTransform>();
+                    art.anchorMin = new Vector2(1f, 0f);
+                    art.anchorMax = new Vector2(1f, 0f);
+                    art.pivot = new Vector2(1f, 0f);
+                    art.anchoredPosition = Vector2.zero;
+                    art.sizeDelta = new Vector2(36f, 36f);
+                    arrowImg = ago.GetComponent<Image>();
+                }
+            }
+
+            if (continueArrowSprite == null)
+                continueArrowSprite = Resources.Load<Sprite>("PixelHUD/hud_continue_arrow");
+
+            if (arrowImg != null)
+            {
+                if (continueArrowSprite != null) arrowImg.sprite = continueArrowSprite;
+                arrowImg.preserveAspect = true;
+                arrowImg.color = Color.white;
+                arrowImg.raycastTarget = false;
+            }
+
+            if (continuePromptRect != null)
+            {
+                continuePromptRect.anchorMin = new Vector2(1f, 0f);
+                continuePromptRect.anchorMax = new Vector2(1f, 0f);
+                continuePromptRect.pivot = new Vector2(1f, 0f);
+                continuePromptRect.anchoredPosition = new Vector2(-34f, 22f);
+                continuePromptRect.sizeDelta = new Vector2(36f, 36f);
+            }
+        }
+
+        if (cinematicNameText != null)
+            nameTextRect = cinematicNameText.rectTransform;
+
+        if (cinematicSentenceText != null)
+        {
+            sentenceTextRect = cinematicSentenceText.rectTransform;
+            cinematicSentenceText.enableAutoSizing = true;
+            cinematicSentenceText.fontSizeMin = 24f;
+            cinematicSentenceText.fontSizeMax = 34f;
+        }
     }
 
     private void SaveRestingPositions()
     {
         if (hasSavedPositions) return;
 
+        ApplyResponsiveBounds(force: true);
+
         if (cinematicRootRect != null) cinematicRestingPos = cinematicRootRect.anchoredPosition;
-        if (dialogueBoxRect != null) dialogueBoxRestingPos = dialogueBoxRect.anchoredPosition;
+        if (dialogueBoxRect != null)
+        {
+            dialogueBoxBaseOffsetMin = dialogueBoxRect.offsetMin;
+            dialogueBoxBaseOffsetMax = dialogueBoxRect.offsetMax;
+        }
         if (cinematicPortraitRect != null) portraitRestingPos = cinematicPortraitRect.anchoredPosition;
         if (continuePromptRect != null) promptRestingPos = continuePromptRect.anchoredPosition;
-
-        if (choiceButtons != null && choiceButtons.Length > 0)
+        if (nameTextRect != null) nameBasePos = nameTextRect.anchoredPosition;
+        if (sentenceTextRect != null)
         {
-            choiceRestingPositions = new Vector2[choiceButtons.Length];
-            choiceCanvasGroups = new CanvasGroup[choiceButtons.Length];
-
-            for (int i = 0; i < choiceButtons.Length; i++)
-            {
-                if (choiceButtons[i] != null)
-                {
-                    RectTransform rect = choiceButtons[i].GetComponent<RectTransform>();
-                    if (rect != null) choiceRestingPositions[i] = rect.anchoredPosition;
-
-                    CanvasGroup cg = choiceButtons[i].GetComponent<CanvasGroup>();
-                    if (cg == null) cg = choiceButtons[i].gameObject.AddComponent<CanvasGroup>();
-                    choiceCanvasGroups[i] = cg;
-                }
-            }
+            sentenceBaseOffsetMin = sentenceTextRect.offsetMin;
+            sentenceBaseOffsetMax = sentenceTextRect.offsetMax;
         }
 
         hasSavedPositions = true;
+    }
+
+    private void ApplyResponsiveBounds(bool force = false)
+    {
+        if (cinematicRootRect == null) return;
+        Rect safe = Screen.safeArea;
+        Vector2Int scr = new Vector2Int(Screen.width, Screen.height);
+        if (!force && safe == lastSafeArea && scr == lastScreenSize) return;
+        lastSafeArea = safe;
+        lastScreenSize = scr;
+
+        float refW = 1920f;
+        float refH = 1080f;
+        float sw = Mathf.Max(1f, Screen.width);
+        float sh = Mathf.Max(1f, Screen.height);
+        float scaleX = refW / sw;
+        float scaleY = refH / sh;
+
+        float leftSafe = safe.xMin * scaleX;
+        float rightSafe = (sw - safe.xMax) * scaleX;
+        float bottomSafe = safe.yMin * scaleY;
+
+        float sidePad = Mathf.Max(48f, Mathf.Max(leftSafe, rightSafe) + 28f);
+        float bottomY = Mathf.Max(26f, bottomSafe + 18f);
+        float boxHeight = (sw <= 800f || sh <= 450f) ? 264f : 270f;
+
+        cinematicRootRect.anchorMin = new Vector2(0f, 0f);
+        cinematicRootRect.anchorMax = new Vector2(1f, 0f);
+        cinematicRootRect.pivot = new Vector2(0.5f, 0f);
+        cinematicRootRect.anchoredPosition = new Vector2(0f, bottomY);
+        cinematicRootRect.sizeDelta = new Vector2(-sidePad * 2f, boxHeight);
+        cinematicRestingPos = cinematicRootRect.anchoredPosition;
+
+        if (portraitContainerRect != null)
+        {
+            float pSize = Mathf.Clamp(boxHeight - 8f, 220f, 260f);
+            portraitContainerRect.sizeDelta = new Vector2(pSize, pSize);
+        }
     }
 
     private void Start()
@@ -155,6 +359,7 @@ public class DialogueManager : MonoBehaviour
     private void HideAllDialogueUI()
     {
         if (cinematicRoot != null) cinematicRoot.SetActive(false);
+        if (portraitContainerRect != null) portraitContainerRect.gameObject.SetActive(false);
         if (cinematicPortraitImage != null) cinematicPortraitImage.gameObject.SetActive(false);
         if (portraitDarkImage != null) portraitDarkImage.gameObject.SetActive(false);
         if (choiceContainer != null) choiceContainer.SetActive(false);
@@ -164,14 +369,19 @@ public class DialogueManager : MonoBehaviour
 
     private void Update()
     {
-        if (!isDialogueRunning || isWaitingForChoice) return;
+        if (isDialogueRunning)
+            ApplyResponsiveBounds(force: false);
+
+        // lock skip and advance input while any timed cutscene event is running
+        if (!isDialogueRunning || isRunningCutsceneEvent) return;
 
         bool advancePressed = false;
         if (Keyboard.current != null)
         {
-            advancePressed = !TypingGuard.IsTyping && (Keyboard.current.eKey.wasPressedThisFrame ||
-                             Keyboard.current.fKey.wasPressedThisFrame ||
-                             Keyboard.current.spaceKey.wasPressedThisFrame);
+            advancePressed = !TypingGuard.IsTyping && (
+                Keyboard.current.eKey.wasPressedThisFrame ||
+                Keyboard.current.fKey.wasPressedThisFrame ||
+                Keyboard.current.spaceKey.wasPressedThisFrame);
         }
 
         if (!advancePressed && !pointerInputHandledByButtons && Mouse.current != null)
@@ -179,7 +389,6 @@ public class DialogueManager : MonoBehaviour
             advancePressed = Mouse.current.leftButton.wasPressedThisFrame;
         }
 
-        // phones / tablets: a tap anywhere advances the chat (touch isn't always reported as a mouse click)
         if (!advancePressed && !pointerInputHandledByButtons && Touchscreen.current != null)
         {
             advancePressed = Touchscreen.current.primaryTouch.press.wasPressedThisFrame;
@@ -189,10 +398,9 @@ public class DialogueManager : MonoBehaviour
             AdvanceDialogue();
     }
 
-    // Keyboard input and the Continue button share the same once-per-frame action.
     public void AdvanceDialogue()
     {
-        if (!isDialogueRunning || isWaitingForChoice
+        if (!isDialogueRunning || isRunningCutsceneEvent
             || Time.frameCount == dialogueStartedFrame || Time.frameCount == lastAdvanceFrame)
             return;
 
@@ -203,31 +411,98 @@ public class DialogueManager : MonoBehaviour
             AdvanceToNextLine();
     }
 
-    public void StartDialogue(List<DialogueLine> lines, System.Action onComplete = null)
+    public void StartDialogue(List<DialogueLine> lines, Action onComplete = null)
     {
         if (IsDialogueRunning || lines == null || lines.Count == 0) return;
 
+        PrepareUI();
         SaveRestingPositions();
+        ApplyResponsiveBounds(force: true);
 
         isDialogueRunning = true;
+        isRunningCutsceneEvent = false;
         dialogueStartedFrame = Time.frameCount;
         currentLines = lines;
         currentLineIndex = 0;
         onCompleteCallback = onComplete;
         lastDisplayedPortrait = null;
+        currentCharacterMode = false;
+        currentBoxLeftInset = 0f;
+        cameraWasOverridden = false;
+
+        if (dialogueBoxRect != null)
+        {
+            dialogueBoxRect.offsetMin = dialogueBoxBaseOffsetMin;
+            dialogueBoxRect.offsetMax = dialogueBoxBaseOffsetMax;
+        }
 
         onDialogueStateChanged?.Invoke(true);
         SetHUDVisibility(false);
 
         if (cinematicRoot != null) cinematicRoot.SetActive(true);
         if (cinematicCanvasGroup != null) cinematicCanvasGroup.alpha = 1f;
-
-        // master root stays at resting position so sprite does not slide up
         if (cinematicRootRect != null) cinematicRootRect.anchoredPosition = cinematicRestingPos;
+        if (choiceContainer != null) choiceContainer.SetActive(false);
 
-        // only the dialogue box slides up from below
+        if (entryRoutine != null) StopCoroutine(entryRoutine);
         entryRoutine = StartCoroutine(AnimateDialogueBoxEnter());
         DisplayLine(currentLineIndex);
+    }
+
+    public void RegisterCutsceneActor(string actorName, GameObject actor)
+    {
+        if (string.IsNullOrEmpty(actorName) || actor == null) return;
+        cutsceneActors[actorName] = actor;
+    }
+
+    public void UnregisterCutsceneActor(string actorName)
+    {
+        if (string.IsNullOrEmpty(actorName)) return;
+        cutsceneActors.Remove(actorName);
+    }
+
+    public Sprite ResolvePortrait(string speakerName, string expression = "neutral")
+    {
+        if (string.IsNullOrWhiteSpace(speakerName)) return null;
+        string s = speakerName.Trim().ToLowerInvariant();
+        if (s == "narrator") return null;
+
+        string exp = string.IsNullOrWhiteSpace(expression) ? "neutral" : expression.Trim().ToLowerInvariant();
+
+        // check custom character portrait slots first
+        for (int i = 0; i < extraPortraits.Count; i++)
+        {
+            var slot = extraPortraits[i];
+            if (slot == null || string.IsNullOrEmpty(slot.speakerKey)) continue;
+            if (s.Contains(slot.speakerKey.ToLowerInvariant()))
+                return PickExpression(slot.neutral, slot.convinced, slot.sus, slot.thinking, exp);
+        }
+
+        // mr tan uses his four expression portraits
+        if (s.Contains("tan"))
+            return PickExpression(mrTanNeutral, mrTanConvinced, mrTanSus, mrTanThinking, exp);
+
+        // female placeholder for pixel
+        if (s.Contains("pixel"))
+            return placeholderFemale != null ? placeholderFemale : placeholderMale;
+
+        // male placeholder default for nimbus ray archie network technician and byte
+        if (s.Contains("nimbus") || s.Contains("ray") || s.Contains("archie") ||
+            s.Contains("network") || s.Contains("tech") || s.Contains("byte"))
+            return placeholderMale != null ? placeholderMale : mrTanNeutral;
+
+        return placeholderMale;
+    }
+
+    private static Sprite PickExpression(Sprite neutral, Sprite convinced, Sprite sus, Sprite thinking, string exp)
+    {
+        if (exp.Contains("convinced") || exp.Contains("happy") || exp.Contains("smile"))
+            return convinced != null ? convinced : neutral;
+        if (exp.Contains("sus") || exp.Contains("stern") || exp.Contains("angry") || exp.Contains("warn"))
+            return sus != null ? sus : neutral;
+        if (exp.Contains("think") || exp.Contains("hmm") || exp.Contains("curious"))
+            return thinking != null ? thinking : neutral;
+        return neutral != null ? neutral : (thinking ?? sus ?? convinced);
     }
 
     private void DisplayLine(int index)
@@ -238,33 +513,133 @@ public class DialogueManager : MonoBehaviour
             return;
         }
 
-        SetContinuePromptActive(false);
-        FadeDarkPortrait(false);
-
-        DialogueLine line = currentLines[index];
-
-        if (cinematicNameText != null) cinematicNameText.text = line.speakerName;
-        UpdateCinematicPortrait(line.speakerPortrait);
-
+        if (lineSequenceRoutine != null) StopCoroutine(lineSequenceRoutine);
         if (typingRoutine != null) StopCoroutine(typingRoutine);
-        typingRoutine = StartCoroutine(TypeSentenceRoutine(line));
+        lineSequenceRoutine = StartCoroutine(RunLineSequence(currentLines[index]));
     }
 
-    // dialogue box slides up alone on start
+    private IEnumerator RunLineSequence(DialogueLine line)
+    {
+        SetContinuePromptActive(false);
+
+        // run before line cutscene events while locking skip and advance input
+        if (HasEventsForTiming(line, CutsceneEventTiming.BeforeLine))
+        {
+            yield return RunEventsForTiming(line, CutsceneEventTiming.BeforeLine);
+        }
+
+        if (!isDialogueRunning) yield break;
+
+        Sprite resolvedPortrait = line.speakerPortrait != null
+            ? line.speakerPortrait
+            : ResolvePortrait(line.speakerName, line.expression);
+
+        bool wantsCharacterMode = line.displayMode == DialogueDisplayMode.Character
+            || (line.displayMode == DialogueDisplayMode.Auto && resolvedPortrait != null);
+
+        if (!wantsCharacterMode) resolvedPortrait = null;
+
+        bool isNarratorName = string.IsNullOrWhiteSpace(line.speakerName)
+            || line.speakerName.Trim().Equals("Narrator", StringComparison.OrdinalIgnoreCase);
+
+        if (cinematicNameText != null)
+        {
+            cinematicNameText.gameObject.SetActive(!isNarratorName);
+            cinematicNameText.text = isNarratorName ? "" : line.speakerName;
+        }
+
+        UpdateSentenceLayoutForSpeaker(isNarratorName);
+        ApplyVisualModeTransition(wantsCharacterMode, resolvedPortrait);
+
+        typingRoutine = StartCoroutine(TypeSentenceRoutine(line));
+        yield return typingRoutine;
+    }
+
+    private void UpdateSentenceLayoutForSpeaker(bool narratorNoHeader)
+    {
+        if (sentenceTextRect == null) return;
+        if (narratorNoHeader)
+        {
+            sentenceTextRect.offsetMin = new Vector2(sentenceBaseOffsetMin.x, sentenceBaseOffsetMin.y);
+            sentenceTextRect.offsetMax = new Vector2(sentenceBaseOffsetMax.x, -30f);
+        }
+        else
+        {
+            sentenceTextRect.offsetMin = sentenceBaseOffsetMin;
+            sentenceTextRect.offsetMax = sentenceBaseOffsetMax;
+        }
+    }
+
+    private void ApplyVisualModeTransition(bool characterMode, Sprite portraitSprite)
+    {
+        float targetInset = characterMode && portraitContainerRect != null
+            ? portraitContainerRect.sizeDelta.x + 24f
+            : 0f;
+
+        if (characterMode != currentCharacterMode || !Mathf.Approximately(currentBoxLeftInset, targetInset))
+        {
+            currentCharacterMode = characterMode;
+            if (boxMorphRoutine != null) StopCoroutine(boxMorphRoutine);
+            boxMorphRoutine = StartCoroutine(MorphDialogueBoxRoutine(targetInset, characterMode));
+        }
+
+        UpdateCinematicPortrait(characterMode ? portraitSprite : null);
+    }
+
+    private IEnumerator MorphDialogueBoxRoutine(float targetInset, bool showFrame)
+    {
+        float startInset = currentBoxLeftInset;
+        float startAlpha = portraitContainerGroup != null ? portraitContainerGroup.alpha : 0f;
+        float endAlpha = showFrame ? 1f : 0f;
+
+        if (showFrame && portraitContainerRect != null)
+            portraitContainerRect.gameObject.SetActive(true);
+
+        float dur = 0.18f;
+        float elapsed = 0f;
+        while (elapsed < dur)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / dur);
+            float ease = Mathf.SmoothStep(0f, 1f, t);
+            currentBoxLeftInset = Mathf.Lerp(startInset, targetInset, ease);
+
+            if (dialogueBoxRect != null)
+                dialogueBoxRect.offsetMin = new Vector2(dialogueBoxBaseOffsetMin.x + currentBoxLeftInset, dialogueBoxBaseOffsetMin.y);
+
+            if (portraitContainerGroup != null)
+                portraitContainerGroup.alpha = Mathf.Lerp(startAlpha, endAlpha, ease);
+
+            yield return null;
+        }
+
+        currentBoxLeftInset = targetInset;
+        if (dialogueBoxRect != null)
+            dialogueBoxRect.offsetMin = new Vector2(dialogueBoxBaseOffsetMin.x + targetInset, dialogueBoxBaseOffsetMin.y);
+
+        if (portraitContainerGroup != null)
+            portraitContainerGroup.alpha = endAlpha;
+
+        if (!showFrame && portraitContainerRect != null)
+            portraitContainerRect.gameObject.SetActive(false);
+
+        boxMorphRoutine = null;
+    }
+
     private IEnumerator AnimateDialogueBoxEnter()
     {
-        RectTransform targetRect = dialogueBoxRect != null ? dialogueBoxRect : cinematicRootRect;
+        RectTransform targetRect = cinematicRootRect;
         if (targetRect == null) yield break;
 
-        Vector2 startPos = dialogueBoxRestingPos + new Vector2(0f, -cinematicSlideOffsetY);
-        Vector2 targetPos = dialogueBoxRestingPos;
+        Vector2 startPos = cinematicRestingPos + new Vector2(0f, -cinematicSlideOffsetY);
+        Vector2 targetPos = cinematicRestingPos;
 
         targetRect.anchoredPosition = startPos;
         float elapsed = 0f;
 
         while (elapsed < cinematicTransitionDuration)
         {
-            elapsed += Time.deltaTime;
+            elapsed += Time.unscaledDeltaTime;
             float progress = cinematicSlideCurve.Evaluate(Mathf.Clamp01(elapsed / cinematicTransitionDuration));
             targetRect.anchoredPosition = Vector2.LerpUnclamped(startPos, targetPos, progress);
             yield return null;
@@ -273,8 +648,7 @@ public class DialogueManager : MonoBehaviour
         targetRect.anchoredPosition = targetPos;
     }
 
-    // dialogue box and sprite both slide down together on end
-    private IEnumerator AnimateCinematicExit(System.Action onFinished)
+    private IEnumerator AnimateCinematicExit(Action onFinished)
     {
         if (cinematicRootRect == null)
         {
@@ -288,7 +662,7 @@ public class DialogueManager : MonoBehaviour
         float elapsed = 0f;
         while (elapsed < cinematicTransitionDuration)
         {
-            elapsed += Time.deltaTime;
+            elapsed += Time.unscaledDeltaTime;
             float progress = cinematicSlideCurve.Evaluate(Mathf.Clamp01(elapsed / cinematicTransitionDuration));
 
             cinematicRootRect.anchoredPosition = Vector2.LerpUnclamped(startPos, targetPos, progress);
@@ -298,7 +672,11 @@ public class DialogueManager : MonoBehaviour
         }
 
         cinematicRootRect.anchoredPosition = cinematicRestingPos;
-        if (dialogueBoxRect != null) dialogueBoxRect.anchoredPosition = dialogueBoxRestingPos;
+        if (dialogueBoxRect != null)
+        {
+            dialogueBoxRect.offsetMin = dialogueBoxBaseOffsetMin;
+            dialogueBoxRect.offsetMax = dialogueBoxBaseOffsetMax;
+        }
         if (cinematicCanvasGroup != null) cinematicCanvasGroup.alpha = 0f;
 
         onFinished?.Invoke();
@@ -319,13 +697,6 @@ public class DialogueManager : MonoBehaviour
 
         cinematicPortraitImage.gameObject.SetActive(true);
 
-        if (portraitDarkImage != null)
-        {
-            portraitDarkImage.sprite = newPortrait;
-            portraitDarkImage.gameObject.SetActive(true);
-        }
-
-        // only animate portrait and shadow when a new portrait appears
         if (newPortrait != lastDisplayedPortrait)
         {
             cinematicPortraitImage.sprite = newPortrait;
@@ -336,21 +707,12 @@ public class DialogueManager : MonoBehaviour
         }
     }
 
-    // portrait moves left to right, THEN shadow effect distance moves to -20 -20
     private IEnumerator AnimatePortraitAndShadowEntry()
     {
         if (cinematicPortraitRect == null || cinematicPortraitImage == null) yield break;
 
-        if (!hasSavedPositions)
-        {
-            portraitRestingPos = cinematicPortraitRect.anchoredPosition;
-        }
-
-        // reset shadow to zero before sliding in
         if (portraitShadow != null)
-        {
             portraitShadow.effectDistance = Vector2.zero;
-        }
 
         Vector2 startPos = portraitRestingPos + new Vector2(-portraitSlideDistance, 0f);
         Vector2 targetPos = portraitRestingPos;
@@ -360,11 +722,10 @@ public class DialogueManager : MonoBehaviour
         c.a = 0f;
         cinematicPortraitImage.color = c;
 
-        // step 1: portrait slides left to right
         float elapsed = 0f;
         while (elapsed < portraitAnimDuration)
         {
-            elapsed += Time.deltaTime;
+            elapsed += Time.unscaledDeltaTime;
             float progress = portraitSlideCurve.Evaluate(Mathf.Clamp01(elapsed / portraitAnimDuration));
 
             cinematicPortraitRect.anchoredPosition = Vector2.LerpUnclamped(startPos, targetPos, progress);
@@ -378,54 +739,20 @@ public class DialogueManager : MonoBehaviour
         c.a = 1f;
         cinematicPortraitImage.color = c;
 
-        // step 2: sprite is in place, now smoothly animate shadow effect distance to target
         if (portraitShadow != null)
         {
             float shadowElapsed = 0f;
             while (shadowElapsed < shadowAnimDuration)
             {
-                shadowElapsed += Time.deltaTime;
+                shadowElapsed += Time.unscaledDeltaTime;
                 float progress = shadowCurve.Evaluate(Mathf.Clamp01(shadowElapsed / shadowAnimDuration));
                 portraitShadow.effectDistance = Vector2.LerpUnclamped(Vector2.zero, targetShadowDistance, progress);
                 yield return null;
             }
-
             portraitShadow.effectDistance = targetShadowDistance;
         }
 
         portraitAnimRoutine = null;
-    }
-
-    private void FadeDarkPortrait(bool showDark)
-    {
-        if (portraitDarkImage == null) return;
-
-        if (portraitDarkRoutine != null)
-        {
-            StopCoroutine(portraitDarkRoutine);
-        }
-
-        portraitDarkRoutine = StartCoroutine(PortraitDarkFadeRoutine(showDark ? targetDarkAlpha : 0f));
-    }
-
-    private IEnumerator PortraitDarkFadeRoutine(float targetAlpha)
-    {
-        Color c = portraitDarkImage.color;
-        float startAlpha = c.a;
-        float elapsed = 0f;
-
-        while (elapsed < portraitDarkFadeDuration)
-        {
-            elapsed += Time.deltaTime;
-            float progress = portraitDarkCurve.Evaluate(Mathf.Clamp01(elapsed / portraitDarkFadeDuration));
-            c.a = Mathf.Lerp(startAlpha, targetAlpha, progress);
-            portraitDarkImage.color = c;
-            yield return null;
-        }
-
-        c.a = targetAlpha;
-        portraitDarkImage.color = c;
-        portraitDarkRoutine = null;
     }
 
     private IEnumerator TypeSentenceRoutine(DialogueLine line)
@@ -437,37 +764,46 @@ public class DialogueManager : MonoBehaviour
         cinematicSentenceText.ForceMeshUpdate();
         int totalVisibleCharacters = cinematicSentenceText.textInfo.characterCount;
 
-        float speed = line.typingSpeed > 0f ? line.typingSpeed : 0.03f;
+        float speed = line.typingSpeed > 0f ? line.typingSpeed : 0.028f;
         int currentVisible = 0;
 
         while (currentVisible < totalVisibleCharacters)
         {
             currentVisible++;
             cinematicSentenceText.maxVisibleCharacters = currentVisible;
-            // typewriter blip + a short breath after punctuation (TypeSound.cs)
+
             char c = cinematicSentenceText.textInfo.characterInfo[currentVisible - 1].character;
+            int rawIdx = cinematicSentenceText.textInfo.characterInfo[currentVisible - 1].index;
             TypeSound.Tick(c, currentVisible, line.speakerName);
-            yield return new WaitForSeconds(speed + (currentVisible < totalVisibleCharacters ? TypeSound.PauseAfter(c) : 0f));
+
+            float extraPause = currentVisible < totalVisibleCharacters
+                ? TypeSound.PauseAfter(line.sentence, rawIdx)
+                : 0f;
+
+            float waitTime = speed + extraPause;
+            float elapsed = 0f;
+            while (elapsed < waitTime)
+            {
+                if (!isDialogueRunning) yield break;
+                elapsed += Time.unscaledDeltaTime;
+                yield return null;
+            }
         }
 
         isTyping = false;
         typingRoutine = null;
 
         line.onLineEndEvent?.Invoke();
-
-        if (line.hasChoices && line.choices != null && line.choices.Count > 0)
-        {
-            ShowChoices(line);
-        }
-        else
-        {
-            SetContinuePromptActive(true);
-        }
+        SetContinuePromptActive(true);
     }
 
     private void CompleteSentenceInstantly()
     {
-        if (typingRoutine != null) StopCoroutine(typingRoutine);
+        if (typingRoutine != null)
+        {
+            StopCoroutine(typingRoutine);
+            typingRoutine = null;
+        }
 
         DialogueLine line = currentLines[currentLineIndex];
         cinematicSentenceText.text = line.sentence;
@@ -475,116 +811,221 @@ public class DialogueManager : MonoBehaviour
         cinematicSentenceText.maxVisibleCharacters = cinematicSentenceText.textInfo.characterCount;
 
         isTyping = false;
-        typingRoutine = null;
-
         line.onLineEndEvent?.Invoke();
-
-        if (line.hasChoices && line.choices != null && line.choices.Count > 0)
-        {
-            ShowChoices(line);
-        }
-        else
-        {
-            SetContinuePromptActive(true);
-        }
+        SetContinuePromptActive(true);
     }
 
     private void AdvanceToNextLine()
     {
+        if (currentLineIndex >= 0 && currentLineIndex < currentLines.Count)
+        {
+            DialogueLine finishedLine = currentLines[currentLineIndex];
+            if (HasEventsForTiming(finishedLine, CutsceneEventTiming.AfterLine))
+            {
+                if (lineSequenceRoutine != null) StopCoroutine(lineSequenceRoutine);
+                lineSequenceRoutine = StartCoroutine(RunAfterEventsThenAdvance(finishedLine));
+                return;
+            }
+        }
+
         SetContinuePromptActive(false);
         currentLineIndex++;
         DisplayLine(currentLineIndex);
     }
 
-    private void ShowChoices(DialogueLine line)
+    private IEnumerator RunAfterEventsThenAdvance(DialogueLine finishedLine)
     {
-        isWaitingForChoice = true;
         SetContinuePromptActive(false);
-        FadeDarkPortrait(true);
+        yield return RunEventsForTiming(finishedLine, CutsceneEventTiming.AfterLine);
+        if (!isDialogueRunning) yield break;
+        currentLineIndex++;
+        DisplayLine(currentLineIndex);
+    }
 
-        if (choiceContainer != null) choiceContainer.SetActive(true);
-
-        for (int i = 0; i < choiceAnimRoutines.Count; i++)
+    private static bool HasEventsForTiming(DialogueLine line, CutsceneEventTiming timing)
+    {
+        if (line == null || line.cutsceneEvents == null || line.cutsceneEvents.Count == 0) return false;
+        for (int i = 0; i < line.cutsceneEvents.Count; i++)
         {
-            if (choiceAnimRoutines[i] != null) StopCoroutine(choiceAnimRoutines[i]);
+            var ev = line.cutsceneEvents[i];
+            if (ev != null && ev.type != CutsceneEventType.None && ev.timing == timing)
+                return true;
         }
-        choiceAnimRoutines.Clear();
+        return false;
+    }
 
-        for (int i = 0; i < choiceButtons.Length; i++)
+    private IEnumerator RunEventsForTiming(DialogueLine line, CutsceneEventTiming timing)
+    {
+        isRunningCutsceneEvent = true;
+        SetContinuePromptActive(false);
+        parallelEventRoutines.Clear();
+
+        for (int i = 0; i < line.cutsceneEvents.Count; i++)
         {
-            if (i < line.choices.Count)
+            var ev = line.cutsceneEvents[i];
+            if (ev == null || ev.type == CutsceneEventType.None || ev.timing != timing) continue;
+
+            if (ev.waitForCompletion)
             {
-                int targetIndex = line.choices[i].jumpToLineIndex;
-                choiceButtons[i].gameObject.SetActive(true);
-
-                if (i < choiceButtonTexts.Length && choiceButtonTexts[i] != null)
-                {
-                    choiceButtonTexts[i].text = line.choices[i].choiceText;
-                }
-
-                choiceButtons[i].onClick.RemoveAllListeners();
-                choiceButtons[i].onClick.AddListener(() => OnChoiceSelected(targetIndex));
-
-                RectTransform rect = choiceButtons[i].GetComponent<RectTransform>();
-                CanvasGroup cg = (choiceCanvasGroups != null && i < choiceCanvasGroups.Length) ? choiceCanvasGroups[i] : null;
-                Vector2 restPos = (choiceRestingPositions != null && i < choiceRestingPositions.Length) ? choiceRestingPositions[i] : rect.anchoredPosition;
-
-                float delay = i * choiceStaggerDelay;
-                choiceAnimRoutines.Add(StartCoroutine(AnimateSingleChoiceButton(rect, cg, restPos, delay)));
+                yield return ExecuteSingleEvent(ev);
             }
             else
             {
-                choiceButtons[i].gameObject.SetActive(false);
+                var r = StartCoroutine(ExecuteSingleEvent(ev));
+                parallelEventRoutines.Add(r);
+            }
+        }
+
+        isRunningCutsceneEvent = false;
+    }
+
+    private IEnumerator ExecuteSingleEvent(DialogueCutsceneEvent ev)
+    {
+        switch (ev.type)
+        {
+            case CutsceneEventType.Wait:
+            {
+                float d = Mathf.Max(0f, ev.duration);
+                float e = 0f;
+                while (e < d) { e += Time.unscaledDeltaTime; yield return null; }
+                break;
+            }
+            case CutsceneEventType.FaceNpc:
+            {
+                var actor = ResolveActor(ev.targetName);
+                if (actor != null) SetActorFacing(actor, ev.lookDirection);
+                break;
+            }
+            case CutsceneEventType.MoveNpc:
+            {
+                var actor = ResolveActor(ev.targetName);
+                if (actor != null)
+                {
+                    Vector3 start = actor.transform.position;
+                    Vector3 end = new Vector3(ev.targetPosition.x, ev.targetPosition.y, start.z);
+                    SetActorFacing(actor, new Vector2(end.x - start.x, end.y - start.y));
+                    float dur = Mathf.Max(0.05f, ev.duration);
+                    float e = 0f;
+                    while (e < dur)
+                    {
+                        e += Time.unscaledDeltaTime;
+                        float t = Mathf.Clamp01(e / dur);
+                        actor.transform.position = Vector3.Lerp(start, end, t);
+                        yield return null;
+                    }
+                    actor.transform.position = end;
+                }
+                break;
+            }
+            case CutsceneEventType.CameraPan:
+            {
+                var cam = Camera.main;
+                var follow = cam != null ? cam.GetComponent<CameraFollow>() : null;
+                if (follow != null && cam != null)
+                {
+                    follow.BeginCutsceneOverride(true);
+                    cameraWasOverridden = true;
+                    Vector3 start = cam.transform.position;
+                    Vector3 end = new Vector3(ev.targetPosition.x, ev.targetPosition.y, start.z);
+                    float dur = Mathf.Max(0.05f, ev.duration);
+                    float e = 0f;
+                    while (e < dur)
+                    {
+                        e += Time.unscaledDeltaTime;
+                        float t = Mathf.Clamp01(e / dur);
+                        follow.SetCutscenePosition(Vector3.Lerp(start, end, t));
+                        yield return null;
+                    }
+                    follow.SetCutscenePosition(end);
+                }
+                break;
+            }
+            case CutsceneEventType.CameraReturnToPlayer:
+            {
+                var cam = Camera.main;
+                var follow = cam != null ? cam.GetComponent<CameraFollow>() : null;
+                if (follow != null)
+                {
+                    follow.EndCutsceneOverride(Mathf.Max(0.05f, ev.duration));
+                    cameraWasOverridden = false;
+                    float dur = Mathf.Max(0.05f, ev.duration);
+                    float e = 0f;
+                    while (e < dur) { e += Time.unscaledDeltaTime; yield return null; }
+                }
+                break;
+            }
+            case CutsceneEventType.CameraZoom:
+            {
+                var cam = Camera.main;
+                var follow = cam != null ? cam.GetComponent<CameraFollow>() : null;
+                if (cam != null)
+                {
+                    if (follow != null)
+                    {
+                        follow.BeginCutsceneOverride(true);
+                        cameraWasOverridden = true;
+                    }
+                    float startSize = cam.orthographicSize;
+                    float targetSize = Mathf.Max(1.5f, ev.value);
+                    float dur = Mathf.Max(0.05f, ev.duration);
+                    float e = 0f;
+                    while (e < dur)
+                    {
+                        e += Time.unscaledDeltaTime;
+                        float t = Mathf.Clamp01(e / dur);
+                        float sz = Mathf.Lerp(startSize, targetSize, t);
+                        if (follow != null) follow.SetCutsceneZoom(sz);
+                        else cam.orthographicSize = sz;
+                        yield return null;
+                    }
+                }
+                break;
+            }
+            case CutsceneEventType.CameraShake:
+            {
+                var cam = Camera.main;
+                var follow = cam != null ? cam.GetComponent<CameraFollow>() : null;
+                if (follow != null)
+                {
+                    float dur = Mathf.Max(0.05f, ev.duration);
+                    float intensity = Mathf.Max(0.02f, ev.value);
+                    float e = 0f;
+                    while (e < dur)
+                    {
+                        e += Time.unscaledDeltaTime;
+                        float fade = 1f - Mathf.Clamp01(e / dur);
+                        Vector2 off = UnityEngine.Random.insideUnitCircle * (intensity * fade);
+                        follow.SetShakeOffset(off);
+                        yield return null;
+                    }
+                    follow.SetShakeOffset(Vector2.zero);
+                }
+                break;
+            }
+            case CutsceneEventType.LaunchMinigame:
+            {
+                if (!string.IsNullOrEmpty(ev.stringArg) && QuestNavigator.Instance != null)
+                    QuestNavigator.Instance.OpenMinigame(ev.stringArg);
+                break;
             }
         }
     }
 
-    private IEnumerator AnimateSingleChoiceButton(RectTransform rect, CanvasGroup cg, Vector2 targetPos, float delay)
+    private GameObject ResolveActor(string actorName)
     {
-        Vector2 startPos = targetPos - new Vector2(choiceSlideDistanceX, 0f);
-
-        if (rect != null) rect.anchoredPosition = startPos;
-        if (cg != null) cg.alpha = 0f;
-
-        if (delay > 0f)
-        {
-            yield return new WaitForSeconds(delay);
-        }
-
-        float elapsed = 0f;
-        while (elapsed < choiceAnimDuration)
-        {
-            elapsed += Time.deltaTime;
-            float progress = choiceEntranceCurve.Evaluate(Mathf.Clamp01(elapsed / choiceAnimDuration));
-
-            if (rect != null) rect.anchoredPosition = Vector2.LerpUnclamped(startPos, targetPos, progress);
-            if (cg != null) cg.alpha = Mathf.Lerp(0f, 1f, progress);
-
-            yield return null;
-        }
-
-        if (rect != null) rect.anchoredPosition = targetPos;
-        if (cg != null) cg.alpha = 1f;
+        if (string.IsNullOrEmpty(actorName)) return null;
+        if (cutsceneActors.TryGetValue(actorName, out var cached) && cached != null) return cached;
+        var found = GameObject.Find(actorName);
+        if (found != null) cutsceneActors[actorName] = found;
+        return found;
     }
 
-    private void OnChoiceSelected(int jumpToIndex)
+    private static void SetActorFacing(GameObject actor, Vector2 dir)
     {
-        if (!isDialogueRunning || !isWaitingForChoice) return;
-
-        isWaitingForChoice = false;
-        if (choiceContainer != null) choiceContainer.SetActive(false);
-        FadeDarkPortrait(false);
-
-        if (jumpToIndex >= 0 && jumpToIndex < currentLines.Count)
-        {
-            currentLineIndex = jumpToIndex;
-        }
-        else
-        {
-            currentLineIndex++;
-        }
-
-        DisplayLine(currentLineIndex);
+        if (actor == null || Mathf.Abs(dir.x) < 0.01f) return;
+        Transform body = actor.transform.Find("Body");
+        SpriteRenderer sr = body != null ? body.GetComponent<SpriteRenderer>() : actor.GetComponentInChildren<SpriteRenderer>();
+        if (sr != null) sr.flipX = dir.x < 0f;
     }
 
     private void SetContinuePromptActive(bool active)
@@ -597,9 +1038,10 @@ public class DialogueManager : MonoBehaviour
             promptBobRoutine = null;
         }
 
-        cinematicContinuePrompt.SetActive(active);
+        bool show = active && !isRunningCutsceneEvent;
+        cinematicContinuePrompt.SetActive(show);
 
-        if (active && continuePromptRect != null)
+        if (show && continuePromptRect != null)
         {
             promptBobRoutine = StartCoroutine(ContinuePromptBobRoutine());
         }
@@ -615,14 +1057,11 @@ public class DialogueManager : MonoBehaviour
 
         while (true)
         {
-            timer += Time.deltaTime * promptBobSpeed;
-
+            timer += Time.unscaledDeltaTime * promptBobSpeed;
             float pingPong = Mathf.PingPong(timer, 1f);
             float progress = promptBobCurve.Evaluate(pingPong);
-
             float offsetX = Mathf.Lerp(-promptBobDistanceX, promptBobDistanceX, progress);
             continuePromptRect.anchoredPosition = new Vector2(promptRestingPos.x + offsetX, promptRestingPos.y);
-
             yield return null;
         }
     }
@@ -634,30 +1073,35 @@ public class DialogueManager : MonoBehaviour
         isDialogueRunning = false;
         isDialogueClosing = true;
         isTyping = false;
-        isWaitingForChoice = false;
+        isRunningCutsceneEvent = false;
 
-        if (typingRoutine != null)
-        {
-            StopCoroutine(typingRoutine);
-            typingRoutine = null;
-        }
-        if (entryRoutine != null)
-        {
-            StopCoroutine(entryRoutine);
-            entryRoutine = null;
-        }
+        if (lineSequenceRoutine != null) { StopCoroutine(lineSequenceRoutine); lineSequenceRoutine = null; }
+        if (typingRoutine != null) { StopCoroutine(typingRoutine); typingRoutine = null; }
+        if (entryRoutine != null) { StopCoroutine(entryRoutine); entryRoutine = null; }
+        if (boxMorphRoutine != null) { StopCoroutine(boxMorphRoutine); boxMorphRoutine = null; }
+        for (int i = 0; i < parallelEventRoutines.Count; i++)
+            if (parallelEventRoutines[i] != null) StopCoroutine(parallelEventRoutines[i]);
+        parallelEventRoutines.Clear();
 
         SetContinuePromptActive(false);
-        FadeDarkPortrait(false);
 
-        // both sprite and dialogue box slide down together into the floor
+        if (cameraWasOverridden)
+        {
+            var cam = Camera.main;
+            var follow = cam != null ? cam.GetComponent<CameraFollow>() : null;
+            if (follow != null) follow.EndCutsceneOverride(0.45f);
+            cameraWasOverridden = false;
+        }
+
         StartCoroutine(AnimateCinematicExit(() =>
         {
             HideAllDialogueUI();
             isDialogueClosing = false;
             onDialogueStateChanged?.Invoke(false);
             SetHUDVisibility(true);
-            onCompleteCallback?.Invoke();
+            var cb = onCompleteCallback;
+            onCompleteCallback = null;
+            cb?.Invoke();
         }));
     }
 
@@ -666,9 +1110,7 @@ public class DialogueManager : MonoBehaviour
         for (int i = 0; i < hudElementsToHide.Count; i++)
         {
             if (hudElementsToHide[i] != null)
-            {
                 hudElementsToHide[i].SetActive(visible);
-            }
         }
     }
 
