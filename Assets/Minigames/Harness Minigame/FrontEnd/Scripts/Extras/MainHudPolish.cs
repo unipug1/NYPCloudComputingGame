@@ -365,7 +365,7 @@ public class MainHudPolish : MonoBehaviour
         if (compassArrow != null)
         {
             var tgt = PathGuide.CurrentGuideTarget;
-            bool showArrow = !hideAllHud && player != null && tgt.HasValue;
+            bool showArrow = !hideAllHud && player != null && tgt.HasValue && !PathGuide.IsNearTarget;
             compassArrow.gameObject.SetActive(showArrow);
             if (showArrow)
             {

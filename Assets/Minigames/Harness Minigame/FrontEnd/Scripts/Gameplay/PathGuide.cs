@@ -24,7 +24,7 @@ public class PathGuide : MonoBehaviour
     public float speed = 1.6f;              // how fast the dots march towards the quest
     public int sortingOrder = 5;
     int sortingLayerID;
-    public float arriveDistance = 1.8f;     // hide the path when this close
+    public float arriveDistance = 3.5f;     // hide the path when this close
     public float repathEvery = 0.35f;
 
     Transform player;
@@ -39,6 +39,7 @@ public class PathGuide : MonoBehaviour
     bool warned;
 
     public static Vector3? CurrentGuideTarget { get; private set; }
+    public static bool IsNearTarget { get; private set; }
 
     // teleport links: entry cell -> exit cell (refreshed every few seconds, so pads you place are picked up)
     struct Link { public int entry, exit; public Vector3 pad; }
@@ -72,17 +73,19 @@ public class PathGuide : MonoBehaviour
         var nav = QuestNavigator.Instance;
         string q = nav != null ? nav.TrackedQuest : null;
         var area = string.IsNullOrEmpty(q) ? null : MapArea.ForQuest(q);
-        if (player == null || area == null || walk == null || walk.Length != width * height) { HideAll(); CurrentGuideTarget = null; trackedQuest = null; return; }
+        if (player == null || area == null || walk == null || walk.Length != width * height) { HideAll(); CurrentGuideTarget = null; IsNearTarget = false; trackedQuest = null; return; }
 
         if (q != trackedQuest) { trackedQuest = q; repathTimer = 0; lastStart = new Vector2Int(int.MinValue, 0); }
         targetPos = QuestNpcState.GuideTarget(q, area.transform.position);   // talk-in-order quests move the target along
-        CurrentGuideTarget = viaPad ?? targetPos;
+        bool nearFinalTarget = viaPad == null && Vector2.Distance(player.position, targetPos) <= Mathf.Max(3.5f, arriveDistance);
+        IsNearTarget = nearFinalTarget;
 
         // Hide '!' while talking to an NPC or once this quest is already completed!
         var qm = QuestManager.Instance;
         var qObj = qm != null ? qm.quests.Find(x => x.questName == q) : null;
         bool inDialogue = DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning;
         bool hideMarker = inDialogue || (qObj != null && qObj.completed);
+        CurrentGuideTarget = (hideMarker || nearFinalTarget) ? null : (viaPad ?? targetPos);
         if (hideMarker)
         {
             if (ring != null && ring.gameObject.activeSelf) ring.gameObject.SetActive(false);
@@ -109,7 +112,7 @@ public class PathGuide : MonoBehaviour
         }
 
         if (!showFloorDots) { HideDots(); return; }
-        if (viaPad == null && Vector2.Distance(player.position, targetPos) < arriveDistance) { HideDots(); return; }
+        if (nearFinalTarget) { HideDots(); return; }
 
         repathTimer -= Time.deltaTime;
         var start = ToCell(player.position);

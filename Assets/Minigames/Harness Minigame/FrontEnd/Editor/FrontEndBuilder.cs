@@ -248,9 +248,10 @@ public static class FrontEndBuilder
         fe.signupEmail = MakeInput("EmailInput", signup, 120, 370, "you@example.com", TMP_InputField.ContentType.EmailAddress);
         Text("PasswordLabel", signup, 120, 460, 640, 40, 28, Color.white, "Password (at least " + AccountManager.MinPasswordLength + " characters)");
         fe.signupPassword = MakeInput("PasswordInput", signup, 120, 502, "Make a password", TMP_InputField.ContentType.Password);
-        var note = Text("Note", signup, 100, 590, 680, 52, 21, new Color32(245, 192, 74, 255),
+        var note = Text("Note", signup, 70, 588, 740, 62, 24, new Color32(245, 192, 74, 255),
             "DISCLAIMER: your name and email are collected only to generate your end-of-game e-certificate.");
-        note.enableAutoSizing = true; note.fontSizeMin = 14; note.fontSizeMax = 21;
+        note.alignment = TextAlignmentOptions.Center;
+        note.enableAutoSizing = true; note.fontSizeMin = 19; note.fontSizeMax = 24;
         fe.signupError = ErrorText(signup, 636);
         WideButton("Btn_Submit", signup, "blank_light", 184, 700, "CREATE ACCOUNT", fe.SubmitSignup);
         WideButton("Btn_GoLogin", signup, "blank_navy", 184, 800, "HAVE AN ACCOUNT? LOG IN", fe.ShowLogin);

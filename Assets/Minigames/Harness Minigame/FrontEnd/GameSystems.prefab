@@ -3121,8 +3121,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 120, y: -494}
-  m_SizeDelta: {x: 640, y: 56}
+  m_AnchoredPosition: {x: 120, y: -514}
+  m_SizeDelta: {x: 640, y: 44}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &808534362581483421
 CanvasRenderer:
@@ -3565,7 +3565,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 184, y: -660}
+  m_AnchoredPosition: {x: 184, y: -658}
   m_SizeDelta: {x: 512, y: 76}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &4794335572396287992
@@ -6370,7 +6370,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 184, y: -760}
+  m_AnchoredPosition: {x: 184, y: -752}
   m_SizeDelta: {x: 512, y: 76}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &566336364521551932
@@ -10396,8 +10396,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 100, y: -448}
-  m_SizeDelta: {x: 680, y: 52}
+  m_AnchoredPosition: {x: 70, y: -452}
+  m_SizeDelta: {x: 740, y: 62}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &2846112168652082513
 CanvasRenderer:
@@ -10454,15 +10454,15 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 22
-  m_fontSizeBase: 22
+  m_fontSize: 24
+  m_fontSizeBase: 24
   m_fontWeight: 400
   m_enableAutoSizing: 1
-  m_fontSizeMin: 14
-  m_fontSizeMax: 21
+  m_fontSizeMin: 19
+  m_fontSizeMax: 24
   m_fontStyle: 0
-  m_HorizontalAlignment: 1
-  m_VerticalAlignment: 256
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
   m_textAlignment: 65535
   m_characterSpacing: 0
   m_characterHorizontalScale: 1
@@ -10748,7 +10748,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 184, y: -560}
+  m_AnchoredPosition: {x: 184, y: -564}
   m_SizeDelta: {x: 512, y: 76}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &4618168503020322853

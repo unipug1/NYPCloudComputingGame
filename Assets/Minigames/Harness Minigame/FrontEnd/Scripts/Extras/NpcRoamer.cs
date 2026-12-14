@@ -12,6 +12,8 @@ public class NpcRoamer : MonoBehaviour
     public Vector2 waitSeconds = new Vector2(1.5f, 5f);
 
     Vector3 home, target;
+    Vector3 progressOrigin;
+    float stuckTimer;
     float waitUntil;
     bool moving;
     public bool IsMoving => moving;
@@ -20,6 +22,10 @@ public class NpcRoamer : MonoBehaviour
     public float stopDistance = 2.2f;
     readonly System.Collections.Generic.List<Vector3> avoid = new System.Collections.Generic.List<Vector3>();
     const float AvoidRadius = 2.4f;     // keep off pads / portals / quest stations
+    const float ProbeRadius = 0.34f;
+    const float LookAheadDist = 0.55f;
+    const float StuckCheckDuration = 0.45f;
+    const float MinProgressDist = 0.05f;
 
     void Start()
     {
@@ -56,18 +62,34 @@ public class NpcRoamer : MonoBehaviour
             return;
         }
         var nextPos = Vector3.MoveTowards(transform.position, target, speed * Time.deltaTime);
-        // Live collision check ahead so roaming NPCs never walk through newly-collided furniture/walls
-        if (!ClearOfColliders(nextPos))
+        // probe ahead with a circle cast before moving so snagged npcs stop and repick
+        if (!HasLookAheadClearance(transform.position, target) || !ClearOfColliders(nextPos))
         {
             moving = false;
-            waitUntil = Time.time + Random.Range(0.5f, 1.5f);
+            stuckTimer = 0f;
+            waitUntil = Time.time + Random.Range(0.4f, 1.0f);
             return;
         }
         if (body != null && Mathf.Abs(target.x - transform.position.x) > 0.01f) body.flipX = target.x < transform.position.x;
         transform.position = nextPos;
+        // detect if the npc failed to make real progress and pick a fresh direction
+        stuckTimer += Time.deltaTime;
+        if (Vector2.Distance(transform.position, progressOrigin) >= MinProgressDist)
+        {
+            progressOrigin = transform.position;
+            stuckTimer = 0f;
+        }
+        else if (stuckTimer >= StuckCheckDuration)
+        {
+            moving = false;
+            stuckTimer = 0f;
+            waitUntil = Time.time + Random.Range(0.4f, 0.9f);
+            return;
+        }
         if ((nextPos - target).sqrMagnitude < 0.0004f)
         {
             moving = false;
+            stuckTimer = 0f;
             waitUntil = Time.time + Random.Range(waitSeconds.x, waitSeconds.y);
         }
     }
@@ -80,8 +102,11 @@ public class NpcRoamer : MonoBehaviour
             t.z = transform.position.z;
             if (Vector2.Distance(t, transform.position) < 1f) continue;
             if (!ClearLine(transform.position, t)) continue;
+            if (!HasLookAheadClearance(transform.position, t)) continue;
             if (NearAvoid(t) || CrossesAvoid(transform.position, t)) continue;
             target = t;
+            progressOrigin = transform.position;
+            stuckTimer = 0f;
             return true;
         }
         return false;
@@ -105,6 +130,24 @@ public class NpcRoamer : MonoBehaviour
         int n = Mathf.CeilToInt(d / 0.25f);
         for (int i = 1; i <= n; i++)
             if (!Open(Vector3.Lerp(a, b, i / (float)n))) return false;
+        return true;
+    }
+
+    bool HasLookAheadClearance(Vector3 from, Vector3 to)
+    {
+        Vector2 delta = new Vector2(to.x - from.x, to.y - from.y);
+        float dist = delta.magnitude;
+        if (dist < 0.001f) return true;
+        float castDist = Mathf.Min(LookAheadDist, dist);
+        var hits = Physics2D.CircleCastAll(from, ProbeRadius, delta / dist, castDist);
+        for (int i = 0; i < hits.Length; i++)
+        {
+            var c = hits[i].collider;
+            if (c == null || c.isTrigger) continue;
+            if (c.transform == transform || c.transform.IsChildOf(transform)) continue;
+            if (player != null && (c.transform == player || c.transform.IsChildOf(player))) continue;
+            return false;
+        }
         return true;
     }
 

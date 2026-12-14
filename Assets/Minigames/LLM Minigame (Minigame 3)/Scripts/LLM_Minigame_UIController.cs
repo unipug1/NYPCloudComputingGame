@@ -207,8 +207,10 @@ public class LLM_Minigame_UIController : MonoBehaviour
 
     private void Update()
     {
-        // Allow clicking or pressing Space/Enter to skip Mr. Tan's typewriter animation immediately
-        if (isTyping && (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return)))
+        // allow click or tap skip anytime and guard space or return when typing
+        bool clickSkip = Input.GetMouseButtonDown(0);
+        bool keySkip = !IsInputFieldFocused() && (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return));
+        if (isTyping && (clickSkip || keySkip))
         {
             skipTypingRequested = true;
             return;
