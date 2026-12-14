@@ -48,6 +48,7 @@ public class QuestPanelUI : MonoBehaviour
     readonly List<GameObject> courseRows = new List<GameObject>();
     bool courseMode;
     bool isCollapsed;
+    public bool IsCollapsed => isCollapsed;
     float targetX, shownX;
     bool built;
     TMP_Text teleportHintText;
