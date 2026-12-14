@@ -17,7 +17,10 @@ public class CampusStoryDirector : MonoBehaviour
 
     GameObject tempMrTanActor;
     GameObject tempNimbusActor;
+    bool usingSceneCutsceneActors;
     Transform cachedPlayer;
+    BoxCollider2D corridorTipTrigger;
+    BoxCollider2D intersectionTrigger;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot()
@@ -50,6 +53,9 @@ public class CampusStoryDirector : MonoBehaviour
         talkedToLobbyNimbus = true;
         IsQuestHudUnlocked = true;
         IsFullTeleportUnlocked = true;
+        // clear nimbus guide objective once player has talked to him in the lobby
+        if (QuestNavigator.Instance != null && QuestNavigator.Instance.TrackedQuest == EndGameFlow.MeetNimbus)
+            QuestNavigator.Instance.Track(null);
         ApplyNpc("NPC - Lobby Guide", GetNimbusReminderLines());
     }
 
@@ -74,6 +80,8 @@ public class CampusStoryDirector : MonoBehaviour
     void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         cachedPlayer = null;
+        corridorTipTrigger = null;
+        intersectionTrigger = null;
         ApplyAllNpcScriptsInScene();
         TryTriggerIfGameActive();
     }
@@ -133,18 +141,35 @@ public class CampusStoryDirector : MonoBehaviour
         }
         if (cachedPlayer == null) return;
 
+        if (corridorTipTrigger == null)
+        {
+            var go = GameObject.Find("Trigger_CorridorQuestTip");
+            if (go != null) corridorTipTrigger = go.GetComponent<BoxCollider2D>();
+        }
+        if (intersectionTrigger == null)
+        {
+            var go = GameObject.Find("Trigger_IntersectionPan");
+            if (go != null) intersectionTrigger = go.GetComponent<BoxCollider2D>();
+        }
+
         Vector3 pos = cachedPlayer.position;
 
-        // step two unlock top left quest button after player walks forward in corridor
-        if (!playedCorridorTip && pos.y > 18f && pos.x > -148.5f)
+        // step two unlock top left quest button after player reaches corridor trigger
+        bool hitCorridorTip = corridorTipTrigger != null
+            ? corridorTipTrigger.bounds.Contains(new Vector3(pos.x, pos.y, corridorTipTrigger.bounds.center.z))
+            : (pos.y > 18f && pos.x > -148.5f);
+        if (!playedCorridorTip && hitCorridorTip)
         {
             playedCorridorTip = true;
             StartCoroutine(PlayCorridorQuestTipRoutine());
             return;
         }
 
-        // step three pan down to nimbus when player reaches the corridor intersection
-        if (!playedIntersectionCutscene && pos.x >= -121f && pos.x <= -109f && pos.y >= 17f && pos.y <= 26.5f)
+        // step three pan down to nimbus when player reaches intersection trigger
+        bool hitIntersection = intersectionTrigger != null
+            ? intersectionTrigger.bounds.Contains(new Vector3(pos.x, pos.y, intersectionTrigger.bounds.center.z))
+            : (pos.x >= -121f && pos.x <= -109f && pos.y >= 17f && pos.y <= 26.5f);
+        if (!playedIntersectionCutscene && hitIntersection)
         {
             playedIntersectionCutscene = true;
             StartCoroutine(PlayIntersectionCutsceneRoutine());
@@ -300,16 +325,71 @@ public class CampusStoryDirector : MonoBehaviour
             waitForCompletion = true
         });
 
+        var line2 = new DialogueLine
+        {
+            speakerName = "Narrator",
+            sentence = "Follow the blue path dots and yellow arrow on your top-right minimap to reach him.",
+            displayMode = DialogueDisplayMode.Narrator,
+            typingSpeed = 0.024f
+        };
+
         bool done = false;
-        dm.StartDialogue(new List<DialogueLine> { line }, () => done = true);
+        dm.StartDialogue(new List<DialogueLine> { line, line2 }, () => done = true);
         while (!done) yield return null;
+
+        // set minimap pathfinding objective to nimbus in the lobby
+        if (QuestNavigator.Instance != null)
+            QuestNavigator.Instance.Track(EndGameFlow.MeetNimbus);
     }
 
     void SpawnCorridorActors(Vector3 nimbusPos, Vector3 tanPos)
     {
         CleanupTempActors();
+
+        // prefer real scene cutscene objects so sprites render in full color
+        var sceneRoot = GameObject.Find("[OpeningCutsceneObjects]");
+        if (sceneRoot != null)
+        {
+            var nT = sceneRoot.transform.Find("Cutscene_Nimbus");
+            var tT = sceneRoot.transform.Find("Cutscene_MrTan");
+            if (nT != null && tT != null)
+            {
+                usingSceneCutsceneActors = true;
+                tempNimbusActor = nT.gameObject;
+                tempMrTanActor = tT.gameObject;
+                tempNimbusActor.transform.position = nimbusPos;
+                tempMrTanActor.transform.position = tanPos;
+                tempNimbusActor.SetActive(true);
+                tempMrTanActor.SetActive(true);
+                ResetActorBody(tempNimbusActor, false);
+                ResetActorBody(tempMrTanActor, true);
+                CharacterContactShadow.AttachToRoot(tempNimbusActor);
+                CharacterContactShadow.AttachToRoot(tempMrTanActor);
+                return;
+            }
+        }
+
+        usingSceneCutsceneActors = false;
         tempNimbusActor = CloneNpcActor("NPC - Lobby Guide", "Cutscene_Nimbus", nimbusPos, flipX: false);
         tempMrTanActor = CloneNpcActor("NPC 3 - Mr. Tan", "Cutscene_MrTan", tanPos, flipX: true);
+    }
+
+    void ResetActorBody(GameObject actor, bool flipX)
+    {
+        if (actor == null) return;
+        actor.layer = 0;
+        var body = actor.transform.Find("Body");
+        if (body != null)
+        {
+            body.gameObject.layer = 0;
+            var sr = body.GetComponent<SpriteRenderer>();
+            if (sr != null)
+            {
+                sr.color = Color.white;
+                sr.flipX = flipX;
+                sr.sortingOrder = 22;
+            }
+        }
     }
 
     GameObject CloneNpcActor(string sourceName, string actorName, Vector3 startPos, bool flipX)
@@ -383,14 +463,17 @@ public class CampusStoryDirector : MonoBehaviour
         }
         if (tempMrTanActor != null)
         {
-            Destroy(tempMrTanActor);
+            if (usingSceneCutsceneActors) tempMrTanActor.SetActive(false);
+            else Destroy(tempMrTanActor);
             tempMrTanActor = null;
         }
         if (tempNimbusActor != null)
         {
-            Destroy(tempNimbusActor);
+            if (usingSceneCutsceneActors) tempNimbusActor.SetActive(false);
+            else Destroy(tempNimbusActor);
             tempNimbusActor = null;
         }
+        usingSceneCutsceneActors = false;
     }
 
     List<DialogueLine> BuildCorridorOpeningLines(Vector3 playerEntryStop, Vector3 exitRight)

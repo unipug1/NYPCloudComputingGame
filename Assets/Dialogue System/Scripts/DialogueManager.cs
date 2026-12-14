@@ -113,6 +113,7 @@ public class DialogueManager : MonoBehaviour
     private RectTransform portraitContainerRect;
     private CanvasGroup portraitContainerGroup;
     private Image portraitPixelShadowImage;
+    private RectTransform portraitPixelShadowRect;
     private RectTransform nameTextRect;
     private RectTransform sentenceTextRect;
 
@@ -413,6 +414,7 @@ public class DialogueManager : MonoBehaviour
         if (portraitPixelShadowImage != null)
         {
             // visible dark grey silhouette so it stands out over dark walls and bars
+            portraitPixelShadowRect = portraitPixelShadowImage.rectTransform;
             portraitPixelShadowImage.color = new Color32(72, 82, 108, 225);
             portraitPixelShadowImage.preserveAspect = true;
             portraitPixelShadowImage.type = Image.Type.Simple;
@@ -898,11 +900,16 @@ public class DialogueManager : MonoBehaviour
             if (portraitAnimRoutine != null) StopCoroutine(portraitAnimRoutine);
             if (animateStandalone)
             {
-                portraitAnimRoutine = StartCoroutine(AnimatePortraitFromBottom());
+                portraitAnimRoutine = StartCoroutine(AnimatePortraitChangeAndShadow());
             }
-            else if (cinematicPortraitRect != null)
+            else
             {
-                cinematicPortraitRect.anchoredPosition = portraitRestingPos;
+                if (cinematicPortraitRect != null) cinematicPortraitRect.anchoredPosition = portraitRestingPos;
+                if (portraitPixelShadowRect != null)
+                {
+                    portraitPixelShadowRect.offsetMin = new Vector2(-14f, -10f);
+                    portraitPixelShadowRect.offsetMax = new Vector2(-14f, -10f);
+                }
             }
         }
         else
@@ -951,13 +958,19 @@ public class DialogueManager : MonoBehaviour
         SyncPortraitSprite(activeBlinkFrames[0]);
     }
 
-    private IEnumerator AnimatePortraitFromBottom()
+    private IEnumerator AnimatePortraitChangeAndShadow()
     {
-        // slide portrait upward from the bottom edge without fading out
+        // slide new portrait left to right then slide dark grey shadow out to offset
         if (cinematicPortraitRect == null) yield break;
-        Vector2 startPos = portraitRestingPos + new Vector2(0f, -64f);
+        Vector2 startPos = portraitRestingPos + new Vector2(-portraitSlideDistance, 0f);
         Vector2 targetPos = portraitRestingPos;
         cinematicPortraitRect.anchoredPosition = startPos;
+
+        if (portraitPixelShadowRect != null)
+        {
+            portraitPixelShadowRect.offsetMin = Vector2.zero;
+            portraitPixelShadowRect.offsetMax = Vector2.zero;
+        }
 
         float elapsed = 0f;
         while (elapsed < portraitAnimDuration)
@@ -967,8 +980,25 @@ public class DialogueManager : MonoBehaviour
             cinematicPortraitRect.anchoredPosition = Vector2.LerpUnclamped(startPos, targetPos, progress);
             yield return null;
         }
-
         cinematicPortraitRect.anchoredPosition = targetPos;
+
+        if (portraitPixelShadowRect != null)
+        {
+            Vector2 targetOff = new Vector2(-14f, -10f);
+            float shElapsed = 0f;
+            while (shElapsed < shadowAnimDuration)
+            {
+                shElapsed += Time.unscaledDeltaTime;
+                float p = shadowCurve.Evaluate(Mathf.Clamp01(shElapsed / shadowAnimDuration));
+                Vector2 cur = Vector2.LerpUnclamped(Vector2.zero, targetOff, p);
+                portraitPixelShadowRect.offsetMin = cur;
+                portraitPixelShadowRect.offsetMax = cur;
+                yield return null;
+            }
+            portraitPixelShadowRect.offsetMin = targetOff;
+            portraitPixelShadowRect.offsetMax = targetOff;
+        }
+
         portraitAnimRoutine = null;
     }
 
