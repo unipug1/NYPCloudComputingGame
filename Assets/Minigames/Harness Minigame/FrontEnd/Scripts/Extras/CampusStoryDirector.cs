@@ -14,6 +14,8 @@ public class CampusStoryDirector : MonoBehaviour
     static bool playedCorridorTip;
     static bool playedIntersectionCutscene;
     static bool talkedToLobbyNimbus;
+    static bool appliedNimbusEnding;
+    static readonly HashSet<string> arrivedStations = new HashSet<string>();
 
     GameObject tempMrTanActor;
     GameObject tempNimbusActor;
@@ -37,6 +39,8 @@ public class CampusStoryDirector : MonoBehaviour
         playedCorridorTip = false;
         playedIntersectionCutscene = false;
         talkedToLobbyNimbus = false;
+        appliedNimbusEnding = false;
+        arrivedStations.Clear();
         IsOpeningCutsceneRunning = false;
         IsQuestHudUnlocked = false;
         IsFullTeleportUnlocked = false;
@@ -127,12 +131,20 @@ public class CampusStoryDirector : MonoBehaviour
     void Update()
     {
         if (!playedOpeningThisSession || IsOpeningCutsceneRunning) return;
+        if (ScreenFader.IsTransitioning) return;
         if (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning) return;
         if (OHPopup.IsOpen || PauseMenu.IsPaused || PauseMenu.MapOpen) return;
 
         var nav = QuestNavigator.Instance;
         string mapScene = nav != null ? nav.mapSceneName : "newmap";
         if (SceneManager.GetActiveScene().name != mapScene) return;
+
+        // swap lobby nimbus to relieved ending wrap up once all three main quests are done
+        if (EndGameFlow.WaitingForNimbus && !appliedNimbusEnding)
+        {
+            appliedNimbusEnding = true;
+            ApplyNpc("NPC - Lobby Guide", GetNimbusEndingLines());
+        }
 
         if (cachedPlayer == null)
         {
@@ -173,7 +185,150 @@ public class CampusStoryDirector : MonoBehaviour
         {
             playedIntersectionCutscene = true;
             StartCoroutine(PlayIntersectionCutsceneRoutine());
+            return;
         }
+
+        // trigger once per station arrival greeting when player enters a minigame room
+        TryTriggerStationArrival(pos);
+    }
+
+    void TryTriggerStationArrival(Vector3 playerPos)
+    {
+        MapZone playerZone = MapZone.At(playerPos);
+        if (playerZone == null) return;
+
+        TryStationArrivalCheck(playerZone, playerPos, "Station - Wire Game", "Wire Game", "Network Technician",
+            new[]
+            {
+                "Oh hey! Did Nimbus send you over from the lobby?",
+                "Half the network rack cables got knocked loose during setup and our booth screens are dead.",
+                "Walk over to my rack when you are ready and I will show you how to patch them back in!"
+            });
+
+        TryStationArrivalCheck(playerZone, playerPos, "Station - File Transfer", "Download/Upload Game", "Archie",
+            new[]
+            {
+                "Whoa, a visitor! Wait, did Nimbus send you to help with our showcase videos?",
+                "Everything is totally fine, except all our Open House uploads got jammed mid transfer.",
+                "Come over to my desk when you are ready and let us push these files up to the cloud!"
+            });
+
+        TryStationArrivalCheck(playerZone, playerPos, "NPC 1 - Server Admin", "LLM Game", "Ray",
+            new[]
+            {
+                "Psst! Over here! Did Nimbus send you to help with BYTE?",
+                "I kinda locked myself out of the Server Room right when BYTE crashed, and Mr. Tan is right there.",
+                "Come talk to me by my spot when you are ready so I can fill you in!"
+            });
+
+        TryStationArrivalCheck(playerZone, playerPos, "Station - Harness Game", "Harness Game", "Pixel",
+            new[]
+            {
+                "Heya! Guessing Nimbus sent you to check on our booth website?",
+                "It is throwing Error 503 right now, so we are rebuilding it with an AI harness.",
+                "Come over to my table when you are ready and I will walk you through it."
+            });
+    }
+
+    void TryStationArrivalCheck(MapZone playerZone, Vector3 playerPos, string npcObjName, string questName, string speaker, string[] speech)
+    {
+        if (arrivedStations.Contains(npcObjName)) return;
+        if (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning) return;
+
+        var qm = QuestManager.Instance;
+        if (qm != null)
+        {
+            var q = qm.quests.Find(x => x.questName == questName);
+            if (q != null && q.completed)
+            {
+                arrivedStations.Add(npcObjName);
+                return;
+            }
+        }
+
+        var npc = GameObject.Find(npcObjName);
+        if (npc == null || !npc.activeInHierarchy) return;
+        if (MapZone.At(npc.transform.position) != playerZone) return;
+
+        arrivedStations.Add(npcObjName);
+        StartCoroutine(PlayStationArrivalCutscene(npc, npcObjName, speaker, speech));
+    }
+
+    IEnumerator PlayStationArrivalCutscene(GameObject npc, string actorKey, string speaker, string[] speech)
+    {
+        var dm = DialogueManager.Instance;
+        if (dm == null || npc == null || cachedPlayer == null || speech == null || speech.Length == 0) yield break;
+
+        Vector3 npcOrigin = npc.transform.position;
+        Vector3 playerPos = cachedPlayer.position;
+        Vector3 delta = npcOrigin - playerPos;
+        float dist = delta.magnitude;
+        Vector3 dir = dist > 0.01f ? (delta / dist) : Vector3.right;
+        Vector3 approachPos = dist > 1.7f ? (playerPos + dir * 1.45f) : npcOrigin;
+        approachPos.z = npcOrigin.z;
+        float walkDur = Mathf.Clamp(Vector2.Distance(npcOrigin, approachPos) / 4.2f, 0.45f, 1.35f);
+
+        dm.RegisterCutsceneActor("Player", cachedPlayer.gameObject);
+        dm.RegisterCutsceneActor(actorKey, npc);
+
+        var lines = new List<DialogueLine>();
+        for (int i = 0; i < speech.Length; i++)
+        {
+            var line = QuestNpcState.Line(speaker, speech[i]);
+            if (i == 0 && Vector2.Distance(npcOrigin, approachPos) > 0.2f)
+            {
+                line.cutsceneEvents.Add(new DialogueCutsceneEvent
+                {
+                    type = CutsceneEventType.MoveNpc,
+                    timing = CutsceneEventTiming.BeforeLine,
+                    targetName = actorKey,
+                    targetPosition = new Vector2(approachPos.x, approachPos.y),
+                    duration = walkDur,
+                    waitForCompletion = true
+                });
+                line.cutsceneEvents.Add(new DialogueCutsceneEvent
+                {
+                    type = CutsceneEventType.FaceNpc,
+                    timing = CutsceneEventTiming.BeforeLine,
+                    targetName = actorKey,
+                    lookDirection = new Vector2(playerPos.x - approachPos.x, playerPos.y - approachPos.y),
+                    waitForCompletion = false
+                });
+                line.cutsceneEvents.Add(new DialogueCutsceneEvent
+                {
+                    type = CutsceneEventType.FaceNpc,
+                    timing = CutsceneEventTiming.BeforeLine,
+                    targetName = "Player",
+                    lookDirection = new Vector2(approachPos.x - playerPos.x, approachPos.y - playerPos.y),
+                    waitForCompletion = false
+                });
+            }
+            if (i == speech.Length - 1 && Vector2.Distance(npcOrigin, approachPos) > 0.2f)
+            {
+                line.cutsceneEvents.Add(new DialogueCutsceneEvent
+                {
+                    type = CutsceneEventType.MoveNpc,
+                    timing = CutsceneEventTiming.AfterLine,
+                    targetName = actorKey,
+                    targetPosition = new Vector2(npcOrigin.x, npcOrigin.y),
+                    duration = walkDur,
+                    waitForCompletion = true
+                });
+                line.cutsceneEvents.Add(new DialogueCutsceneEvent
+                {
+                    type = CutsceneEventType.FaceNpc,
+                    timing = CutsceneEventTiming.AfterLine,
+                    targetName = actorKey,
+                    lookDirection = new Vector2(playerPos.x - npcOrigin.x, playerPos.y - npcOrigin.y),
+                    waitForCompletion = false
+                });
+            }
+            lines.Add(line);
+        }
+
+        bool done = false;
+        dm.StartDialogue(lines, () => done = true);
+        while (!done) yield return null;
     }
 
     IEnumerator PlayCorridorOpeningRoutine()
@@ -607,8 +762,21 @@ public class CampusStoryDirector : MonoBehaviour
         };
     }
 
+    public static List<DialogueLine> GetNimbusEndingLines()
+    {
+        // relieved ending wrap up played before nimbus finish triggers bonus and hall of fame
+        return new List<DialogueLine>
+        {
+            QuestNpcState.Line("Nimbus", "Wait... hold on. Look at the Cloud Network bar—everything is actually back at 100 percent?!"),
+            QuestNpcState.Line("Nimbus", "The booth screens, showcase videos, and BYTE are all running cleanly right before the crowds hit!"),
+            QuestNpcState.Line("Nimbus", "I cannot believe you pulled that off. I think I might actually get to take a nap after Open House."),
+            QuestNpcState.Line("Nimbus", "Seriously, thank you so much for saving our showcase today. You definitely belong in NYP SIT!")
+        };
+    }
+
     public static List<DialogueLine> GetNimbusBriefing()
     {
+        if (EndGameFlow.WaitingForNimbus) return GetNimbusEndingLines();
         return talkedToLobbyNimbus ? GetNimbusReminderLines() : GetNimbusFirstLobbyLines();
     }
 
@@ -629,7 +797,15 @@ public class CampusStoryDirector : MonoBehaviour
             var trig = lobbyNimbus.GetComponent<DialogueTrigger>();
             if (trig != null)
             {
-                trig.SetLines(talkedToLobbyNimbus ? GetNimbusReminderLines() : GetNimbusFirstLobbyLines());
+                if (EndGameFlow.WaitingForNimbus)
+                {
+                    appliedNimbusEnding = true;
+                    trig.SetLines(GetNimbusEndingLines());
+                }
+                else
+                {
+                    trig.SetLines(talkedToLobbyNimbus ? GetNimbusReminderLines() : GetNimbusFirstLobbyLines());
+                }
                 trig.AddCompletionListener(OnLobbyNimbusTalked);
             }
         }

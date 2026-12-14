@@ -100,6 +100,7 @@ public class DialogueTrigger : MonoBehaviour
 
         if (triggerMode == TriggerMode.OnInteractKey && playerIsInside && (!hasTriggered || !triggerOnlyOnce))
         {
+            if (ScreenFader.IsTransitioning) return;
             if (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning) return;
 
             bool interactPressed = false;

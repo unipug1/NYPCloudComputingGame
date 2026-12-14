@@ -36,7 +36,7 @@ public class MinimapManager : MonoBehaviour
     {
         // toggle map UI with 'M' key
         bool locked = (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning)
-                      || PauseMenu.IsPaused || OHPopup.IsOpen;
+                      || ScreenFader.IsTransitioning || PauseMenu.IsPaused || OHPopup.IsOpen;
         if (!locked && Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame && !TypingGuard.IsTyping)
             ToggleMap();
 
@@ -51,7 +51,7 @@ public class MinimapManager : MonoBehaviour
     public void ToggleMap()
     {
         if ((DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning)
-            || PauseMenu.IsPaused || OHPopup.IsOpen)
+            || ScreenFader.IsTransitioning || PauseMenu.IsPaused || OHPopup.IsOpen)
             return;
         bool isActive = !mapUIPanel.activeSelf;
         mapUIPanel.SetActive(isActive);

@@ -27,6 +27,7 @@ public class ScreenFader : MonoBehaviour
     public float minHold = 0.45f;      // keep emblem + loading text visible cleanly after load
 
     public bool Busy { get; private set; }
+    public static bool IsTransitioning => Instance != null && Instance.Busy;
 
     Material pixelWipeMat;
     Image transitionEmblem;
@@ -94,6 +95,8 @@ public class ScreenFader : MonoBehaviour
     {
         if (group == null) { move?.Invoke(); return; }
         if (Busy) return;
+        // lock gameplay input immediately without freezing time scale
+        Busy = true;
         StartCoroutine(TeleportRoutine(move));
     }
 
@@ -134,6 +137,8 @@ public class ScreenFader : MonoBehaviour
     {
         if (group == null) { SceneManager.LoadScene(scene); return; }
         if (Busy) return;
+        // lock gameplay input immediately during scene change without pausing time
+        Busy = true;
         StartCoroutine(LoadRoutine(scene, text));
     }
 

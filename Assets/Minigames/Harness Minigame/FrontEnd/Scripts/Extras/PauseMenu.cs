@@ -44,9 +44,10 @@ public class PauseMenu : MonoBehaviour
         var fe = FrontEndUI.Instance;
         bool onHome = fe != null && fe.frontEndRoot != null && fe.frontEndRoot.activeInHierarchy;
         bool inDialogue = DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning;
+        bool transitioning = ScreenFader.IsTransitioning;
         if (pauseButton != null)
         {
-            pauseButton.SetActive(!onHome && !IsPaused && !MapOpen && !inDialogue);
+            pauseButton.SetActive(!onHome && !IsPaused && !MapOpen && !inDialogue && !transitioning);
             if (pauseBtnRect != null)
             {
                 bool mobile = MobileControls.IsMobileActive;
@@ -60,7 +61,7 @@ public class PauseMenu : MonoBehaviour
         {
             escHintObj.SetActive(!MobileControls.IsMobileActive);
         }
-        if (onHome && !IsPaused) return;
+        if ((onHome || transitioning) && !IsPaused) return;
 
 #if ENABLE_INPUT_SYSTEM
         var kb = UnityEngine.InputSystem.Keyboard.current;

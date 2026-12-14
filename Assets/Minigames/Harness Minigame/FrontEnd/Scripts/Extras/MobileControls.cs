@@ -183,6 +183,7 @@ public class MobileControls : MonoBehaviour
         bool inDialogue = DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning;
         bool blocked = onHome
             || inDialogue
+            || ScreenFader.IsTransitioning
             || PauseMenu.IsPaused
             || PauseMenu.MapOpen
             || OHPopup.IsOpen

@@ -188,6 +188,7 @@ public class QuestPanelUI : MonoBehaviour
 
     void Select(Row row)
     {
+        if (ScreenFader.IsTransitioning) return;
         if (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning) return;
         if (!CampusStoryDirector.IsFullTeleportUnlocked)
         {
@@ -250,12 +251,12 @@ public class QuestPanelUI : MonoBehaviour
     // ---------------- collapse / expand ----------------
     public void Collapse()
     {
-        if (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning) return;
+        if (ScreenFader.IsTransitioning || (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning)) return;
         SetCollapsed(true, false);
     }
     public void Expand()
     {
-        if (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning) return;
+        if (ScreenFader.IsTransitioning || (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning)) return;
         SetCollapsed(false, false);
     }
 
