@@ -117,6 +117,7 @@ public class PauseMenu : MonoBehaviour
         AccountManager.LogOut();
         GuidedTutorial.ResetForNewVisitor();
         CampusStoryDirector.ResetForNewVisitor();
+        CampusClueSystem.ResetForNewVisitor();
         if (QuestNavigator.Instance != null) QuestNavigator.Instance.ClearReturnPositions();
         QuestNpcState.ResetSteps();
         EndGameFlow.ResetState();
