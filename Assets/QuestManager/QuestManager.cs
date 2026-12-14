@@ -37,9 +37,9 @@ public class QuestManager : MonoBehaviour
     // The CloudNetworkMeter (progress bar)
     public CloudNetworkMeter meter;
 
-    // bonus quests by name (also tick "optional" on the quest). Not needed for 100% or to finish the game.
-    public static readonly string[] OptionalQuests = { "Harness Game" };
-    public static bool IsOptional(Quest q) => q != null && (q.optional || System.Array.IndexOf(OptionalQuests, q.questName) >= 0);
+    // harness is now a required main quest so all four main quests count for twenty five percent each
+    public static readonly string[] OptionalQuests = new string[0];
+    public static bool IsOptional(Quest q) => q != null && q.optional && q.questName != "Harness Game" && System.Array.IndexOf(OptionalQuests, q.questName) >= 0;
     public bool IsOptional(string questName) => IsOptional(quests.Find(x => x.questName == questName));
 
     // Fired whenever a quest is completed or progress is loaded (quest panel listens to this)
@@ -119,6 +119,13 @@ public class QuestManager : MonoBehaviour
     {
         if (meter == null || quests.Count == 0) return;
         meter.SetValue(Progress);
+    }
+
+    // returns true once the first three main quests are completed before harness
+    public bool FirstThreeMainQuestsDone()
+    {
+        List<Quest> firstThree = quests.FindAll(q => q.type == QuestType.Main && !IsOptional(q) && !q.unlockAfterOthers);
+        return firstThree.Count > 0 && firstThree.TrueForAll(q => q.completed);
     }
 
     public bool AllMainQuestsDone()

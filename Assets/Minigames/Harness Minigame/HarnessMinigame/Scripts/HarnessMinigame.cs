@@ -55,7 +55,7 @@ public class HarnessMinigame : MonoBehaviour
     // ---------- state ----------
     int role = -1, brief = -1, rules = -1, topic = -1, vibe = -1, colour = -1;
     readonly List<int> must = new List<int>();
-    bool questDone, generating;
+    bool questDone, generating, reachedHandoff;
     MinigameHint hint;
     Sprite[] pages;          // 27 preview pages, index = role*9 + brief*3 + rules
     Sprite screenEmpty, screenLoading;
@@ -179,15 +179,22 @@ public class HarnessMinigame : MonoBehaviour
     {
         role = brief = rules = topic = vibe = colour = -1;
         must.Clear();
+        reachedHandoff = false;
         // start at the story screen, or the builder if this scene has no story panel
         if (storyPanel != null) ShowOnly(storyPanel);
         else GoToBuilder();
     }
 
-    // "Back to the game" button: leave the Harness scene and go back to the map
+    // back to the game button completes harness once the player reaches the final handoff screen
     public void Close()
     {
+        bool finished = reachedHandoff || (handoffPanel != null && handoffPanel.activeInHierarchy);
         ShowOnly(null);
+        if (finished && !questDone)
+        {
+            CompleteQuest();
+            return;
+        }
         if (QuestNavigator.Instance != null) QuestNavigator.ExitToMap();
     }
 
@@ -336,6 +343,7 @@ public class HarnessMinigame : MonoBehaviour
     public void BuildItForReal()
     {
         if (!TemplateDone) { if (yourTurnError) yourTurnError.text = "Pick an option in every section first."; return; }
+        reachedHandoff = true;
         ShowOnly(handoffPanel);
         if (handoffPromptText) handoffPromptText.text = BuildPrompt(true);
     }

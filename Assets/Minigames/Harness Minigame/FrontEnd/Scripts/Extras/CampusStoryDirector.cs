@@ -14,6 +14,7 @@ public class CampusStoryDirector : MonoBehaviour
     static bool playedCorridorTip;
     static bool playedIntersectionCutscene;
     static bool talkedToLobbyNimbus;
+    static bool playedHarnessUnlockLine;
     static bool appliedNimbusEnding;
     static readonly HashSet<string> arrivedStations = new HashSet<string>();
 
@@ -39,6 +40,7 @@ public class CampusStoryDirector : MonoBehaviour
         playedCorridorTip = false;
         playedIntersectionCutscene = false;
         talkedToLobbyNimbus = false;
+        playedHarnessUnlockLine = false;
         appliedNimbusEnding = false;
         arrivedStations.Clear();
         IsOpeningCutsceneRunning = false;
@@ -139,11 +141,20 @@ public class CampusStoryDirector : MonoBehaviour
         string mapScene = nav != null ? nav.mapSceneName : "newmap";
         if (SceneManager.GetActiveScene().name != mapScene) return;
 
-        // swap lobby nimbus to relieved ending wrap up once all three main quests are done
+        // swap lobby nimbus to relieved ending wrap up once all four main quests are done
         if (EndGameFlow.WaitingForNimbus && !appliedNimbusEnding)
         {
             appliedNimbusEnding = true;
             ApplyNpc("NPC - Lobby Guide", GetNimbusEndingLines());
+        }
+
+        // play a short narrator line once the first three quests are done and only harness is left
+        var qmCheck = QuestManager.Instance;
+        if (!playedHarnessUnlockLine && qmCheck != null && qmCheck.FirstThreeMainQuestsDone() && !qmCheck.IsCompleted("Harness Game"))
+        {
+            playedHarnessUnlockLine = true;
+            StartCoroutine(PlayHarnessUnlockLineRoutine());
+            return;
         }
 
         if (cachedPlayer == null)
@@ -271,9 +282,12 @@ public class CampusStoryDirector : MonoBehaviour
         dm.RegisterCutsceneActor("Player", cachedPlayer.gameObject);
         dm.RegisterCutsceneActor(actorKey, npc);
 
-        // build obstacle avoiding waypoints to the player and back to station
+        // build obstacle avoiding waypoints to the player and reverse them for the walk back
         var toPlayerWaypoints = PathGuide.FindWalkableWaypoints(npcOrigin, approachPos);
-        var returnWaypoints = PathGuide.FindWalkableWaypoints(approachPos, npcOrigin);
+        var returnWaypoints = new List<Vector2>();
+        for (int w = toPlayerWaypoints.Count - 2; w >= 0; w--)
+            returnWaypoints.Add(toPlayerWaypoints[w]);
+        returnWaypoints.Add(new Vector2(npcOrigin.x, npcOrigin.y));
 
         var lines = new List<DialogueLine>();
         for (int i = 0; i < speech.Length; i++)
@@ -317,7 +331,7 @@ public class CampusStoryDirector : MonoBehaviour
             }
             if (i == speech.Length - 1 && Vector2.Distance(npcOrigin, approachPos) > 0.25f)
             {
-                Vector2 prev = new Vector2(approachPos.x, approachPos.y);
+                Vector2 prev = toPlayerWaypoints.Count > 0 ? toPlayerWaypoints[toPlayerWaypoints.Count - 1] : new Vector2(approachPos.x, approachPos.y);
                 for (int w = 0; w < returnWaypoints.Count; w++)
                 {
                     Vector2 wp = returnWaypoints[w];
@@ -515,6 +529,30 @@ public class CampusStoryDirector : MonoBehaviour
         // set minimap pathfinding objective to nimbus in the lobby
         if (QuestNavigator.Instance != null)
             QuestNavigator.Instance.Track(EndGameFlow.MeetNimbus);
+    }
+
+    IEnumerator PlayHarnessUnlockLineRoutine()
+    {
+        var dm = DialogueManager.Instance;
+        if (dm == null) yield break;
+
+        var lines = new List<DialogueLine>
+        {
+            new DialogueLine
+            {
+                speakerName = "Narrator",
+                sentence = "Only Pixel's Harness station is left. Finish that and the e-certificate is mine!",
+                displayMode = DialogueDisplayMode.Narrator,
+                typingSpeed = 0.024f
+            }
+        };
+
+        bool done = false;
+        dm.StartDialogue(lines, () => done = true);
+        while (!done) yield return null;
+
+        if (QuestNavigator.Instance != null)
+            QuestNavigator.Instance.Track("Harness Game");
     }
 
     void SpawnCorridorActors(Vector3 nimbusPos, Vector3 tanPos)
@@ -776,8 +814,8 @@ public class CampusStoryDirector : MonoBehaviour
         {
             QuestNpcState.Line("Nimbus", "Oh, it is you from the hallway! Sorry about panicking earlier, I am Nimbus from the Cloud Computing Club."),
             QuestNpcState.Line("Nimbus", "Wait... you actually know a bit about computers and want to help us fix the showcase?"),
-            QuestNpcState.Line("Nimbus", "Seriously?! You are a lifesaver. Three stations broke around Level 3, plus Pixel's bonus website demo."),
-            QuestNpcState.Line("Nimbus", "Bring the NYP Cloud back to 100 percent and you unlock the Hall of Fame and your Open House e-certificate!"),
+            QuestNpcState.Line("Nimbus", "Seriously?! You are a lifesaver. Three stations broke around Level 3, and Pixel's booth website needs them back up before she can rebuild it."),
+            QuestNpcState.Line("Nimbus", "Fix all four stations to bring the NYP Cloud back to 100 percent and unlock the Hall of Fame and your Open House e-certificate!"),
             QuestNpcState.Line("Nimbus", "I unlocked all rooms in your top-left Quest and Teleport menu. Check around campus for clues too!")
         };
     }
@@ -788,7 +826,7 @@ public class CampusStoryDirector : MonoBehaviour
         return new List<DialogueLine>
         {
             QuestNpcState.Line("Nimbus", "Wait... hold on. Look at the Cloud Network bar—everything is actually back at 100 percent?!"),
-            QuestNpcState.Line("Nimbus", "The booth screens, showcase videos, and BYTE are all running cleanly right before the crowds hit!"),
+            QuestNpcState.Line("Nimbus", "The booth screens, showcase videos, BYTE, and Pixel's booth website are all running cleanly right before the crowds hit!"),
             QuestNpcState.Line("Nimbus", "I cannot believe you pulled that off. I think I might actually get to take a nap after Open House."),
             QuestNpcState.Line("Nimbus", "Seriously, thank you so much for saving our showcase today. You definitely belong in NYP SIT!")
         };

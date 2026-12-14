@@ -58,26 +58,28 @@ public class EndGameFlow : MonoBehaviour
         if (Announced || HallLocked) yield break;
         Announced = true;
         WaitingForNimbus = true;
-        // let visitors teleport straight to lobby nimbus or walk using the minimap
+        // let visitors jump straight to lobby nimbus or stay and use the flashing button later
         OHPopup.Ask("ALL QUESTS COMPLETE!",
-            "You brought the whole NYP Cloud back online - amazing work, Junior Cloud Engineer!\n\n" +
-            "Head back to <b>Nimbus in the Lobby</b> to finish your visit.",
-            "Teleport to Nimbus", "I'll walk",
-            () =>
-            {
-                var nav = QuestNavigator.Instance;
-                var area = MapArea.ForQuest(MeetNimbus);
-                if (area != null)
-                {
-                    PlayerTeleport.To(area.SpawnPosition + new Vector3(0f, -1.3f, 0f), "Lobby", true);
-                    if (nav != null) nav.Track(MeetNimbus);
-                }
-                else if (nav != null)
-                {
-                    nav.GoToQuest(MeetNimbus);
-                }
-            },
+            "You brought the whole NYP Cloud back to 100% - amazing work, Junior Cloud Engineer!\n\n" +
+            "Head back to <b>Nimbus in the Lobby</b> to wrap up your visit.",
+            "Go to Nimbus", "Stay here",
+            TeleportToNimbus,
             () => { if (QuestNavigator.Instance != null) QuestNavigator.Instance.Track(MeetNimbus); });
+    }
+
+    public static void TeleportToNimbus()
+    {
+        var nav = QuestNavigator.Instance;
+        var area = MapArea.ForQuest(MeetNimbus);
+        if (area != null)
+        {
+            PlayerTeleport.To(area.SpawnPosition + new Vector3(0f, -1.3f, 0f), "Lobby", true);
+            if (nav != null) nav.Track(MeetNimbus);
+        }
+        else if (nav != null)
+        {
+            nav.GoToQuest(MeetNimbus);
+        }
     }
 
     // NimbusFinish (lobby Nimbus): the chat after finishing everything ends -> the Hall of Fame choice
@@ -92,57 +94,22 @@ public class EndGameFlow : MonoBehaviour
     IEnumerator AskChoice()
     {
         yield return new WaitForSecondsRealtime(0.3f);
-        if (BonusLeft()) AskBonus(); else AskCourses();
+        AskCourses();
     }
 
-    static bool BonusLeft()
-    {
-        var qm = QuestManager.Instance;
-        return qm != null && qm.quests.Exists(q => QuestManager.IsOptional(q) && !q.completed && qm.IsUnlocked(q));
-    }
-
-    // 1. the optional Harness Game
-    void AskBonus()
-    {
-        // teleport player to the harness room instead of launching the minigame directly
-        OHPopup.Ask("BONUS GAME?",
-            "Thanks for saving the Open House!\n\n" +
-            "Want to visit Pixel for the bonus <b>Harness Game</b>? You brief an AI to rebuild the booth website - it's optional.",
-            "Go to Harness Room", "No thanks",
-            () =>
-            {
-                BonusAccepted = true;
-                var nav = QuestNavigator.Instance;
-                var area = MapArea.ForQuest("Harness Game");
-                if (area != null)
-                {
-                    PlayerTeleport.To(area.SpawnPosition, area.areaName, true);
-                    if (nav != null) nav.Track("Harness Game");
-                }
-                else if (nav != null)
-                {
-                    nav.GoToQuest("Harness Game");
-                }
-            },
-            () => StartCoroutine(AfterPopup(AskCourses)));
-    }
-
-    // 2. the courses (Hall of Fame)
+    // show hall of fame or end game choice after nimbus ending talk
     void AskCourses()
     {
-        OHPopup.Ask("EXPLORE THE COURSES?",
-            "Want to see the courses at NYP's School of Information Technology?\n\n" +
-            "Each room in the Hall of Fame is one course - pick one from the list to jump in and read about it. You'll have " +
-            Mathf.RoundToInt(HallSeconds / 60f) + " minutes, then the game resets for the next visitor.",
-            "Explore courses", "End game", StartHall, () => EndGame("Thanks for playing!"));
+        OHPopup.Ask("EXPLORE THE HALL OF FAME?",
+            "Want to visit the Hall of Fame and explore NYP's School of Information Technology courses?\n\n" +
+            "Pick any course from the list to jump in and read about it. You'll have " +
+            Mathf.RoundToInt(HallSeconds / 60f) + " minutes, or you can end and log out now.",
+            "Go to Hall of Fame", "End / Log Out", StartHall, () => EndGame("Thanks for playing!"));
     }
 
-    // QuestNavigator: back on the map after the bonus game (finished or not) -> ask about the courses
+    // kept for compatibility since harness is now a required main quest
     public static void AfterBonus()
     {
-        if (!BonusAccepted || Instance == null || HallLocked) return;
-        BonusAccepted = false;
-        Instance.StartCoroutine(Instance.AfterPopup(Instance.AskCourses, 1.2f));
     }
 
     // waits until no card / home screen is showing, then runs the next question

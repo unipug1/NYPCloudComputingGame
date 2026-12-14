@@ -41,6 +41,11 @@ public class MainHudPolish : MonoBehaviour
     Image dialogueBoxImg;
     Sprite[] dialogueAnimFrames;
 
+    RectTransform goToNimbusBtn;
+    Image goToNimbusImg;
+    TMP_Text goToNimbusLabel;
+    Sprite[] nimbusBtnFrames;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot()
     {
@@ -70,6 +75,10 @@ public class MainHudPolish : MonoBehaviour
             Resources.Load<Sprite>("PixelHUD/hud_dialogue_anim_0"),
             Resources.Load<Sprite>("PixelHUD/hud_dialogue_anim_1"),
             Resources.Load<Sprite>("PixelHUD/hud_dialogue_anim_2")
+        };
+        nimbusBtnFrames = new Sprite[] {
+            Resources.Load<Sprite>("PixelHUD/hud_btn_nimbus_0"),
+            Resources.Load<Sprite>("PixelHUD/hud_btn_nimbus_1")
         };
         BindHUD();
     }
@@ -295,6 +304,67 @@ public class MainHudPolish : MonoBehaviour
                 percentTxt.enableAutoSizing = false;
             }
         }
+
+        EnsureGoToNimbusButton(gameHud);
+    }
+
+    void EnsureGoToNimbusButton(Transform gameHud)
+    {
+        if (gameHud == null || goToNimbusBtn != null) return;
+
+        Transform existing = gameHud.Find("Btn_GoToNimbus");
+        GameObject go;
+        if (existing != null)
+        {
+            go = existing.gameObject;
+        }
+        else
+        {
+            go = new GameObject("Btn_GoToNimbus", typeof(RectTransform), typeof(Image), typeof(Button));
+            go.transform.SetParent(gameHud, false);
+        }
+
+        goToNimbusBtn = go.GetComponent<RectTransform>();
+        goToNimbusBtn.anchorMin = new Vector2(1f, 0f);
+        goToNimbusBtn.anchorMax = new Vector2(1f, 0f);
+        goToNimbusBtn.pivot = new Vector2(1f, 0f);
+        goToNimbusBtn.sizeDelta = new Vector2(340f, 78f);
+        goToNimbusBtn.anchoredPosition = new Vector2(-32f, 32f);
+
+        goToNimbusImg = go.GetComponent<Image>();
+        Sprite s0 = Resources.Load<Sprite>("PixelHUD/hud_btn_nimbus_0");
+        if (s0 != null)
+        {
+            goToNimbusImg.sprite = s0;
+            goToNimbusImg.type = Image.Type.Sliced;
+            goToNimbusImg.pixelsPerUnitMultiplier = 0.25f;
+            goToNimbusImg.color = Color.white;
+        }
+        else
+        {
+            goToNimbusImg.color = new Color32(28, 42, 74, 255);
+        }
+
+        var btn = go.GetComponent<Button>();
+        btn.transition = Selectable.Transition.None;
+        btn.onClick.RemoveAllListeners();
+        btn.onClick.AddListener(() =>
+        {
+            if (ScreenFader.IsTransitioning || PauseMenu.IsPaused || OHPopup.IsOpen) return;
+            if (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning) return;
+            EndGameFlow.TeleportToNimbus();
+        });
+
+        goToNimbusLabel = go.GetComponentInChildren<TMP_Text>(true);
+        if (goToNimbusLabel == null)
+        {
+            goToNimbusLabel = OHPopup.Text("Label", goToNimbusBtn, "GO TO NIMBUS", 28, new Color32(255, 224, 110, 255), TextAlignmentOptions.Center);
+            OHPopup.Place(goToNimbusLabel.rectTransform, Vector2.zero, Vector2.one, new Vector2(12f, 6f), new Vector2(-12f, -6f));
+            goToNimbusLabel.fontStyle = FontStyles.Bold;
+            goToNimbusLabel.raycastTarget = false;
+        }
+
+        go.SetActive(false);
     }
 
     void DecorateMinimap(MinimapManager mm)
@@ -513,6 +583,56 @@ public class MainHudPolish : MonoBehaviour
                 dialogueBoxImg.sprite = dialogueAnimFrames[fi];
                 dialogueBoxImg.type = Image.Type.Sliced;
                 dialogueBoxImg.pixelsPerUnitMultiplier = 0.25f;
+            }
+        }
+
+        // show flashing go to nimbus button once all four quests are complete and waiting for nimbus
+        if (goToNimbusBtn != null)
+        {
+            string mapName = QuestNavigator.Instance != null ? QuestNavigator.Instance.mapSceneName : "newmap";
+            bool showNimbusBtn = EndGameFlow.WaitingForNimbus && !hideAllHud && !inLLM && scene == mapName;
+            if (goToNimbusBtn.gameObject.activeSelf != showNimbusBtn)
+                goToNimbusBtn.gameObject.SetActive(showNimbusBtn);
+
+            if (showNimbusBtn)
+            {
+                if (mobile)
+                {
+                    // top right beside minimap on mobile so it never blocks the interact button
+                    goToNimbusBtn.anchorMin = new Vector2(1f, 1f);
+                    goToNimbusBtn.anchorMax = new Vector2(1f, 1f);
+                    goToNimbusBtn.pivot = new Vector2(1f, 1f);
+                    goToNimbusBtn.sizeDelta = new Vector2(320f, 74f);
+                    goToNimbusBtn.anchoredPosition = new Vector2(-372f - safePad.z, -148f - safePad.w);
+                }
+                else
+                {
+                    // bottom right on desktop and laptop
+                    goToNimbusBtn.anchorMin = new Vector2(1f, 0f);
+                    goToNimbusBtn.anchorMax = new Vector2(1f, 0f);
+                    goToNimbusBtn.pivot = new Vector2(1f, 0f);
+                    goToNimbusBtn.sizeDelta = new Vector2(340f, 78f);
+                    goToNimbusBtn.anchoredPosition = new Vector2(-32f, 32f);
+                }
+
+                int flashIdx = Mathf.FloorToInt(Time.unscaledTime * 2.5f) % 2;
+                if (goToNimbusImg != null && nimbusBtnFrames != null && nimbusBtnFrames.Length == 2 && nimbusBtnFrames[flashIdx] != null)
+                {
+                    if (goToNimbusImg.sprite != nimbusBtnFrames[flashIdx])
+                    {
+                        goToNimbusImg.sprite = nimbusBtnFrames[flashIdx];
+                        goToNimbusImg.type = Image.Type.Sliced;
+                        goToNimbusImg.pixelsPerUnitMultiplier = 0.25f;
+                    }
+                }
+                if (goToNimbusLabel != null)
+                {
+                    goToNimbusLabel.color = flashIdx == 0
+                        ? new Color32(255, 224, 110, 255)
+                        : new Color32(17, 25, 46, 255);
+                }
+                float pulse = 1f + 0.035f * Mathf.Sin(Time.unscaledTime * 6f);
+                goToNimbusBtn.localScale = new Vector3(pulse, pulse, 1f);
             }
         }
     }

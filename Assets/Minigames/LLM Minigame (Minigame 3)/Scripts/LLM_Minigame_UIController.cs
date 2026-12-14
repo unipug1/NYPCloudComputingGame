@@ -702,7 +702,7 @@ public class LLM_Minigame_UIController : MonoBehaviour
         if (winTakeawayText != null)
             winTakeawayText.text = "Clear, honest context helps an AI understand your request faster. Real cloud AI apps rely on good prompts and reliable cloud servers!";
 
-        // keep only the single back to map button visible on the win screen
+        // keep only the single back to map button visible and placed cleanly at the bottom of the win modal
         if (winModal != null && winRestartButton != null)
         {
             var allBtns = winModal.GetComponentsInChildren<Button>(true);
@@ -712,7 +712,38 @@ public class LLM_Minigame_UIController : MonoBehaviour
                     allBtns[i].gameObject.SetActive(false);
             }
             var lbl = winRestartButton.GetComponentInChildren<TMP_Text>(true);
-            if (lbl != null) lbl.text = "BACK TO MAP";
+            if (lbl != null)
+            {
+                lbl.text = "BACK TO MAP";
+                lbl.enableAutoSizing = false;
+                lbl.fontSize = 24f;
+            }
+
+            var btnRt = winRestartButton.GetComponent<RectTransform>();
+            if (btnRt != null)
+            {
+                btnRt.anchorMin = new Vector2(0.5f, 0f);
+                btnRt.anchorMax = new Vector2(0.5f, 0f);
+                btnRt.pivot = new Vector2(0.5f, 0f);
+                btnRt.sizeDelta = new Vector2(280f, 64f);
+                btnRt.anchoredPosition = new Vector2(0f, 44f);
+            }
+
+            if (winTakeawayText != null)
+            {
+                var txtRt = winTakeawayText.rectTransform;
+                if (txtRt != null)
+                {
+                    if (Mathf.Approximately(txtRt.anchorMin.y, txtRt.anchorMax.y))
+                    {
+                        txtRt.anchoredPosition = new Vector2(txtRt.anchoredPosition.x, 26f);
+                    }
+                    else
+                    {
+                        txtRt.offsetMin = new Vector2(txtRt.offsetMin.x, Mathf.Max(txtRt.offsetMin.y, 132f));
+                    }
+                }
+            }
         }
 
         winModal.SlideIn();

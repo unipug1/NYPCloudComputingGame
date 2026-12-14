@@ -586,19 +586,22 @@ public class DialogueManager : MonoBehaviour
         }
 
         // mr tan uses his four expression portraits
-        if (s.Contains("tan"))
+        if (s.Contains("mr. tan") || s.Contains("mr tan") || s == "tan")
             return PickExpression(mrTanNeutral, mrTanConvinced, mrTanSus, mrTanThinking, exp);
 
         // female placeholder for pixel
-        if (s.Contains("pixel"))
+        if (s == "pixel" || s.StartsWith("pixel ") || s.Contains("harness"))
             return placeholderFemale != null ? placeholderFemale : placeholderMale;
 
-        // male placeholder default for nimbus ray archie network technician and byte
-        if (s.Contains("nimbus") || s.Contains("ray") || s.Contains("archie") ||
-            s.Contains("network") || s.Contains("tech") || s.Contains("byte"))
+        // male placeholder default only for the named main characters
+        if (s == "nimbus" || s.StartsWith("nimbus ") ||
+            s == "ray" || s.StartsWith("ray ") || s.Contains("server admin") ||
+            s == "archie" || s.StartsWith("archie ") || s.Contains("file transfer") ||
+            s.Contains("network technician") || s.Contains("wire game") ||
+            s == "byte" || s.StartsWith("byte ") || s.Contains("ai assistant"))
             return placeholderMale != null ? placeholderMale : mrTanNeutral;
 
-        // return null for npcs without custom portraits so they use full width dialogue box
+        // return null for hall of fame students and other npcs so they use full width dialogue box
         return null;
     }
 
@@ -647,8 +650,7 @@ public class DialogueManager : MonoBehaviour
                 ? blinkFrames[0]
                 : ResolvePortrait(line.speakerName, line.expression));
 
-        bool wantsCharacterMode = line.displayMode == DialogueDisplayMode.Character
-            || (line.displayMode == DialogueDisplayMode.Auto && resolvedPortrait != null);
+        bool wantsCharacterMode = resolvedPortrait != null && line.displayMode != DialogueDisplayMode.Narrator;
 
         if (!wantsCharacterMode)
         {
@@ -726,13 +728,13 @@ public class DialogueManager : MonoBehaviour
         if (s == "narrator" || s == "system") return null;
 
         string key = null;
-        if (s.Contains("nimbus")) key = "nimbus";
-        else if (s.Contains("ray") || s.Contains("server admin")) key = "ray";
-        else if (s.Contains("byte") || s.Contains("ai assistant")) key = "byte";
-        else if (s.Contains("tan")) key = "mr_tan";
-        else if (s.Contains("archie") || s.Contains("file transfer")) key = "file_transfer";
-        else if (s.Contains("network") || s.Contains("tech") || s.Contains("wire")) key = "wire_game_girl";
-        else if (s.Contains("pixel") || s.Contains("harness")) key = "harness_game_girl";
+        if (s == "nimbus" || s.StartsWith("nimbus ")) key = "nimbus";
+        else if (s == "ray" || s.StartsWith("ray ") || s.Contains("server admin")) key = "ray";
+        else if (s == "byte" || s.StartsWith("byte ") || s.Contains("ai assistant")) key = "byte";
+        else if (s.Contains("mr. tan") || s.Contains("mr tan") || s == "tan") key = "mr_tan";
+        else if (s == "archie" || s.StartsWith("archie ") || s.Contains("file transfer")) key = "file_transfer";
+        else if (s.Contains("network technician") || s.Contains("wire game")) key = "wire_game_girl";
+        else if (s == "pixel" || s.StartsWith("pixel ") || s.Contains("harness")) key = "harness_game_girl";
 
         if (string.IsNullOrEmpty(key)) return null;
 
