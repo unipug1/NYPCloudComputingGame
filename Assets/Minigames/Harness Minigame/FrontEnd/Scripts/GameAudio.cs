@@ -51,8 +51,10 @@ public class GameAudio : MonoBehaviour
         musicOffInScenes = filtered.ToArray();
         musicSource = gameObject.AddComponent<AudioSource>();
         musicSource.loop = true; musicSource.playOnAwake = false; musicSource.volume = 0;
+        AudioMixerRouter.RouteAsMusic(musicSource);
         sfxSource = gameObject.AddComponent<AudioSource>();
         sfxSource.playOnAwake = false;
+        AudioMixerRouter.RouteAsSFX(sfxSource);
     }
 
     void OnEnable()

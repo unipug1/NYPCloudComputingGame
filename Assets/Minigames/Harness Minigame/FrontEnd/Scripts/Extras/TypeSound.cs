@@ -73,6 +73,7 @@ public static class TypeSound
         source = go.AddComponent<AudioSource>();
         source.playOnAwake = false;
         source.spatialBlend = 0;
+        AudioMixerRouter.RouteAsSFX(source);
         if (blip == null) blip = MakeBlip();
     }
 

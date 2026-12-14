@@ -127,15 +127,18 @@ public class MainHudPolish : MonoBehaviour
             }
         }
 
-        // normalize canvas scalers so ui scales proportionally across resolutions and aspect ratios
-        var scalers = FindObjectsByType<CanvasScaler>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-        for (int i = 0; i < scalers.Length; i++)
+        // normalize canvas scalers on the main map without overriding llm minigame canvas scaling
+        if (SceneManager.GetActiveScene().name != "LLM_Minigame")
         {
-            var sc = scalers[i];
-            if (sc != null && sc.uiScaleMode == CanvasScaler.ScaleMode.ScaleWithScreenSize)
+            var scalers = FindObjectsByType<CanvasScaler>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < scalers.Length; i++)
             {
-                sc.referenceResolution = new Vector2(1920f, 1080f);
-                sc.matchWidthOrHeight = 0.5f;
+                var sc = scalers[i];
+                if (sc != null && sc.uiScaleMode == CanvasScaler.ScaleMode.ScaleWithScreenSize)
+                {
+                    sc.referenceResolution = new Vector2(1920f, 1080f);
+                    sc.matchWidthOrHeight = 0.5f;
+                }
             }
         }
 

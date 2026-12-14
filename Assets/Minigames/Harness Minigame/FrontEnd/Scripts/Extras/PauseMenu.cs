@@ -16,7 +16,8 @@ public class PauseMenu : MonoBehaviour
     GameObject panel, confirm, pauseButton, escHintObj;
     RectTransform pauseBtnRect;
     public static bool MapOpen;      // the big map (M) is open: its close button sits where the pause button is
-    TextMeshProUGUI soundLabel;
+    Slider masterSlider, musicSlider, sfxSlider;
+    TextMeshProUGUI masterValText, musicValText, sfxValText;
     float savedTimeScale = 1f;
     PlayerMovement blocked;
 
@@ -34,8 +35,7 @@ public class PauseMenu : MonoBehaviour
         Instance = this;
         Build();
         Show(false);
-        AudioListener.volume = PlayerPrefs.GetInt("oh_sound", 1) == 1 ? 1f : 0f;
-        RefreshSound();
+        RefreshVolumeSliders();
     }
 
     void Update()
@@ -85,6 +85,7 @@ public class PauseMenu : MonoBehaviour
         confirm.SetActive(false);
         if (on)
         {
+            RefreshVolumeSliders();
             savedTimeScale = Time.timeScale > 0 ? Time.timeScale : 1f;
             Time.timeScale = 0f;
             var pm = FindFirstObjectByType<PlayerMovement>();
@@ -106,15 +107,15 @@ public class PauseMenu : MonoBehaviour
         OHPopup.Show(OHContent.GoalTitle, OHContent.Controls, null, 0f, 0f, "Got it");
     }
 
-    void ToggleSound()
+    void RefreshVolumeSliders()
     {
-        bool on = AudioListener.volume < 0.5f;
-        AudioListener.volume = on ? 1f : 0f;
-        PlayerPrefs.SetInt("oh_sound", on ? 1 : 0);
-        RefreshSound();
+        if (masterSlider != null) masterSlider.SetValueWithoutNotify(AudioMixerRouter.MasterVolume);
+        if (musicSlider != null) musicSlider.SetValueWithoutNotify(AudioMixerRouter.MusicVolume);
+        if (sfxSlider != null) sfxSlider.SetValueWithoutNotify(AudioMixerRouter.SfxVolume);
+        if (masterValText != null) masterValText.text = Mathf.RoundToInt(AudioMixerRouter.MasterVolume * 100f) + "%";
+        if (musicValText != null) musicValText.text = Mathf.RoundToInt(AudioMixerRouter.MusicVolume * 100f) + "%";
+        if (sfxValText != null) sfxValText.text = Mathf.RoundToInt(AudioMixerRouter.SfxVolume * 100f) + "%";
     }
-
-    void RefreshSound() { if (soundLabel != null) soundLabel.text = AudioListener.volume > 0.5f ? "Sound: ON" : "Sound: OFF"; }
 
     void BackToHome()
     {
@@ -209,23 +210,43 @@ public class PauseMenu : MonoBehaviour
         var prt = (RectTransform)panel.transform; prt.anchorMin = Vector2.zero; prt.anchorMax = Vector2.one; prt.offsetMin = prt.offsetMax = Vector2.zero;
         panel.AddComponent<Image>().color = new Color(0, 0, 0, 0.72f);
 
-        var border = OHPopup.Rect("Border", prt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(616, 748));
+        var border = OHPopup.Rect("Border", prt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(640, 840));
         var cardImg = border.gameObject.AddComponent<Image>();
         if (panelSpr != null) { cardImg.sprite = panelSpr; cardImg.type = Image.Type.Sliced; cardImg.pixelsPerUnitMultiplier = 0.25f; cardImg.color = Color.white; }
         else cardImg.color = Navy;
         var card = OHPopup.Rect("Card", border, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-12, -12));
-        var title = OHPopup.Text("Title", card, "PAUSED", 52, Amber, TextAlignmentOptions.Center);
-        OHPopup.Place(title.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -110), new Vector2(0, -30));
+        var title = OHPopup.Text("Title", card, "PAUSED", 50, Amber, TextAlignmentOptions.Center);
+        OHPopup.Place(title.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -96), new Vector2(0, -24));
         title.fontStyle = FontStyles.Bold;
 
-        float y = 170;
-        Btn(card, "Resume", y, Amber, Ink, Resume); y -= 96;
-        Btn(card, "Controls", y, Cream, Ink, Controls); y -= 96;
-        soundLabel = Btn(card, "Sound: ON", y, Cream, Ink, ToggleSound).GetComponentInChildren<TextMeshProUGUI>(); y -= 96;
-        Btn(card, "Back to home screen", y, Cream, Ink, BackToHome); y -= 96;
+        float y = 250;
+        Btn(card, "Resume", y, Amber, Ink, Resume); y -= 86;
+        Btn(card, "Controls", y, Cream, Ink, Controls); y -= 84;
+
+        // audio mixer volume sliders for all music and sfx
+        (masterSlider, masterValText) = BuildVolumeRow(card, "All", y, AudioMixerRouter.MasterVolume, v =>
+        {
+            AudioMixerRouter.SetMasterVolume(v);
+            if (masterValText != null) masterValText.text = Mathf.RoundToInt(v * 100f) + "%";
+        });
+        y -= 60;
+        (musicSlider, musicValText) = BuildVolumeRow(card, "Music", y, AudioMixerRouter.MusicVolume, v =>
+        {
+            AudioMixerRouter.SetMusicVolume(v);
+            if (musicValText != null) musicValText.text = Mathf.RoundToInt(v * 100f) + "%";
+        });
+        y -= 60;
+        (sfxSlider, sfxValText) = BuildVolumeRow(card, "SFX", y, AudioMixerRouter.SfxVolume, v =>
+        {
+            AudioMixerRouter.SetSfxVolume(v);
+            if (sfxValText != null) sfxValText.text = Mathf.RoundToInt(v * 100f) + "%";
+        });
+        y -= 84;
+
+        Btn(card, "Back to home screen", y, Cream, Ink, BackToHome); y -= 86;
         Btn(card, "New visitor (reset)", y, Red, Cream, () => confirm.SetActive(true));
         var hint = OHPopup.Text("Hint", card, "Esc to resume", 22, Muted, TextAlignmentOptions.Center);
-        OHPopup.Place(hint.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 16), new Vector2(0, 56));
+        OHPopup.Place(hint.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 16), new Vector2(0, 52));
         escHintObj = hint.gameObject;
 
         // confirm box for the reset
@@ -241,7 +262,7 @@ public class PauseMenu : MonoBehaviour
 
     Button Btn(Transform parent, string label, float y, Color bg, Color fg, UnityEngine.Events.UnityAction onClick)
     {
-        var r = OHPopup.Rect(label, parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, y), new Vector2(460, 76));
+        var r = OHPopup.Rect(label, parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, y), new Vector2(460, 70));
         var img = r.gameObject.AddComponent<Image>();
         string sprPath = bg == Amber ? "PixelHUD/hud_btn_amber" : (bg == Red ? "PixelHUD/hud_btn_red" : "PixelHUD/hud_btn_cream");
         var spr = Resources.Load<Sprite>(sprPath);
@@ -252,5 +273,78 @@ public class PauseMenu : MonoBehaviour
         OHPopup.Place(t.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         t.fontStyle = FontStyles.Bold;
         return b;
+    }
+
+    (Slider, TextMeshProUGUI) BuildVolumeRow(Transform parent, string label, float y, float initialValue, UnityEngine.Events.UnityAction<float> onChanged)
+    {
+        // build a clean volume row with label slider track amber fill handle and percentage
+        var row = OHPopup.Rect("Vol_" + label, parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, y), new Vector2(460, 48));
+
+        var lbl = OHPopup.Text("Label", row, label, 24, Cream, TextAlignmentOptions.MidlineLeft);
+        OHPopup.Place(lbl.rectTransform, new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0), new Vector2(96, 0));
+        lbl.fontStyle = FontStyles.Bold;
+
+        var valTxt = OHPopup.Text("Percent", row, Mathf.RoundToInt(initialValue * 100f) + "%", 22, Amber, TextAlignmentOptions.MidlineRight);
+        OHPopup.Place(valTxt.rectTransform, new Vector2(1, 0), new Vector2(1, 1), new Vector2(-78, 0), new Vector2(0, 0));
+        valTxt.fontStyle = FontStyles.Bold;
+
+        var sliderGo = new GameObject("Slider", typeof(RectTransform), typeof(Slider));
+        sliderGo.transform.SetParent(row, false);
+        var srt = sliderGo.GetComponent<RectTransform>();
+        srt.anchorMin = new Vector2(0, 0.5f);
+        srt.anchorMax = new Vector2(1, 0.5f);
+        srt.pivot = new Vector2(0.5f, 0.5f);
+        srt.offsetMin = new Vector2(102, -14);
+        srt.offsetMax = new Vector2(-84, 14);
+
+        var bgGo = new GameObject("Background", typeof(RectTransform), typeof(Image));
+        bgGo.transform.SetParent(sliderGo.transform, false);
+        var bgrt = bgGo.GetComponent<RectTransform>();
+        bgrt.anchorMin = new Vector2(0, 0.25f);
+        bgrt.anchorMax = new Vector2(1, 0.75f);
+        bgrt.offsetMin = bgrt.offsetMax = Vector2.zero;
+        bgGo.GetComponent<Image>().color = Track;
+
+        var fillArea = new GameObject("Fill Area", typeof(RectTransform));
+        fillArea.transform.SetParent(sliderGo.transform, false);
+        var fart = fillArea.GetComponent<RectTransform>();
+        fart.anchorMin = new Vector2(0, 0.25f);
+        fart.anchorMax = new Vector2(1, 0.75f);
+        fart.offsetMin = fart.offsetMax = Vector2.zero;
+
+        var fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
+        fillGo.transform.SetParent(fillArea.transform, false);
+        var frt = fillGo.GetComponent<RectTransform>();
+        frt.anchorMin = Vector2.zero;
+        frt.anchorMax = Vector2.one;
+        frt.offsetMin = frt.offsetMax = Vector2.zero;
+        fillGo.GetComponent<Image>().color = Amber;
+
+        var handleArea = new GameObject("Handle Slide Area", typeof(RectTransform));
+        handleArea.transform.SetParent(sliderGo.transform, false);
+        var hart = handleArea.GetComponent<RectTransform>();
+        hart.anchorMin = Vector2.zero;
+        hart.anchorMax = Vector2.one;
+        hart.offsetMin = new Vector2(10, 0);
+        hart.offsetMax = new Vector2(-10, 0);
+
+        var handleGo = new GameObject("Handle", typeof(RectTransform), typeof(Image));
+        handleGo.transform.SetParent(handleArea.transform, false);
+        var hrt = handleGo.GetComponent<RectTransform>();
+        hrt.sizeDelta = new Vector2(22, 32);
+        var himg = handleGo.GetComponent<Image>();
+        himg.color = Cream;
+
+        var sl = sliderGo.GetComponent<Slider>();
+        sl.minValue = 0f;
+        sl.maxValue = 1f;
+        sl.direction = Slider.Direction.LeftToRight;
+        sl.fillRect = frt;
+        sl.handleRect = hrt;
+        sl.targetGraphic = himg;
+        sl.SetValueWithoutNotify(Mathf.Clamp01(initialValue));
+        sl.onValueChanged.AddListener(onChanged);
+
+        return (sl, valTxt);
     }
 }

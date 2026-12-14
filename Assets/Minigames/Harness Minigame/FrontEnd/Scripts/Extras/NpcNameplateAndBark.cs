@@ -92,6 +92,7 @@ public class NpcNameplateAndBark : MonoBehaviour
         barkAudio = gameObject.AddComponent<AudioSource>();
         barkAudio.playOnAwake = false;
         barkAudio.spatialBlend = 0f;
+        AudioMixerRouter.RouteAsSFX(barkAudio);
     }
 
     void OnEnable() => SceneManager.sceneLoaded += OnSceneLoaded;

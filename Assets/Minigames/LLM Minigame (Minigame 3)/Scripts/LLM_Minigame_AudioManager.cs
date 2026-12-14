@@ -100,6 +100,12 @@ public class LLM_Minigame_AudioManager : MonoBehaviour
         sfxSource.playOnAwake = false;
         voiceSource.playOnAwake = false;
         typingSource.playOnAwake = false;
+
+        // route all llm minigame audio sources through the shared audio mixer groups
+        AudioMixerRouter.RouteAsMusic(bgmSource);
+        AudioMixerRouter.RouteAsSFX(sfxSource);
+        AudioMixerRouter.RouteAsSFX(voiceSource);
+        AudioMixerRouter.RouteAsSFX(typingSource);
     }
 
     public void PlayVoiceBlip()
