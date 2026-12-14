@@ -150,4 +150,13 @@ public class DialogueTrigger : MonoBehaviour
             }
         });
     }
+
+    public void AddCompletionListener(UnityAction listener)
+    {
+        // attach a runtime callback without duplicating listeners
+        if (listener == null) return;
+        if (onDialogueCompleted == null) onDialogueCompleted = new UnityEvent();
+        onDialogueCompleted.RemoveListener(listener);
+        onDialogueCompleted.AddListener(listener);
+    }
 }

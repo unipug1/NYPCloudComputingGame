@@ -91,8 +91,8 @@ public class MobileControls : MonoBehaviour
         crt.offsetMin = Vector2.zero;
         crt.offsetMax = Vector2.zero;
 
-        // bottom left pixel four way dpad large and moved inward for thumb comfort
-        dpadRect = OHPopup.Rect("PixelDPad", crt, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(84f, 64f), new Vector2(410f, 410f));
+        // bottom left pixel four way dpad large and moved inward for comfortable thumb reach
+        dpadRect = OHPopup.Rect("PixelDPad", crt, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(116f, 84f), new Vector2(456f, 456f));
         dpadRect.pivot = new Vector2(0f, 0f);
         var dpadHit = dpadRect.gameObject.AddComponent<Image>();
         dpadHit.color = new Color(0f, 0f, 0f, 0.01f);
@@ -101,18 +101,18 @@ public class MobileControls : MonoBehaviour
         padHandler.Owner = this;
 
         // subtle dark center cap joining the four arrow pieces
-        var hub = OHPopup.Rect("DPadCenter", dpadRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(114f, 114f));
+        var hub = OHPopup.Rect("DPadCenter", dpadRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(126f, 126f));
         var hubImg = hub.gameObject.AddComponent<Image>();
         hubImg.color = new Color32(16, 22, 36, 180);
         hubImg.raycastTarget = false;
 
-        dpadUpImg = CreateDpadArrow(dpadRect, "DPadUp", new Vector2(0f, 126f), "PixelHUD/mobile_dpad_up");
-        dpadDownImg = CreateDpadArrow(dpadRect, "DPadDown", new Vector2(0f, -126f), "PixelHUD/mobile_dpad_down");
-        dpadLeftImg = CreateDpadArrow(dpadRect, "DPadLeft", new Vector2(-126f, 0f), "PixelHUD/mobile_dpad_left");
-        dpadRightImg = CreateDpadArrow(dpadRect, "DPadRight", new Vector2(126f, 0f), "PixelHUD/mobile_dpad_right");
+        dpadUpImg = CreateDpadArrow(dpadRect, "DPadUp", new Vector2(0f, 142f), "PixelHUD/mobile_dpad_up");
+        dpadDownImg = CreateDpadArrow(dpadRect, "DPadDown", new Vector2(0f, -142f), "PixelHUD/mobile_dpad_down");
+        dpadLeftImg = CreateDpadArrow(dpadRect, "DPadLeft", new Vector2(-142f, 0f), "PixelHUD/mobile_dpad_left");
+        dpadRightImg = CreateDpadArrow(dpadRect, "DPadRight", new Vector2(142f, 0f), "PixelHUD/mobile_dpad_right");
 
         // bottom right chunky interact icon large and moved inward with no e text
-        interactRect = OHPopup.Rect("InteractIconButton", crt, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-84f, 66f), new Vector2(232f, 232f));
+        interactRect = OHPopup.Rect("InteractIconButton", crt, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-116f, 86f), new Vector2(268f, 268f));
         interactRect.pivot = new Vector2(1f, 0f);
         interactImg = interactRect.gameObject.AddComponent<Image>();
         var interactSprite = Resources.Load<Sprite>("PixelHUD/mobile_btn_interact");
@@ -137,7 +137,7 @@ public class MobileControls : MonoBehaviour
 
     Image CreateDpadArrow(RectTransform parent, string objName, Vector2 pos, string resourcePath)
     {
-        var rt = OHPopup.Rect(objName, parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, new Vector2(136f, 136f));
+        var rt = OHPopup.Rect(objName, parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, new Vector2(152f, 152f));
         var img = rt.gameObject.AddComponent<Image>();
         var sp = Resources.Load<Sprite>(resourcePath);
         if (sp != null)
@@ -240,11 +240,11 @@ public class MobileControls : MonoBehaviour
 
         if (dpadRect != null)
         {
-            dpadRect.anchoredPosition = new Vector2(84f + padLeft, 64f + padBottom);
+            dpadRect.anchoredPosition = new Vector2(116f + padLeft, 84f + padBottom);
         }
         if (interactRect != null)
         {
-            interactRect.anchoredPosition = new Vector2(-84f - padRight, 66f + padBottom);
+            interactRect.anchoredPosition = new Vector2(-116f - padRight, 86f + padBottom);
         }
     }
 

@@ -7,9 +7,17 @@ public class CampusStoryDirector : MonoBehaviour
 {
     public static CampusStoryDirector Instance { get; private set; }
     public static bool IsOpeningCutsceneRunning { get; private set; }
+    public static bool IsQuestHudUnlocked { get; private set; } = true;
+    public static bool IsFullTeleportUnlocked { get; private set; } = true;
 
     static bool playedOpeningThisSession;
+    static bool playedCorridorTip;
+    static bool playedIntersectionCutscene;
+    static bool talkedToLobbyNimbus;
+
     GameObject tempMrTanActor;
+    GameObject tempNimbusActor;
+    Transform cachedPlayer;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot()
@@ -23,12 +31,26 @@ public class CampusStoryDirector : MonoBehaviour
     public static void ResetForNewVisitor()
     {
         playedOpeningThisSession = false;
+        playedCorridorTip = false;
+        playedIntersectionCutscene = false;
+        talkedToLobbyNimbus = false;
         IsOpeningCutsceneRunning = false;
+        IsQuestHudUnlocked = false;
+        IsFullTeleportUnlocked = false;
         if (Instance != null)
         {
             Instance.StopAllCoroutines();
-            Instance.CleanupTempActor();
+            Instance.CleanupTempActors();
         }
+    }
+
+    public static void OnLobbyNimbusTalked()
+    {
+        if (talkedToLobbyNimbus) return;
+        talkedToLobbyNimbus = true;
+        IsQuestHudUnlocked = true;
+        IsFullTeleportUnlocked = true;
+        ApplyNpc("NPC - Lobby Guide", GetNimbusReminderLines());
     }
 
     void OnEnable()
@@ -51,6 +73,7 @@ public class CampusStoryDirector : MonoBehaviour
 
     void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        cachedPlayer = null;
         ApplyAllNpcScriptsInScene();
         TryTriggerIfGameActive();
     }
@@ -77,15 +100,58 @@ public class CampusStoryDirector : MonoBehaviour
         if (hasProgress)
         {
             playedOpeningThisSession = true;
+            playedCorridorTip = true;
+            playedIntersectionCutscene = true;
+            talkedToLobbyNimbus = true;
+            IsQuestHudUnlocked = true;
+            IsFullTeleportUnlocked = true;
             return;
         }
 
+        // hide quest opener and lock fast travel until corridor and lobby beats complete
         playedOpeningThisSession = true;
         IsOpeningCutsceneRunning = true;
-        StartCoroutine(PlayOpeningCutsceneRoutine());
+        IsQuestHudUnlocked = false;
+        IsFullTeleportUnlocked = false;
+        StartCoroutine(PlayCorridorOpeningRoutine());
     }
 
-    IEnumerator PlayOpeningCutsceneRoutine()
+    void Update()
+    {
+        if (!playedOpeningThisSession || IsOpeningCutsceneRunning) return;
+        if (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning) return;
+        if (OHPopup.IsOpen || PauseMenu.IsPaused || PauseMenu.MapOpen) return;
+
+        var nav = QuestNavigator.Instance;
+        string mapScene = nav != null ? nav.mapSceneName : "newmap";
+        if (SceneManager.GetActiveScene().name != mapScene) return;
+
+        if (cachedPlayer == null)
+        {
+            var p = GameObject.FindWithTag("Player");
+            if (p != null) cachedPlayer = p.transform;
+        }
+        if (cachedPlayer == null) return;
+
+        Vector3 pos = cachedPlayer.position;
+
+        // step two unlock top left quest button after player walks forward in corridor
+        if (!playedCorridorTip && pos.y > 18f && pos.x > -148.5f)
+        {
+            playedCorridorTip = true;
+            StartCoroutine(PlayCorridorQuestTipRoutine());
+            return;
+        }
+
+        // step three pan down to nimbus when player reaches the corridor intersection
+        if (!playedIntersectionCutscene && pos.x >= -121f && pos.x <= -109f && pos.y >= 17f && pos.y <= 26.5f)
+        {
+            playedIntersectionCutscene = true;
+            StartCoroutine(PlayIntersectionCutsceneRoutine());
+        }
+    }
+
+    IEnumerator PlayCorridorOpeningRoutine()
     {
         // wait until front end overlay finishes fading out and closing
         float wait = 0f;
@@ -99,224 +165,394 @@ public class CampusStoryDirector : MonoBehaviour
         }
 
         yield return null;
-        yield return new WaitForSecondsRealtime(0.2f);
 
         DialogueManager dm = null;
-        GameObject nimbus = null;
+        GameObject playerGo = null;
         float settle = 0f;
         while (settle < 2f)
         {
             dm = DialogueManager.Instance;
-            nimbus = GameObject.Find("NPC - Lobby Guide");
-            if (dm != null && nimbus != null && !dm.IsDialogueRunning) break;
+            playerGo = GameObject.FindWithTag("Player");
+            if (dm != null && playerGo != null && !dm.IsDialogueRunning) break;
             settle += Time.unscaledDeltaTime;
             yield return null;
         }
 
-        if (dm == null || nimbus == null || dm.IsDialogueRunning)
+        if (dm == null || playerGo == null || dm.IsDialogueRunning)
         {
             IsOpeningCutsceneRunning = false;
+            IsQuestHudUnlocked = true;
+            IsFullTeleportUnlocked = true;
             yield break;
         }
 
-        Vector3 nimbusPos = nimbus.transform.position;
-        Vector3 tanStart = new Vector3(nimbusPos.x + 5f, nimbusPos.y - 5f, nimbusPos.z);
-        Vector3 tanMeet = new Vector3(nimbusPos.x + 2.2f, nimbusPos.y, nimbusPos.z);
-        Vector3 tanExit = new Vector3(nimbusPos.x + 5f, nimbusPos.y - 6f, nimbusPos.z);
+        // snap camera immediately to top corridor with zero initial pan
+        Vector3 corridorCenter = new Vector3(-151.5f, 23.5f, 0f);
+        Vector3 playerOffLeft = new Vector3(-162.2f, 23.5f, playerGo.transform.position.z);
+        Vector3 playerEntryStop = new Vector3(-154.6f, 23.5f, playerGo.transform.position.z);
+        Vector3 nimbusSpot = new Vector3(-148.0f, 24.0f, 0f);
+        Vector3 tanSpot = new Vector3(-145.6f, 23.3f, 0f);
+        Vector3 exitRight = new Vector3(-138.0f, 23.6f, 0f);
 
-        SpawnTempMrTan(tanStart);
-        dm.RegisterCutsceneActor("NPC - Lobby Guide", nimbus);
-        if (tempMrTanActor != null)
-            dm.RegisterCutsceneActor("Cutscene_MrTan", tempMrTanActor);
+        var rb = playerGo.GetComponent<Rigidbody2D>();
+        if (rb != null)
+        {
+            rb.linearVelocity = Vector2.zero;
+            rb.position = playerOffLeft;
+        }
+        playerGo.transform.position = playerOffLeft;
 
-        var lines = BuildOpeningCutscene(nimbusPos, tanMeet, tanExit);
+        var cam = Camera.main != null ? Camera.main.GetComponent<CameraFollow>() : null;
+        if (cam != null)
+        {
+            cam.BeginCutsceneOverride(true);
+            cam.SetCutscenePosition(corridorCenter);
+            cam.transform.position = new Vector3(corridorCenter.x, corridorCenter.y, cam.transform.position.z);
+        }
+
+        SpawnCorridorActors(nimbusSpot, tanSpot);
+        dm.RegisterCutsceneActor("Player", playerGo);
+        if (tempNimbusActor != null) dm.RegisterCutsceneActor("Cutscene_Nimbus", tempNimbusActor);
+        if (tempMrTanActor != null) dm.RegisterCutsceneActor("Cutscene_MrTan", tempMrTanActor);
+
+        var lines = BuildCorridorOpeningLines(playerEntryStop, exitRight);
         bool finished = false;
         dm.StartDialogue(lines, () => finished = true);
 
         while (!finished)
             yield return null;
 
-        CleanupTempActor();
+        CleanupTempActors();
         IsOpeningCutsceneRunning = false;
     }
 
-    void SpawnTempMrTan(Vector3 startPos)
+    IEnumerator PlayCorridorQuestTipRoutine()
     {
-        CleanupTempActor();
-        var realTan = GameObject.Find("NPC 3 - Mr. Tan");
-        Transform realBody = realTan != null ? realTan.transform.Find("Body") : null;
-        SpriteRenderer realSr = realBody != null ? realBody.GetComponent<SpriteRenderer>() : null;
-        NpcIdleAnim realAnim = realBody != null ? realBody.GetComponent<NpcIdleAnim>() : null;
+        var dm = DialogueManager.Instance;
+        if (dm == null)
+        {
+            RevealQuestHud();
+            yield break;
+        }
 
-        tempMrTanActor = new GameObject("Cutscene_MrTan");
-        tempMrTanActor.transform.position = startPos;
+        var lines = new List<DialogueLine>
+        {
+            new DialogueLine
+            {
+                speakerName = "Narrator",
+                sentence = "You can open the top-left Quest and Teleport menu anytime to check your tasks.",
+                displayMode = DialogueDisplayMode.Narrator,
+                typingSpeed = 0.024f
+            }
+        };
+
+        bool done = false;
+        dm.StartDialogue(lines, () => done = true);
+        while (!done) yield return null;
+
+        RevealQuestHud();
+    }
+
+    void RevealQuestHud()
+    {
+        IsQuestHudUnlocked = true;
+        var qp = FindFirstObjectByType<QuestPanelUI>(FindObjectsInactive.Include);
+        if (qp != null) qp.RevealCollapsedFromLeft();
+    }
+
+    IEnumerator PlayIntersectionCutsceneRoutine()
+    {
+        var dm = DialogueManager.Instance;
+        var nimbus = GameObject.Find("NPC - Lobby Guide");
+        if (dm == null || nimbus == null || cachedPlayer == null) yield break;
+
+        Vector3 nimbusPos = nimbus.transform.position;
+        Vector3 playerPos = cachedPlayer.position;
+
+        var line = new DialogueLine
+        {
+            speakerName = "Narrator",
+            sentence = "You should go talk to him.",
+            displayMode = DialogueDisplayMode.Narrator,
+            typingSpeed = 0.025f
+        };
+        line.cutsceneEvents.Add(new DialogueCutsceneEvent
+        {
+            type = CutsceneEventType.CameraPan,
+            timing = CutsceneEventTiming.BeforeLine,
+            targetPosition = new Vector2(nimbusPos.x, nimbusPos.y),
+            duration = 1.15f,
+            waitForCompletion = true
+        });
+        line.cutsceneEvents.Add(new DialogueCutsceneEvent
+        {
+            type = CutsceneEventType.Wait,
+            timing = CutsceneEventTiming.BeforeLine,
+            duration = 0.6f,
+            waitForCompletion = true
+        });
+        line.cutsceneEvents.Add(new DialogueCutsceneEvent
+        {
+            type = CutsceneEventType.CameraPan,
+            timing = CutsceneEventTiming.BeforeLine,
+            targetPosition = new Vector2(playerPos.x, playerPos.y),
+            duration = 0.95f,
+            waitForCompletion = true
+        });
+
+        bool done = false;
+        dm.StartDialogue(new List<DialogueLine> { line }, () => done = true);
+        while (!done) yield return null;
+    }
+
+    void SpawnCorridorActors(Vector3 nimbusPos, Vector3 tanPos)
+    {
+        CleanupTempActors();
+        tempNimbusActor = CloneNpcActor("NPC - Lobby Guide", "Cutscene_Nimbus", nimbusPos, flipX: false);
+        tempMrTanActor = CloneNpcActor("NPC 3 - Mr. Tan", "Cutscene_MrTan", tanPos, flipX: true);
+    }
+
+    GameObject CloneNpcActor(string sourceName, string actorName, Vector3 startPos, bool flipX)
+    {
+        var src = GameObject.Find(sourceName);
+        Transform srcBody = src != null ? src.transform.Find("Body") : null;
+        SpriteRenderer srcSr = srcBody != null ? srcBody.GetComponent<SpriteRenderer>() : null;
+        NpcIdleAnim srcAnim = srcBody != null ? srcBody.GetComponent<NpcIdleAnim>() : null;
+
+        var root = new GameObject(actorName);
+        root.transform.position = startPos;
 
         var bodyGo = new GameObject("Body");
-        bodyGo.transform.SetParent(tempMrTanActor.transform, false);
-        bodyGo.transform.localPosition = realBody != null ? realBody.localPosition : new Vector3(0f, 0.1676f, 0f);
+        bodyGo.transform.SetParent(root.transform, false);
+        bodyGo.transform.localPosition = srcBody != null ? srcBody.localPosition : new Vector3(0f, 0.1676f, 0f);
+        bodyGo.transform.localScale = srcBody != null ? srcBody.localScale : Vector3.one;
 
         var sr = bodyGo.AddComponent<SpriteRenderer>();
-        if (realSr != null)
+        if (srcSr != null)
         {
-            sr.sprite = realSr.sprite;
-            sr.sharedMaterial = realSr.sharedMaterial;
-            sr.sortingLayerID = realSr.sortingLayerID;
-            sr.sortingOrder = realSr.sortingOrder;
+            sr.sprite = srcSr.sprite;
+            sr.sharedMaterial = srcSr.sharedMaterial;
+            sr.sortingLayerID = srcSr.sortingLayerID;
+            sr.sortingOrder = srcSr.sortingOrder;
         }
-        sr.flipX = true;
+        sr.flipX = flipX;
 
-        if (realAnim != null && realAnim.frames != null && realAnim.frames.Length > 0)
+        if (srcAnim != null && srcAnim.frames != null && srcAnim.frames.Length > 0)
         {
             var anim = bodyGo.AddComponent<NpcIdleAnim>();
             anim.target = sr;
-            anim.frames = realAnim.frames;
-            anim.framesPerSecond = realAnim.framesPerSecond;
+            anim.frames = srcAnim.frames;
+            anim.framesPerSecond = srcAnim.framesPerSecond;
         }
 
-        CharacterContactShadow.AttachToRoot(tempMrTanActor);
+        CharacterContactShadow.AttachToRoot(root);
+        return root;
     }
 
-    void CleanupTempActor()
+    void CleanupTempActors()
     {
-        if (DialogueManager.Instance != null)
-            DialogueManager.Instance.UnregisterCutsceneActor("Cutscene_MrTan");
+        var dm = DialogueManager.Instance;
+        if (dm != null)
+        {
+            dm.UnregisterCutsceneActor("Cutscene_MrTan");
+            dm.UnregisterCutsceneActor("Cutscene_Nimbus");
+        }
         if (tempMrTanActor != null)
         {
             Destroy(tempMrTanActor);
             tempMrTanActor = null;
         }
+        if (tempNimbusActor != null)
+        {
+            Destroy(tempNimbusActor);
+            tempNimbusActor = null;
+        }
     }
 
-    public static List<DialogueLine> BuildOpeningCutscene(Vector3 nimbusPos, Vector3 tanMeet, Vector3 tanExit)
+    List<DialogueLine> BuildCorridorOpeningLines(Vector3 playerEntryStop, Vector3 exitRight)
     {
         var list = new List<DialogueLine>();
 
-        // pan linearly to nimbus at the lobby booth before greeting
-        var line1 = QuestNpcState.Line("Nimbus", "Ugh... hey. Welcome to the NYP SIT Open House booth. You are either super early or we are way behind.");
+        // brief beat then player walks in from off screen left while mr tan confronts nimbus
+        var line1 = QuestNpcState.Line("Mr. Tan", "Nimbus. Open House doors open in ten minutes. Why are half our showcase stations still down?", expression: "sus");
         line1.cutsceneEvents.Add(new DialogueCutsceneEvent
         {
-            type = CutsceneEventType.CameraZoom,
+            type = CutsceneEventType.Wait,
             timing = CutsceneEventTiming.BeforeLine,
-            value = 5.2f,
-            duration = 0.85f,
-            waitForCompletion = false
-        });
-        line1.cutsceneEvents.Add(new DialogueCutsceneEvent
-        {
-            type = CutsceneEventType.CameraPan,
-            timing = CutsceneEventTiming.BeforeLine,
-            targetPosition = new Vector2(nimbusPos.x, nimbusPos.y),
-            duration = 0.9f,
+            duration = 0.4f,
             waitForCompletion = true
         });
-        list.Add(line1);
-
-        // mr tan walks up to check on the showcase demos
-        var line2 = QuestNpcState.Line("Mr. Tan", "Nimbus. Doors open in ten minutes. Are all the live showcase demos actually ready?", expression: "thinking");
-        line2.cutsceneEvents.Add(new DialogueCutsceneEvent
-        {
-            type = CutsceneEventType.CameraPan,
-            timing = CutsceneEventTiming.BeforeLine,
-            targetPosition = new Vector2(nimbusPos.x + 1.1f, nimbusPos.y),
-            duration = 1.0f,
-            waitForCompletion = false
-        });
-        line2.cutsceneEvents.Add(new DialogueCutsceneEvent
+        line1.cutsceneEvents.Add(new DialogueCutsceneEvent
         {
             type = CutsceneEventType.MoveNpc,
             timing = CutsceneEventTiming.BeforeLine,
-            targetName = "Cutscene_MrTan",
-            targetPosition = new Vector2(tanMeet.x, tanMeet.y),
-            duration = 1.25f,
+            targetName = "Player",
+            targetPosition = new Vector2(playerEntryStop.x, playerEntryStop.y),
+            duration = 1.35f,
             waitForCompletion = true
         });
-        line2.cutsceneEvents.Add(new DialogueCutsceneEvent
+        line1.cutsceneEvents.Add(new DialogueCutsceneEvent
         {
             type = CutsceneEventType.FaceNpc,
             timing = CutsceneEventTiming.BeforeLine,
-            targetName = "Cutscene_MrTan",
-            lookDirection = Vector2.left,
-            waitForCompletion = false
-        });
-        line2.cutsceneEvents.Add(new DialogueCutsceneEvent
-        {
-            type = CutsceneEventType.FaceNpc,
-            timing = CutsceneEventTiming.BeforeLine,
-            targetName = "NPC - Lobby Guide",
+            targetName = "Player",
             lookDirection = Vector2.right,
             waitForCompletion = false
         });
-        list.Add(line2);
+        list.Add(line1);
 
-        // mr tan warns about crowds and walks off after the line
-        var line3 = QuestNpcState.Line("Mr. Tan", "Crowds are about to pack this building. No crashing screens in front of parents, understood?", expression: "sus");
+        list.Add(QuestNpcState.Line("Nimbus", "I know, Mr. Tan! A huge traffic spike knocked the NYP Cloud offline and everyone is scrambling."));
+
+        // mr tan warns nimbus and walks off right and despawns
+        var line3 = QuestNpcState.Line("Mr. Tan", "Crowds are about to pack this building. Get every station working before parents arrive.", expression: "thinking");
         line3.cutsceneEvents.Add(new DialogueCutsceneEvent
         {
             type = CutsceneEventType.MoveNpc,
             timing = CutsceneEventTiming.AfterLine,
             targetName = "Cutscene_MrTan",
-            targetPosition = new Vector2(tanExit.x, tanExit.y),
-            duration = 1.2f,
+            targetPosition = new Vector2(exitRight.x, exitRight.y - 0.3f),
+            duration = 1.15f,
             waitForCompletion = true
+        });
+        line3.cutsceneEvents.Add(new DialogueCutsceneEvent
+        {
+            type = CutsceneEventType.SetObjectActive,
+            timing = CutsceneEventTiming.AfterLine,
+            targetName = "Cutscene_MrTan",
+            boolValue = false,
+            waitForCompletion = false
         });
         list.Add(line3);
 
-        // nimbus vents about clubmates and recruits the player
-        var line4 = QuestNpcState.Line("Nimbus", "Understood, Mr. Tan... My clubmates over scoped every demo, and a huge traffic spike just knocked the NYP Cloud offline.");
-        line4.cutsceneEvents.Add(new DialogueCutsceneEvent
+        // nimbus sighs then turns left to spot the player
+        list.Add(QuestNpcState.Line("Nimbus", "Ugh... why did my clubmates promise four live cloud demos right before deadline..."));
+
+        var line5 = QuestNpcState.Line("Nimbus", "WAIT— how long have you been standing there?! Uh, pretend you heard nothing! Meet me at the lobby booth!");
+        line5.cutsceneEvents.Add(new DialogueCutsceneEvent
+        {
+            type = CutsceneEventType.FaceNpc,
+            timing = CutsceneEventTiming.BeforeLine,
+            targetName = "Cutscene_Nimbus",
+            lookDirection = Vector2.left,
+            waitForCompletion = false
+        });
+        line5.cutsceneEvents.Add(new DialogueCutsceneEvent
+        {
+            type = CutsceneEventType.Wait,
+            timing = CutsceneEventTiming.BeforeLine,
+            duration = 0.28f,
+            waitForCompletion = true
+        });
+        line5.cutsceneEvents.Add(new DialogueCutsceneEvent
+        {
+            type = CutsceneEventType.MoveNpc,
+            timing = CutsceneEventTiming.AfterLine,
+            targetName = "Cutscene_Nimbus",
+            targetPosition = new Vector2(exitRight.x, exitRight.y + 0.4f),
+            duration = 1.05f,
+            waitForCompletion = true
+        });
+        line5.cutsceneEvents.Add(new DialogueCutsceneEvent
+        {
+            type = CutsceneEventType.SetObjectActive,
+            timing = CutsceneEventTiming.AfterLine,
+            targetName = "Cutscene_Nimbus",
+            boolValue = false,
+            waitForCompletion = false
+        });
+        list.Add(line5);
+
+        // pan smoothly onto player then show platform specific movement hint
+        string moveHint = MobileControls.IsMobileActive
+            ? "Use the bottom-left D-pad to walk down the corridor."
+            : "Use WASD or Arrow keys to walk down the corridor.";
+
+        var line6 = new DialogueLine
+        {
+            speakerName = "Narrator",
+            sentence = moveHint,
+            displayMode = DialogueDisplayMode.Narrator,
+            typingSpeed = 0.024f
+        };
+        line6.cutsceneEvents.Add(new DialogueCutsceneEvent
         {
             type = CutsceneEventType.CameraPan,
             timing = CutsceneEventTiming.BeforeLine,
-            targetPosition = new Vector2(nimbusPos.x, nimbusPos.y),
-            duration = 0.45f,
+            targetPosition = new Vector2(playerEntryStop.x, playerEntryStop.y),
+            duration = 0.65f,
             waitForCompletion = true
         });
-        list.Add(line4);
-
-        list.Add(QuestNpcState.Line("Nimbus", "Booth screens are dead, showcase videos will not upload, BYTE crashed in the Server Room, and Pixel's site is throwing 503 errors."));
-        list.Add(QuestNpcState.Line("Nimbus", "Look, you seem sharp. Help me bail us out today? Pick any quest on the left, and keep an eye out for stray clues and lab notes."));
+        list.Add(line6);
 
         return list;
     }
 
+    public static List<DialogueLine> GetNimbusFirstLobbyLines()
+    {
+        // silent protagonist style conversation where nimbus reacts to player offering help
+        return new List<DialogueLine>
+        {
+            QuestNpcState.Line("Nimbus", "Oh, it is you from the hallway! Sorry about panicking earlier, I am Nimbus from the Cloud Computing Club."),
+            QuestNpcState.Line("Nimbus", "Wait... you actually know a bit about computers and want to help us fix the showcase?"),
+            QuestNpcState.Line("Nimbus", "Seriously?! You are a lifesaver. Three stations broke around Level 3, plus Pixel's bonus website demo."),
+            QuestNpcState.Line("Nimbus", "Bring the NYP Cloud back to 100 percent and you unlock the Hall of Fame and your Open House e-certificate!"),
+            QuestNpcState.Line("Nimbus", "I unlocked all rooms in your top-left Quest and Teleport menu. Check around campus for clues too!")
+        };
+    }
+
     public static List<DialogueLine> GetNimbusBriefing()
+    {
+        return talkedToLobbyNimbus ? GetNimbusReminderLines() : GetNimbusFirstLobbyLines();
+    }
+
+    public static List<DialogueLine> GetNimbusReminderLines()
     {
         return new List<DialogueLine>
         {
-            QuestNpcState.Line("Nimbus", "Still trying to catch my breath here. The NYP Cloud keeps our screens, showcase video, AI guide, and booth site running."),
-            QuestNpcState.Line("Nimbus", "Pick any quest on the left to jump straight there, or explore campus for stray clues and lab whiteboard notes."),
+            QuestNpcState.Line("Nimbus", "Still catching my breath here! Open the top-left Quest menu to jump straight to any broken station."),
             QuestNpcState.Line("Nimbus", "Fix the booth screens, showcase video, and BYTE first. Pixel's website needs all three back online.")
         };
     }
 
     public static void ApplyAllNpcScriptsInScene()
     {
-        // apply complete phase two story script to all main scene quest npcs
-        ApplyNpc("NPC - Lobby Guide", GetNimbusBriefing());
+        var lobbyNimbus = GameObject.Find("NPC - Lobby Guide");
+        if (lobbyNimbus != null)
+        {
+            var trig = lobbyNimbus.GetComponent<DialogueTrigger>();
+            if (trig != null)
+            {
+                trig.SetLines(talkedToLobbyNimbus ? GetNimbusReminderLines() : GetNimbusFirstLobbyLines());
+                trig.AddCompletionListener(OnLobbyNimbusTalked);
+            }
+        }
 
+        // casual poly student placeholder dialogue three to five short lines per npc
         ApplyQuestNpc("Station - Wire Game",
             intro: new List<DialogueLine>
             {
-                QuestNpcState.Line("Network Technician", "Heya, welcome to the network rack! Easy fix here, someone tripped and yanked half these rack cables loose."),
-                QuestNpcState.Line("Network Technician", "Servers work like power strips and internet pipes. Without both wired in cleanly, data has nowhere to travel."),
-                QuestNpcState.Line("Network Technician", "Match each cable to the right port so our booth screens wake back up. Ready to plug them in?")
+                QuestNpcState.Line("Network Technician", "Heya, welcome to the network rack! Did Nimbus send you looking like she has not slept since Monday?"),
+                QuestNpcState.Line("Network Technician", "Easy fix here. Someone tripped over the stand during setup and yanked half our rack cables loose."),
+                QuestNpcState.Line("Network Technician", "Servers need both power and network cables plugged in properly, or data has nowhere to travel."),
+                QuestNpcState.Line("Network Technician", "Match each coloured cable to its port so our Open House screens light back up. Ready?")
             },
             reentry: new List<DialogueLine>
             {
-                QuestNpcState.Line("Network Technician", "No rush at all! Those rack cables are still dangling. Ready to hop back in and wire them up?")
+                QuestNpcState.Line("Network Technician", "No rush at all, those rack cables are still dangling. Ready to hop back in and patch them up?")
             },
             done: new List<DialogueLine>
             {
-                QuestNpcState.Line("Network Technician", "Steady lah, power and network are all green! Every booth screen in the building just lit back up.")
+                QuestNpcState.Line("Network Technician", "Steady lah, power and network are all green! Every booth screen in the building just woke back up."),
+                QuestNpcState.Line("Network Technician", "Tell Nimbus to chill out before her head explodes, alright?")
             });
 
         ApplyQuestNpc("Station - File Transfer",
             intro: new List<DialogueLine>
             {
-                QuestNpcState.Line("Archie", "WELCOME TO THE SHOWCASE ROOM! Everything is totally under control, just ignore the giant red upload warnings behind me!"),
-                QuestNpcState.Line("Archie", "Okay fine, when the cloud crashed, all our Open House videos and someone's 300 cat photos got stuck mid upload."),
-                QuestNpcState.Line("Archie", "Cloud storage is like a shared online locker. Upload a file once to a data centre, and any screen can download it."),
-                QuestNpcState.Line("Archie", "Actually, you look like you have solid instincts. Help me push this showcase video up to the cloud?")
+                QuestNpcState.Line("Archie", "WELCOME TO THE SHOWCASE ROOM! Everything is 100 percent under control, just ignore the flashing red screens!"),
+                QuestNpcState.Line("Archie", "Okay fine, when the cloud hiccuped, our Open House videos and someone's 300 cat photos got stuck mid-upload."),
+                QuestNpcState.Line("Archie", "Cloud storage is basically a shared online locker in a data centre. Upload once, and every screen can play it."),
+                QuestNpcState.Line("Archie", "You look like you have solid tech instincts. Help me guide this showcase video safely up to the cloud?")
             },
             reentry: new List<DialogueLine>
             {
@@ -324,35 +560,39 @@ public class CampusStoryDirector : MonoBehaviour
             },
             done: new List<DialogueLine>
             {
-                QuestNpcState.Line("Archie", "YES! Video is live on every screen! Hey, not bad at all, you have definitely got real cloud instincts.")
+                QuestNpcState.Line("Archie", "YES! Video is live on every screen! Totally had that planned from the start, by the way."),
+                QuestNpcState.Line("Archie", "Okay maybe not, you seriously saved my life here. Solid cloud instincts!")
             });
 
         ApplyQuestNpc("NPC 1 - Server Admin",
             intro: new List<DialogueLine>
             {
                 QuestNpcState.Line("Ray", "Shhh! Keep your voice down, I accidentally locked myself out of the Server Room right when BYTE crashed!"),
-                QuestNpcState.Line("Ray", "A massive Open House traffic storm hit our AI servers, and if Mr. Tan finds out I lost my pass, I am toast."),
-                QuestNpcState.Line("Ray", "Check BYTE's terminal over there first, then see if you can talk Mr. Tan into letting you inside to reboot it!")
+                QuestNpcState.Line("Ray", "A huge Open House traffic storm jammed our AI servers, and my pass is stuck inside the lab."),
+                QuestNpcState.Line("Ray", "If Mr. Tan finds out I locked myself out of my own showcase, I am completely toast."),
+                QuestNpcState.Line("Ray", "Check BYTE's terminal over there first, then see if you can talk Mr. Tan into letting you reboot it!")
             },
             reentry: new List<DialogueLine>
             {
-                QuestNpcState.Line("Ray", "BYTE is at the terminal nearby, and Mr. Tan is guarding the Server Room door. Please do not mention I lost my pass.")
+                QuestNpcState.Line("Ray", "BYTE is at the terminal nearby and Mr. Tan is guarding the Server Room door. Please do not mention my pass.")
             },
             done: new List<DialogueLine>
             {
-                QuestNpcState.Line("Ray", "You got BYTE rebooted AND Mr. Tan did not murder me?! Legend. Remind me to buy you iced milo later.")
+                QuestNpcState.Line("Ray", "Wait, you got BYTE rebooted AND Mr. Tan did not murder me?! Actual legend."),
+                QuestNpcState.Line("Ray", "Remind me to buy you iced milo from the canteen after Open House.")
             });
 
         ApplyQuestNpc("NPC 2 - AI Assistant",
             intro: new List<DialogueLine>
             {
-                QuestNpcState.Line("BYTE", "[BEEP TRAFFIC STORM OVERLOAD] Core AI workers jammed on Cloud Cluster B. Local terminal only has half a brain right now!"),
-                QuestNpcState.Line("BYTE", "AI chatbots do not think inside your phone. The heavy thinking runs on cloud servers, and my node needs a hard reboot."),
-                QuestNpcState.Line("BYTE", "Mr. Tan holds the Server Room keycard. Convince him it is an emergency and mention error code ERR_TRAFFIC_STORM!")
+                QuestNpcState.Line("BYTE", "[BEEP TRAFFIC STORM OVERLOAD] Core AI workers jammed on Cloud Cluster B. Running on 2 percent brainpower!"),
+                QuestNpcState.Line("BYTE", "Fun fact: AI chatbots do not think inside your phone. The heavy lifting runs on cloud servers."),
+                QuestNpcState.Line("BYTE", "My server node inside the Server Room needs a quick reboot before visitors ask me for canteen directions."),
+                QuestNpcState.Line("BYTE", "Mr. Tan holds the Server Room keycard. Talk to him and mention error code ERR_TRAFFIC_STORM!")
             },
             reentry: new List<DialogueLine>
             {
-                QuestNpcState.Line("BYTE", "[STATUS STILL CRASHED] Talk to Mr. Tan by the Server Room door. Tell him BYTE threw ERR_TRAFFIC_STORM!")
+                QuestNpcState.Line("BYTE", "[STATUS STILL CRASHED] Talk to Mr. Tan by the Server Room door and tell him I threw ERR_TRAFFIC_STORM!")
             },
             wait: new List<DialogueLine>
             {
@@ -360,23 +600,26 @@ public class CampusStoryDirector : MonoBehaviour
             },
             done: new List<DialogueLine>
             {
-                QuestNpcState.Line("BYTE", "[SYSTEM ONLINE] Cloud AI servers are back at 100%! Canteen menu queries no longer return rice poetry. Thank you, human!")
+                QuestNpcState.Line("BYTE", "[SYSTEM ONLINE] Cloud AI servers are back at 100 percent! Canteen queries no longer return rice poetry."),
+                QuestNpcState.Line("BYTE", "Thank you, human! I am ready to guide Open House visitors again.")
             });
 
         ApplyQuestNpc("NPC 3 - Mr. Tan",
             intro: new List<DialogueLine>
             {
-                QuestNpcState.Line("Mr. Tan", "Another visitor by the Server Room? Doors open any minute and I do not have time for pranks.", expression: "sus"),
-                QuestNpcState.Line("Mr. Tan", "You say BYTE crashed inside and needs a reboot? Nobody enters without a solid reason, so convince me.", expression: "thinking")
+                QuestNpcState.Line("Mr. Tan", "Another visitor standing outside the Server Room? Doors open any minute and I have no time for pranks.", expression: "sus"),
+                QuestNpcState.Line("Mr. Tan", "You are telling me BYTE crashed inside and Ray sent you to help reboot the node?", expression: "thinking"),
+                QuestNpcState.Line("Mr. Tan", "Students do not just walk into the SIT Server Room without a clear, logical reason."),
+                QuestNpcState.Line("Mr. Tan", "Alright, you have my attention. Convince me why I should unlock this door.", expression: "thinking")
             },
             reentry: new List<DialogueLine>
             {
-                QuestNpcState.Line("Mr. Tan", "Back again? The Server Room door is still locked. Give me one solid reason why I should let you in.", expression: "sus")
+                QuestNpcState.Line("Mr. Tan", "Back again? The Server Room is still locked. Give me one solid reason why I should let you in.", expression: "sus")
             },
             wait: new List<DialogueLine>
             {
                 QuestNpcState.Line("Mr. Tan", "Hold on. The Server Room is strictly off limits to Open House visitors.", expression: "sus"),
-                QuestNpcState.Line("Mr. Tan", "Check with Ray or BYTE's terminal first if something broke. I am not opening this door without facts.", expression: "neutral")
+                QuestNpcState.Line("Mr. Tan", "Check with Ray or BYTE's terminal first if something actually broke. I need facts.", expression: "neutral")
             },
             done: new List<DialogueLine>
             {
@@ -386,9 +629,10 @@ public class CampusStoryDirector : MonoBehaviour
         ApplyQuestNpc("Station - Harness Game",
             intro: new List<DialogueLine>
             {
-                QuestNpcState.Line("Pixel", "Hey, you actually fixed the rest of the cloud while I finished my Chagee. Nice."),
-                QuestNpcState.Line("Pixel", "Our booth website is still stuck on Error 503, so we are using an AI website builder in the cloud to rebuild it fast."),
-                QuestNpcState.Line("Pixel", "Catch is, AI follows its harness, the rules and instructions you give it. Tell it make it pop and you get popcorn. Ready?")
+                QuestNpcState.Line("Pixel", "Oh hey, you actually fixed the rest of the cloud while I finished my Chagee. Respect."),
+                QuestNpcState.Line("Pixel", "Our booth website is still stuck on Error 503, so we are using an AI website builder in the cloud to rebuild it."),
+                QuestNpcState.Line("Pixel", "Catch is, AI follows its harness, which is just the rules and instructions you give it."),
+                QuestNpcState.Line("Pixel", "Tell it to make it pop and it literally adds popcorn GIFs. Want to help me write a clean brief?")
             },
             reentry: new List<DialogueLine>
             {
@@ -396,12 +640,13 @@ public class CampusStoryDirector : MonoBehaviour
             },
             locked: new List<DialogueLine>
             {
-                QuestNpcState.Line("Pixel", "Yeah, all the warning lights are blinking red, and our booth website just says Error 503."),
+                QuestNpcState.Line("Pixel", "Yeah, all the warning lights are blinking red and our booth site just says Error 503."),
                 QuestNpcState.Line("Pixel", "Nothing to stress yet though, my site depends on the screens, showcase video, and BYTE. Fix those three first!")
             },
             done: new List<DialogueLine>
             {
-                QuestNpcState.Line("Pixel", "Clean layout, zero errors, and not a single popcorn GIF. Honestly, best Open House rescue I have seen.")
+                QuestNpcState.Line("Pixel", "Clean layout, zero errors, and not a single popcorn GIF. Honestly, best Open House rescue ever."),
+                QuestNpcState.Line("Pixel", "You should totally join SIT next year so you can carry my lab projects while I nap.")
             });
     }
 
@@ -436,13 +681,13 @@ public class CampusStoryDirector : MonoBehaviour
         switch (clueId)
         {
             case "ray_pass":
-                text = "You collected Ray's Server Pass Note! Looks like Ray hid his pass under the keyboard and locked himself out. Show this to Mr. Tan!";
+                text = "You collected Ray's Server Pass Note! He hid his pass under the keyboard and locked himself out. Show this to Mr. Tan!";
                 break;
             case "byte_log":
-                text = "You collected BYTE's Crash Log Printout! 'FATAL: ERR_TRAFFIC_STORM - Cloud AI Node overloaded during Open House.' Great evidence for Mr. Tan!";
+                text = "You collected BYTE's Crash Log Printout! Error code ERR_TRAFFIC_STORM overloaded the Cloud AI Node. Great proof for Mr. Tan!";
                 break;
             default:
-                text = "You collected the Open House Traffic Spike Chart! Visitor QR scans spiked 400 percent at 9am right before the NYP Cloud faceplanted.";
+                text = "You collected the Open House Traffic Spike Chart! Visitor QR scans spiked 400 percent right before the NYP Cloud crashed.";
                 break;
         }
         return new List<DialogueLine>
@@ -452,7 +697,7 @@ public class CampusStoryDirector : MonoBehaviour
                 speakerName = "Narrator",
                 sentence = text,
                 displayMode = DialogueDisplayMode.Narrator,
-                typingSpeed = 0.025f
+                typingSpeed = 0.024f
             }
         };
     }
@@ -462,11 +707,11 @@ public class CampusStoryDirector : MonoBehaviour
         string text;
         if (noteId == "wire")
         {
-            text = "A messy marker sketch on the lab whiteboard reads: 'RULE 1: Servers need BOTH power and network cables. Cut the link and data cannot travel!'";
+            text = "A messy marker sketch on the lab whiteboard reads: Servers need both power and network cables. Cut the link and data cannot travel!";
         }
         else
         {
-            text = "Sticky notes cover the lab whiteboard: 'THE CLOUD = real computers in data centres you reach over the internet. Upload once, open on any device!'";
+            text = "Sticky notes cover the lab whiteboard: The cloud is real computers in data centres over the internet. Upload once, open on any device!";
         }
         return new List<DialogueLine>
         {
@@ -475,7 +720,7 @@ public class CampusStoryDirector : MonoBehaviour
                 speakerName = "Narrator",
                 sentence = text,
                 displayMode = DialogueDisplayMode.Narrator,
-                typingSpeed = 0.025f
+                typingSpeed = 0.024f
             }
         };
     }

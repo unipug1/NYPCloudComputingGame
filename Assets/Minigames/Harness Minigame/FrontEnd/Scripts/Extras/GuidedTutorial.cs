@@ -75,13 +75,10 @@ public class GuidedTutorial : MonoBehaviour
 
     void Begin()
     {
-        if (doneThisSession || Running) return;
+        // old standalone tutorial is disabled in favor of the ordered opening story
         doneThisSession = true;
-        // only skip tutorial when quests are already completed
-        bool returning = QuestManager.Instance != null && QuestManager.Instance.CompletedNames().Count > 0;
-        if (returning) return;
-        Running = true;
-        StartCoroutine(Run());
+        Running = false;
+        return;
     }
 
     IEnumerator Run()

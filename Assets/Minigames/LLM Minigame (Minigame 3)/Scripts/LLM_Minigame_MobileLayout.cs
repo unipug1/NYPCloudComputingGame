@@ -199,28 +199,40 @@ public class LLM_Minigame_MobileLayout : MonoBehaviour
             if (sb != null) sb.SetCustomPosY(mobile ? -265f - topPad : defaultChatBtnPos.y);
         }
 
+        // keep canvas scaler proportional across desktop and landscape mobile
+        if (rootCanvas != null)
+        {
+            var scaler = rootCanvas.GetComponent<UnityEngine.UI.CanvasScaler>();
+            if (scaler != null)
+            {
+                scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(1920f, 1080f);
+                scaler.matchWidthOrHeight = 0.5f;
+            }
+        }
+
         if (dialogueBoxRect != null)
         {
-            dialogueBoxRect.sizeDelta = mobile ? new Vector2(980f, 248f) : defaultDialogueSize;
+            dialogueBoxRect.sizeDelta = mobile ? new Vector2(1040f, 268f) : defaultDialogueSize;
             dialogueBoxRect.anchoredPosition = mobile
-                ? new Vector2(-176f - rightPad, -20f - topPad)
+                ? new Vector2(-168f - rightPad, -18f - topPad)
                 : defaultDialoguePos;
         }
 
         if (trustRowRect != null)
         {
-            trustRowRect.localScale = mobile ? new Vector3(0.88f, 0.88f, 1f) : defaultTrustScale;
+            trustRowRect.localScale = mobile ? new Vector3(0.96f, 0.96f, 1f) : defaultTrustScale;
             trustRowRect.anchoredPosition = mobile
-                ? new Vector2(160f + leftPad, -172f)
+                ? new Vector2(168f + leftPad, -168f)
                 : defaultTrustPos;
         }
 
         if (presetPanelRect != null)
         {
-            presetPanelRect.sizeDelta = mobile ? new Vector2(490f, 476f) : defaultPresetPanelSize;
+            presetPanelRect.sizeDelta = mobile ? new Vector2(540f, 510f) : defaultPresetPanelSize;
         }
 
-        float[] mobileY = { 138f, 0f, -138f };
+        float[] mobileY = { 150f, 0f, -150f };
         for (int i = 0; i < presetButtonRects.Count; i++)
         {
             RectTransform rt = presetButtonRects[i];
@@ -228,7 +240,7 @@ public class LLM_Minigame_MobileLayout : MonoBehaviour
             if (mobile)
             {
                 rt.anchoredPosition = new Vector2(0f, i < mobileY.Length ? mobileY[i] : 0f);
-                rt.sizeDelta = new Vector2(416f, 120f);
+                rt.sizeDelta = new Vector2(464f, 132f);
             }
             else if (i < defaultPresetPositions.Count)
             {
@@ -239,7 +251,7 @@ public class LLM_Minigame_MobileLayout : MonoBehaviour
 
         if (sendButtonRect != null)
         {
-            sendButtonRect.sizeDelta = mobile ? new Vector2(264f, 96f) : defaultSendSize;
+            sendButtonRect.sizeDelta = mobile ? new Vector2(292f, 104f) : defaultSendSize;
         }
     }
 

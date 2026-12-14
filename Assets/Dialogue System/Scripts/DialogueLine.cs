@@ -19,7 +19,8 @@ public enum CutsceneEventType
     CameraZoom,
     CameraShake,
     Wait,
-    LaunchMinigame
+    LaunchMinigame,
+    SetObjectActive
 }
 
 public enum CutsceneEventTiming
@@ -39,6 +40,7 @@ public class DialogueCutsceneEvent
     public float duration = 0.6f;
     public float value = 5f;
     public string stringArg = "";
+    public bool boolValue = true;
     public bool waitForCompletion = true;
 }
 

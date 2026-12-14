@@ -47,6 +47,7 @@ public class QuestPanelUI : MonoBehaviour
     readonly List<Row> rows = new List<Row>();
     readonly List<GameObject> courseRows = new List<GameObject>();
     bool courseMode;
+    bool isCollapsed;
     float targetX, shownX;
     bool built;
 
@@ -187,6 +188,11 @@ public class QuestPanelUI : MonoBehaviour
     void Select(Row row)
     {
         if (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning) return;
+        if (!CampusStoryDirector.IsFullTeleportUnlocked)
+        {
+            Flash(row, "Talk to Nimbus in the lobby first!");
+            return;
+        }
         var qm = QuestManager.Instance;
         if (qm == null) return;
 
@@ -254,15 +260,45 @@ public class QuestPanelUI : MonoBehaviour
 
     void SetCollapsed(bool collapsed, bool instant)
     {
-        targetX = collapsed ? shownX + collapsedOffset : shownX;
+        isCollapsed = collapsed;
+        float scaleX = slider != null ? Mathf.Max(0.5f, slider.localScale.x) : 1f;
+        targetX = collapsed ? shownX + collapsedOffset * scaleX : shownX;
         collapseTab.SetActive(!collapsed);
         expandTab.SetActive(collapsed);
-        if (instant) slider.anchoredPosition = new Vector2(targetX, slider.anchoredPosition.y);
+        if (instant && slider != null) slider.anchoredPosition = new Vector2(targetX, slider.anchoredPosition.y);
+    }
+
+    public void RevealCollapsedFromLeft()
+    {
+        // smoothly slide the collapsed quest opener tab into view from the left edge
+        isCollapsed = true;
+        if (collapseTab != null) collapseTab.SetActive(false);
+        if (expandTab != null) expandTab.SetActive(true);
+        if (slider != null)
+        {
+            float scaleX = Mathf.Max(0.5f, slider.localScale.x);
+            slider.anchoredPosition = new Vector2(shownX - 540f * scaleX, slider.anchoredPosition.y);
+            targetX = shownX + collapsedOffset * scaleX;
+        }
     }
 
     void Update()
     {
         if (built && EndGameFlow.HallLocked != courseMode) SetCourseMode(EndGameFlow.HallLocked);
+        if (slider == null) return;
+
+        float scaleX = Mathf.Max(0.5f, slider.localScale.x);
+        float desiredX;
+        if (!CampusStoryDirector.IsQuestHudUnlocked)
+        {
+            desiredX = shownX - 540f * scaleX;
+        }
+        else
+        {
+            desiredX = isCollapsed ? shownX + collapsedOffset * scaleX : shownX;
+        }
+        targetX = desiredX;
+
         var p = slider.anchoredPosition;
         if (!Mathf.Approximately(p.x, targetX))
             slider.anchoredPosition = new Vector2(Mathf.MoveTowards(p.x, targetX, 2400f * Time.unscaledDeltaTime), p.y);

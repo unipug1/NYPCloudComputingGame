@@ -34,6 +34,7 @@ public class MainHudPolish : MonoBehaviour
     bool minimapDecorated;
 
     RectTransform compassArrow;
+    Camera smallMinimapCam;
     GameObject mapKeycapBadge;
     Transform player;
 
@@ -112,10 +113,24 @@ public class MainHudPolish : MonoBehaviour
             }
         }
 
+        // normalize canvas scalers so ui scales proportionally across resolutions and aspect ratios
+        var scalers = FindObjectsByType<CanvasScaler>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < scalers.Length; i++)
+        {
+            var sc = scalers[i];
+            if (sc != null && sc.uiScaleMode == CanvasScaler.ScaleMode.ScaleWithScreenSize)
+            {
+                sc.referenceResolution = new Vector2(1920f, 1080f);
+                sc.matchWidthOrHeight = 0.5f;
+            }
+        }
+
         // 2. SmallMinimap + Radar Overlay + [M MAP] Keycap + Quest Compass Arrow
         var mm = FindFirstObjectByType<MinimapManager>(FindObjectsInactive.Include);
         if (mm != null && mm.smallMinimap != null)
         {
+            var smCamGo = GameObject.Find("SmallMinimapCamera");
+            if (smCamGo != null) smallMinimapCam = smCamGo.GetComponent<Camera>();
             minimapRect = mm.smallMinimap.GetComponent<RectTransform>();
             if (minimapRect != null && !hasMinimapRest)
             {
@@ -434,28 +449,28 @@ public class MainHudPolish : MonoBehaviour
             }
         }
 
-        // small minimap scaled and padded away from mobile safe edges and interact button
+        // keep minimap comfortably larger on mobile and clear of top bar and interact button
         if (minimapRect != null && hasMinimapRest && minimapRect.gameObject.activeInHierarchy)
         {
-            minimapRect.localScale = mobile ? new Vector3(0.76f, 0.76f, 1f) : Vector3.one;
+            minimapRect.localScale = mobile ? new Vector3(0.96f, 0.96f, 1f) : Vector3.one;
             Vector2 activeMinimapRest = mobile
-                ? new Vector2(-148f - safePad.z, -242f - safePad.w)
+                ? new Vector2(-180f - safePad.z, -286f - safePad.w)
                 : minimapRestPos;
-            Vector2 target = !hideAllHud ? activeMinimapRest : (activeMinimapRest + new Vector2(400f, 0f));
+            Vector2 target = !hideAllHud ? activeMinimapRest : (activeMinimapRest + new Vector2(440f, 0f));
             minimapRect.anchoredPosition = Vector2.Lerp(minimapRect.anchoredPosition, target, k);
         }
 
-        // quest slider stays clickable and preserves its collapse slide offset
+        // keep quest opener and panel large and visible on mobile while hidden before corridor unlock
         if (questSlider != null && hasQuestRest)
         {
-            bool wantQuest = !hideAllHud;
+            bool wantQuest = !hideAllHud && CampusStoryDirector.IsQuestHudUnlocked;
             if (questSlider.gameObject.activeSelf != wantQuest)
                 questSlider.gameObject.SetActive(wantQuest);
-            questSlider.localScale = mobile ? new Vector3(0.84f, 0.84f, 1f) : Vector3.one;
+            questSlider.localScale = mobile ? new Vector3(1.08f, 1.08f, 1f) : Vector3.one;
             questSlider.anchoredPosition = new Vector2(questSlider.anchoredPosition.x, mobile ? (questRestPos.y - safePad.w) : questRestPos.y);
         }
 
-        // 3. Minimap Quest Compass Arrow pointing toward tracked quest target
+        // point yellow minimap arrow directly at target when visible inside minimap
         if (compassArrow != null)
         {
             var tgt = PathGuide.CurrentGuideTarget;
@@ -463,11 +478,28 @@ public class MainHudPolish : MonoBehaviour
             compassArrow.gameObject.SetActive(showArrow);
             if (showArrow)
             {
-                Vector2 dir = ((Vector2)tgt.Value - (Vector2)player.position).normalized;
-                float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f; // sprite points UP
-                compassArrow.localRotation = Quaternion.Euler(0f, 0f, angle);
-                // Orbit smoothly near the inner edge of the radar minimap
-                compassArrow.anchoredPosition = dir * 116f;
+                bool insideView = false;
+                if (smallMinimapCam != null && minimapRect != null)
+                {
+                    Vector3 vp = smallMinimapCam.WorldToViewportPoint(tgt.Value);
+                    if (vp.z > 0f && vp.x >= 0.08f && vp.x <= 0.92f && vp.y >= 0.08f && vp.y <= 0.92f)
+                    {
+                        float halfW = minimapRect.rect.width * 0.5f;
+                        float halfH = minimapRect.rect.height * 0.5f;
+                        float bob = Mathf.Sin(Time.unscaledTime * 6f) * 5f;
+                        compassArrow.anchoredPosition = new Vector2((vp.x - 0.5f) * halfW * 2f, (vp.y - 0.5f) * halfH * 2f + 22f + bob);
+                        compassArrow.localRotation = Quaternion.Euler(0f, 0f, 180f);
+                        insideView = true;
+                    }
+                }
+
+                if (!insideView)
+                {
+                    Vector2 dir = ((Vector2)tgt.Value - (Vector2)player.position).normalized;
+                    float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f;
+                    compassArrow.localRotation = Quaternion.Euler(0f, 0f, angle);
+                    compassArrow.anchoredPosition = dir * 118f;
+                }
             }
         }
 
