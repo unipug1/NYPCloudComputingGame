@@ -635,16 +635,12 @@ public class MainHudPolish : MonoBehaviour
             questSlider.anchoredPosition = new Vector2(questSlider.anchoredPosition.x, mobile ? (questRestPos.y - safePad.w) : questRestPos.y);
         }
 
-        // show one time pointing callout beside quest tab only when the quest menu is actually collapsed
+        // show one time pointing callout beside quest tab when the quest menu is collapsed
         if (questOpenHint != null)
         {
             var qp = questSlider != null ? questSlider.GetComponentInParent<QuestPanelUI>() : null;
             if (qp == null) qp = FindFirstObjectByType<QuestPanelUI>(FindObjectsInactive.Include);
-            bool menuCollapsed = qp == null || qp.IsCollapsed;
-            if (!menuCollapsed && CampusStoryDirector.ShowQuestOpenPrompt)
-                CampusStoryDirector.DismissQuestOpenPrompt();
-
-            bool showHint = inMapScene && !hideAllHud && CampusStoryDirector.IsQuestHudUnlocked && CampusStoryDirector.ShowQuestOpenPrompt && menuCollapsed;
+            bool showHint = inMapScene && !hideAllHud && CampusStoryDirector.IsQuestHudUnlocked && CampusStoryDirector.ShowQuestOpenPrompt && (qp == null || qp.IsCollapsed);
             if (questOpenHint.gameObject.activeSelf != showHint)
                 questOpenHint.gameObject.SetActive(showHint);
 

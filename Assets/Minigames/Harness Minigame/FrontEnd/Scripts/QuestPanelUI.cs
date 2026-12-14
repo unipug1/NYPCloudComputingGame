@@ -312,10 +312,8 @@ public class QuestPanelUI : MonoBehaviour
 
     public void RevealCollapsedFromLeft()
     {
-        // smoothly slide the collapsed quest opener tab into view from the left edge
-        isCollapsed = true;
-        if (collapseTab != null) collapseTab.SetActive(false);
-        if (expandTab != null) expandTab.SetActive(true);
+        // force quest menu into collapsed hidden mode before sliding the tab and callout into view
+        SetCollapsed(true, true);
         if (slider != null)
         {
             if (!slider.gameObject.activeSelf) slider.gameObject.SetActive(true);
@@ -339,6 +337,7 @@ public class QuestPanelUI : MonoBehaviour
         float desiredX;
         if (!CampusStoryDirector.IsQuestHudUnlocked)
         {
+            if (!isCollapsed) SetCollapsed(true, true);
             desiredX = -540f * scaleX;
         }
         else
