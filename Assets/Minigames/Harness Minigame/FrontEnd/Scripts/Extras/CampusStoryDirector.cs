@@ -271,27 +271,39 @@ public class CampusStoryDirector : MonoBehaviour
         dm.RegisterCutsceneActor("Player", cachedPlayer.gameObject);
         dm.RegisterCutsceneActor(actorKey, npc);
 
+        // build obstacle avoiding waypoints to the player and back to station
+        var toPlayerWaypoints = PathGuide.FindWalkableWaypoints(npcOrigin, approachPos);
+        var returnWaypoints = PathGuide.FindWalkableWaypoints(approachPos, npcOrigin);
+
         var lines = new List<DialogueLine>();
         for (int i = 0; i < speech.Length; i++)
         {
             var line = QuestNpcState.Line(speaker, speech[i]);
-            if (i == 0 && Vector2.Distance(npcOrigin, approachPos) > 0.2f)
+            if (i == 0 && Vector2.Distance(npcOrigin, approachPos) > 0.25f)
             {
-                line.cutsceneEvents.Add(new DialogueCutsceneEvent
+                Vector2 prev = new Vector2(npcOrigin.x, npcOrigin.y);
+                for (int w = 0; w < toPlayerWaypoints.Count; w++)
                 {
-                    type = CutsceneEventType.MoveNpc,
-                    timing = CutsceneEventTiming.BeforeLine,
-                    targetName = actorKey,
-                    targetPosition = new Vector2(approachPos.x, approachPos.y),
-                    duration = walkDur,
-                    waitForCompletion = true
-                });
+                    Vector2 wp = toPlayerWaypoints[w];
+                    float segDist = Vector2.Distance(prev, wp);
+                    if (segDist < 0.08f) continue;
+                    line.cutsceneEvents.Add(new DialogueCutsceneEvent
+                    {
+                        type = CutsceneEventType.MoveNpc,
+                        timing = CutsceneEventTiming.BeforeLine,
+                        targetName = actorKey,
+                        targetPosition = wp,
+                        duration = Mathf.Clamp(segDist / 4.2f, 0.12f, 1.2f),
+                        waitForCompletion = true
+                    });
+                    prev = wp;
+                }
                 line.cutsceneEvents.Add(new DialogueCutsceneEvent
                 {
                     type = CutsceneEventType.FaceNpc,
                     timing = CutsceneEventTiming.BeforeLine,
                     targetName = actorKey,
-                    lookDirection = new Vector2(playerPos.x - approachPos.x, playerPos.y - approachPos.y),
+                    lookDirection = new Vector2(playerPos.x - prev.x, playerPos.y - prev.y),
                     waitForCompletion = false
                 });
                 line.cutsceneEvents.Add(new DialogueCutsceneEvent
@@ -299,21 +311,29 @@ public class CampusStoryDirector : MonoBehaviour
                     type = CutsceneEventType.FaceNpc,
                     timing = CutsceneEventTiming.BeforeLine,
                     targetName = "Player",
-                    lookDirection = new Vector2(approachPos.x - playerPos.x, approachPos.y - playerPos.y),
+                    lookDirection = new Vector2(prev.x - playerPos.x, prev.y - playerPos.y),
                     waitForCompletion = false
                 });
             }
-            if (i == speech.Length - 1 && Vector2.Distance(npcOrigin, approachPos) > 0.2f)
+            if (i == speech.Length - 1 && Vector2.Distance(npcOrigin, approachPos) > 0.25f)
             {
-                line.cutsceneEvents.Add(new DialogueCutsceneEvent
+                Vector2 prev = new Vector2(approachPos.x, approachPos.y);
+                for (int w = 0; w < returnWaypoints.Count; w++)
                 {
-                    type = CutsceneEventType.MoveNpc,
-                    timing = CutsceneEventTiming.AfterLine,
-                    targetName = actorKey,
-                    targetPosition = new Vector2(npcOrigin.x, npcOrigin.y),
-                    duration = walkDur,
-                    waitForCompletion = true
-                });
+                    Vector2 wp = returnWaypoints[w];
+                    float segDist = Vector2.Distance(prev, wp);
+                    if (segDist < 0.08f) continue;
+                    line.cutsceneEvents.Add(new DialogueCutsceneEvent
+                    {
+                        type = CutsceneEventType.MoveNpc,
+                        timing = CutsceneEventTiming.AfterLine,
+                        targetName = actorKey,
+                        targetPosition = wp,
+                        duration = Mathf.Clamp(segDist / 4.2f, 0.12f, 1.2f),
+                        waitForCompletion = true
+                    });
+                    prev = wp;
+                }
                 line.cutsceneEvents.Add(new DialogueCutsceneEvent
                 {
                     type = CutsceneEventType.FaceNpc,

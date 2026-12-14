@@ -598,7 +598,8 @@ public class DialogueManager : MonoBehaviour
             s.Contains("network") || s.Contains("tech") || s.Contains("byte"))
             return placeholderMale != null ? placeholderMale : mrTanNeutral;
 
-        return placeholderMale;
+        // return null for npcs without custom portraits so they use full width dialogue box
+        return null;
     }
 
     private static Sprite PickExpression(Sprite neutral, Sprite convinced, Sprite sus, Sprite thinking, string exp)

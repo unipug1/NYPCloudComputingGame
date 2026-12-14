@@ -183,11 +183,21 @@ public class LLM_Minigame_UIController : MonoBehaviour
         }
 
         // win restart button
-        if (winRestartButton != null) winRestartButton.onClick.AddListener(() =>
+        // win modal single back to map button
+        if (winRestartButton != null)
         {
-            LLM_Minigame_AudioManager.Instance?.PlayButtonClick();
-            onRestartChosen?.Invoke();
-        });
+            winRestartButton.onClick.RemoveAllListeners();
+            winRestartButton.onClick.AddListener(() =>
+            {
+                LLM_Minigame_AudioManager.Instance?.PlayButtonClick();
+                if (QuestNavigator.Instance != null)
+                    QuestNavigator.FinishQuest("LLM Game");
+                else
+                    onRestartChosen?.Invoke();
+            });
+            var lbl = winRestartButton.GetComponentInChildren<TMP_Text>(true);
+            if (lbl != null) lbl.text = "BACK TO MAP";
+        }
 
         for (int i = 0; i < presetButtons.Length; i++)
         {
@@ -689,7 +699,21 @@ public class LLM_Minigame_UIController : MonoBehaviour
         HidePlayerTurnButtons();
 
         if (winTimeText != null) winTimeText.text = timeFormatted;
-        if (winTakeawayText != null) winTakeawayText.text = "show takeaway text here (not done)";
+        if (winTakeawayText != null)
+            winTakeawayText.text = "Clear, honest context helps an AI understand your request faster. Real cloud AI apps rely on good prompts and reliable cloud servers!";
+
+        // keep only the single back to map button visible on the win screen
+        if (winModal != null && winRestartButton != null)
+        {
+            var allBtns = winModal.GetComponentsInChildren<Button>(true);
+            for (int i = 0; i < allBtns.Length; i++)
+            {
+                if (allBtns[i] != null && allBtns[i] != winRestartButton)
+                    allBtns[i].gameObject.SetActive(false);
+            }
+            var lbl = winRestartButton.GetComponentInChildren<TMP_Text>(true);
+            if (lbl != null) lbl.text = "BACK TO MAP";
+        }
 
         winModal.SlideIn();
     }

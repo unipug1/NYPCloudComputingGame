@@ -43,6 +43,9 @@ public class LLM_Minigame_TrustMeter : MonoBehaviour
 
         if (changeNumberText != null)
         {
+            // keep floating trust delta text compact and readable
+            changeNumberText.enableAutoSizing = false;
+            changeNumberText.fontSize = Mathf.Min(changeNumberText.fontSize, 32f);
             textDefaultPos = changeNumberText.rectTransform.anchoredPosition;
             Color c = changeNumberText.color;
             c.a = 0f;
@@ -169,6 +172,8 @@ public class LLM_Minigame_TrustMeter : MonoBehaviour
     private IEnumerator FloatingNumberRoutine(float delta)
     {
         bool isGain = delta > 0f;
+        changeNumberText.enableAutoSizing = false;
+        changeNumberText.fontSize = Mathf.Min(changeNumberText.fontSize, 32f);
         changeNumberText.text = isGain ? "+" + Mathf.RoundToInt(delta) : Mathf.RoundToInt(delta).ToString();
         changeNumberText.color = isGain ? gainColor : loseColor;
 

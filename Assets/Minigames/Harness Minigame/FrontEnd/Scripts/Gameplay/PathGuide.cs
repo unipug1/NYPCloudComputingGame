@@ -276,6 +276,94 @@ public class PathGuide : MonoBehaviour
         else if (!reached) path.Add(new Vector2(to.x, to.y));
     }
 
+    public static List<Vector2> FindWalkableWaypoints(Vector3 from, Vector3 to)
+    {
+        // compute collider free waypoints on the baked grid for cutscene npc walking
+        var result = new List<Vector2>();
+        var pg = FindFirstObjectByType<PathGuide>();
+        if (pg == null || pg.walk == null || pg.walk.Length != pg.width * pg.height)
+        {
+            result.Add(new Vector2(to.x, to.y));
+            return result;
+        }
+
+        var s = pg.NearestOpen(pg.ToCell(from));
+        var g = pg.NearestOpen(pg.ToCell(to));
+        if (!pg.In(s) || !pg.In(g))
+        {
+            result.Add(new Vector2(to.x, to.y));
+            return result;
+        }
+
+        if (pg.ClearLine(s, g))
+        {
+            result.Add(new Vector2(to.x, to.y));
+            return result;
+        }
+
+        int n = pg.width * pg.height;
+        var gScore = new float[n];
+        var came = new int[n];
+        var closed = new bool[n];
+        for (int i = 0; i < n; i++) { gScore[i] = float.MaxValue; came[i] = -1; }
+        var open = new Heap();
+        int si = s.y * pg.width + s.x;
+        int gi = g.y * pg.width + g.x;
+        gScore[si] = 0f;
+        open.Push(si, H(s, g));
+
+        int guard = 0;
+        int best = si;
+        float bestH = H(s, g);
+        while (open.Count > 0 && guard++ < 15000)
+        {
+            int cur = open.Pop();
+            if (cur == gi) break;
+            if (closed[cur]) continue;
+            closed[cur] = true;
+            var c = new Vector2Int(cur % pg.width, cur / pg.width);
+            float hc = H(c, g);
+            if (hc < bestH) { bestH = hc; best = cur; }
+            for (int d = 0; d < 8; d++)
+            {
+                var nb = c + Dirs[d];
+                if (!pg.Open(nb)) continue;
+                if (d >= 4 && (!pg.Open(new Vector2Int(nb.x, c.y)) || !pg.Open(new Vector2Int(c.x, nb.y)))) continue;
+                int ni = nb.y * pg.width + nb.x;
+                if (closed[ni]) continue;
+                float ng = gScore[cur] + (d >= 4 ? 1.4142f : 1f);
+                if (ng >= gScore[ni]) continue;
+                gScore[ni] = ng;
+                came[ni] = cur;
+                open.Push(ni, ng + H(nb, g));
+            }
+        }
+
+        bool reached = came[gi] >= 0 || si == gi;
+        int end = reached ? gi : best;
+        var chain = new List<Vector2Int>();
+        for (int i = end; i >= 0; i = came[i])
+        {
+            chain.Add(new Vector2Int(i % pg.width, i / pg.width));
+            if (i == si) break;
+        }
+        chain.Reverse();
+
+        int k = 0;
+        while (k < chain.Count - 1)
+        {
+            int far = k + 1;
+            for (int j = chain.Count - 1; j > k + 1; j--)
+                if (pg.ClearLine(chain[k], chain[j])) { far = j; break; }
+            result.Add(pg.ToWorld(chain[far]));
+            k = far;
+        }
+
+        if (result.Count == 0 || Vector2.Distance(result[result.Count - 1], new Vector2(to.x, to.y)) > 0.35f)
+            result.Add(new Vector2(to.x, to.y));
+        return result;
+    }
+
     void RefreshLinks()
     {
         links.Clear();

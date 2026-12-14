@@ -58,10 +58,26 @@ public class EndGameFlow : MonoBehaviour
         if (Announced || HallLocked) yield break;
         Announced = true;
         WaitingForNimbus = true;
-        OHPopup.Show("ALL QUESTS COMPLETE!",
+        // let visitors teleport straight to lobby nimbus or walk using the minimap
+        OHPopup.Ask("ALL QUESTS COMPLETE!",
             "You brought the whole NYP Cloud back online - amazing work, Junior Cloud Engineer!\n\n" +
-            "Head back to <b>Nimbus in the Lobby</b> to finish your visit. Follow the glowing path!",
-            null, 1f, 0f, "On my way!", () => { if (QuestNavigator.Instance != null) QuestNavigator.Instance.Track(MeetNimbus); });
+            "Head back to <b>Nimbus in the Lobby</b> to finish your visit.",
+            "Teleport to Nimbus", "I'll walk",
+            () =>
+            {
+                var nav = QuestNavigator.Instance;
+                var area = MapArea.ForQuest(MeetNimbus);
+                if (area != null)
+                {
+                    PlayerTeleport.To(area.SpawnPosition + new Vector3(0f, -1.3f, 0f), "Lobby", true);
+                    if (nav != null) nav.Track(MeetNimbus);
+                }
+                else if (nav != null)
+                {
+                    nav.GoToQuest(MeetNimbus);
+                }
+            },
+            () => { if (QuestNavigator.Instance != null) QuestNavigator.Instance.Track(MeetNimbus); });
     }
 
     // NimbusFinish (lobby Nimbus): the chat after finishing everything ends -> the Hall of Fame choice
@@ -88,11 +104,26 @@ public class EndGameFlow : MonoBehaviour
     // 1. the optional Harness Game
     void AskBonus()
     {
+        // teleport player to the harness room instead of launching the minigame directly
         OHPopup.Ask("BONUS GAME?",
             "Thanks for saving the Open House!\n\n" +
-            "Want to try the bonus <b>Harness Game</b>? You brief an AI to rebuild the booth website - it's optional.",
-            "Play bonus game", "No thanks",
-            () => { BonusAccepted = true; if (QuestNavigator.Instance != null) QuestNavigator.Instance.OpenMinigame("Harness Game"); },
+            "Want to visit Pixel for the bonus <b>Harness Game</b>? You brief an AI to rebuild the booth website - it's optional.",
+            "Go to Harness Room", "No thanks",
+            () =>
+            {
+                BonusAccepted = true;
+                var nav = QuestNavigator.Instance;
+                var area = MapArea.ForQuest("Harness Game");
+                if (area != null)
+                {
+                    PlayerTeleport.To(area.SpawnPosition, area.areaName, true);
+                    if (nav != null) nav.Track("Harness Game");
+                }
+                else if (nav != null)
+                {
+                    nav.GoToQuest("Harness Game");
+                }
+            },
             () => StartCoroutine(AfterPopup(AskCourses)));
     }
 
