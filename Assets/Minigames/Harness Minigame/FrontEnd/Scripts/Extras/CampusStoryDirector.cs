@@ -48,6 +48,8 @@ public class CampusStoryDirector : MonoBehaviour
         IsQuestHudUnlocked = false;
         IsFullTeleportUnlocked = false;
         ShowQuestOpenPrompt = false;
+        var qp = FindFirstObjectByType<QuestPanelUI>(FindObjectsInactive.Include);
+        if (qp != null) qp.ResetForNewVisitor();
         if (Instance != null)
         {
             Instance.StopAllCoroutines();

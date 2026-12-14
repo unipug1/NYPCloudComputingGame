@@ -50,6 +50,7 @@ public class QuestPanelUI : MonoBehaviour
     bool isCollapsed;
     float targetX, shownX;
     bool built;
+    TMP_Text teleportHintText;
 
     class Row { public Quest quest; public Image img; public TMP_Text label; public GameObject cursor; public Coroutine flash; }
 
@@ -78,7 +79,18 @@ public class QuestPanelUI : MonoBehaviour
     static bool InMap() =>
         QuestNavigator.Instance == null || SceneManager.GetActiveScene().name == QuestNavigator.Instance.mapSceneName;
 
-    void OnSceneLoaded(Scene s, LoadSceneMode m) => SetCollapsed(!InMap(), true);
+    void OnSceneLoaded(Scene s, LoadSceneMode m)
+    {
+        // open quest menu automatically when returning to map from a minigame
+        bool shouldOpen = InMap() && CampusStoryDirector.IsQuestHudUnlocked;
+        SetCollapsed(!shouldOpen, true);
+    }
+
+    public void ResetForNewVisitor()
+    {
+        // always start a fresh visitor session with the quest menu closed
+        SetCollapsed(true, true);
+    }
 
     void OnEnable() { if (built) Refresh(); }
 
@@ -113,10 +125,33 @@ public class QuestPanelUI : MonoBehaviour
             rows.Add(row);
         }
 
-        panel.sizeDelta = new Vector2(panel.sizeDelta.x, panelTopPadding + qm.quests.Count * rowSpacing + panelBottomPadding);
+        panel.sizeDelta = new Vector2(panel.sizeDelta.x, panelTopPadding + qm.quests.Count * rowSpacing + panelBottomPadding + 28f);
+        EnsureTeleportHint();
         BuildCourses();
         built = true;
         Refresh();
+    }
+
+    void EnsureTeleportHint()
+    {
+        if (panel == null || teleportHintText != null) return;
+        Transform existing = panel.Find("TeleportHintText");
+        if (existing != null)
+        {
+            teleportHintText = existing.GetComponent<TMP_Text>();
+        }
+        else
+        {
+            teleportHintText = OHPopup.Text("TeleportHintText", panel, "Click a quest to teleport", 17, new Color32(255, 224, 110, 235), TextAlignmentOptions.Center);
+            var rt = teleportHintText.rectTransform;
+            rt.anchorMin = new Vector2(0f, 0f);
+            rt.anchorMax = new Vector2(1f, 0f);
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.offsetMin = new Vector2(16f, 14f);
+            rt.offsetMax = new Vector2(-16f, 44f);
+            teleportHintText.fontStyle = FontStyles.Bold;
+            teleportHintText.raycastTarget = false;
+        }
     }
 
     // ---------------- Hall of Fame: course list ----------------
@@ -151,7 +186,9 @@ public class QuestPanelUI : MonoBehaviour
         foreach (var r in rows) if (r.img) r.img.gameObject.SetActive(!on);
         foreach (var c in courseRows) if (c) c.SetActive(on);
         int count = on ? courseRows.Count : rows.Count;
-        panel.sizeDelta = new Vector2(panel.sizeDelta.x, panelTopPadding + count * rowSpacing + panelBottomPadding);
+        panel.sizeDelta = new Vector2(panel.sizeDelta.x, panelTopPadding + count * rowSpacing + panelBottomPadding + 28f);
+        if (teleportHintText != null)
+            teleportHintText.text = on ? "Pick a course to visit" : (MobileControls.IsMobileActive ? "Tap a quest to teleport" : "Click a quest to teleport");
         if (on)
         {
             SetCollapsed(false, false);
@@ -290,6 +327,11 @@ public class QuestPanelUI : MonoBehaviour
     void Update()
     {
         if (built && EndGameFlow.HallLocked != courseMode) SetCourseMode(EndGameFlow.HallLocked);
+        if (teleportHintText != null && !courseMode)
+        {
+            string expected = MobileControls.IsMobileActive ? "Tap a quest to teleport" : "Click a quest to teleport";
+            if (teleportHintText.text != expected) teleportHintText.text = expected;
+        }
         if (slider == null) return;
 
         float scaleX = Mathf.Max(0.5f, slider.localScale.x);

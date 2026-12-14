@@ -71,6 +71,22 @@ public class NpcNameplateAndBark : MonoBehaviour
         return instance != null && npc != null && instance.activeBarks.ContainsKey(npc);
     }
 
+    static string CleanNpcDisplayName(string parentObjName, string rawText)
+    {
+        if (parentObjName == "Station - Wire Game") return "Network Technician";
+        if (parentObjName == "Station - File Transfer") return "Archie";
+        if (parentObjName == "Station - Harness Game") return "Pixel";
+        if (parentObjName == "NPC 1 - Server Admin") return "Ray";
+        if (parentObjName == "NPC 2 - AI Assistant") return "BYTE";
+        if (parentObjName == "NPC 3 - Mr. Tan") return "Mr. Tan";
+        if (parentObjName == "NPC - Lobby Guide") return "Nimbus";
+
+        if (string.IsNullOrEmpty(rawText)) return "";
+        int paren = rawText.IndexOf('(');
+        if (paren > 0) return rawText.Substring(0, paren).Trim();
+        return rawText.Trim();
+    }
+
     void Awake()
     {
         barkAudio = gameObject.AddComponent<AudioSource>();
@@ -111,6 +127,9 @@ public class NpcNameplateAndBark : MonoBehaviour
 
             Transform parent = tmp.transform.parent;
             bool hasBody = parent.Find("Body") != null;
+
+            // replace minigame titles and bracket roles with clean character names only
+            tmp.text = CleanNpcDisplayName(parent.name, tmp.text);
 
             // Move cleanly DOWN below the NPC's feet (was y=0 right across their face!)
             tmp.transform.localPosition = new Vector3(0f, hasBody ? -0.92f : -0.72f, 0f);
@@ -394,11 +413,17 @@ public class NpcNameplateAndBark : MonoBehaviour
     {
         if (player == null) return;
 
-        // 1. Fade NPC nameplates down when player walks near or over them
+        bool dialogueOpenNow = DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning;
+
+        // hide npc nameplates during conversations and fade them down when player walks close
         for (int i = plates.Count - 1; i >= 0; i--)
         {
             var pl = plates[i];
             if (pl.owner == null || pl.tmp == null) { plates.RemoveAt(i); continue; }
+            if (pl.labelTransform != null && pl.labelTransform.gameObject.activeSelf == dialogueOpenNow)
+                pl.labelTransform.gameObject.SetActive(!dialogueOpenNow);
+            if (dialogueOpenNow) continue;
+
             float distBody = Vector2.Distance(player.position, pl.owner.position);
             float distPlate = pl.labelTransform != null ? Vector2.Distance(player.position, pl.labelTransform.position) : distBody;
             float d = Mathf.Min(distBody, distPlate);

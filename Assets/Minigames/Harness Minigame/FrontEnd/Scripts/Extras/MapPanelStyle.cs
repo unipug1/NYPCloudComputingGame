@@ -138,17 +138,6 @@ public class MapPanelStyle : MonoBehaviour
                 if (mm.allRooms[i] != null && !string.IsNullOrEmpty(mm.allRooms[i].roomName))
                     mm.roomDropdown.options[i].text = mm.allRooms[i].roomName;
             mm.roomDropdown.RefreshShownValue();
-
-            // teleport to the picked room (designed amber pixel button!)
-            var tpb = OHPopup.Rect("Teleport Button", panel, new Vector2(0, 1), new Vector2(0, 1), new Vector2(432 + 130, -107), new Vector2(260, 50));
-            var timg = tpb.gameObject.AddComponent<Image>();
-            if (btnAmber != null) { timg.sprite = btnAmber; timg.type = Image.Type.Sliced; timg.pixelsPerUnitMultiplier = 0.25f; timg.color = Color.white; }
-            else timg.color = Amber;
-            var tbtn = tpb.gameObject.AddComponent<Button>(); tbtn.targetGraphic = timg; tbtn.onClick.AddListener(TeleportToPicked);
-            var tl = OHPopup.Text("Label", tpb, "TELEPORT HERE", 24, Ink, TextAlignmentOptions.Center);
-            OHPopup.Place(tl.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero); tl.fontStyle = FontStyles.Bold;
-            var jump = OHPopup.Text("Jump Label", panel, "Pick a room, then teleport", 24, Muted, TextAlignmentOptions.MidlineLeft);
-            OHPopup.Place(jump.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(716, -132), new Vector2(1130, -82));
         }
 
         // zoom buttons, bottom right (fixed so Zoom Out & Zoom In fit with generous padding!)
@@ -208,25 +197,6 @@ public class MapPanelStyle : MonoBehaviour
         else mki.color = Ink;
         var mkt = OHPopup.Text("M", mkc, "M  CLOSE", 18, Amber, TextAlignmentOptions.Center);
         OHPopup.Place(mkt.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero); mkt.fontStyle = FontStyles.Bold;
-    }
-
-    // sends the player to the room picked in the dropdown, then closes the map
-    void TeleportToPicked()
-    {
-        if (mm == null || mm.roomDropdown == null) return;
-        if (EndGameFlow.BlockTeleport()) { Close(); return; }   // final minutes in the Hall of Fame
-        int i = mm.roomDropdown.value;
-        if (i < 0 || i >= mm.allRooms.Count || mm.allRooms[i] == null) return;
-        string room = mm.allRooms[i].roomName;
-        if (room == WinnerRoom.AreaName && !WinnerRoom.Unlocked)
-        {
-            OHPopup.Show("Locked", "The Winner Room opens when every quest is done. Keep going!", null, 0f, 0f, "OK", null, Amber);
-            return;
-        }
-        var tp = MapTeleportPoint.For(room);
-        if (tp == null) return;
-        Close();
-        PlayerTeleport.To(tp.Position, "Teleporting to " + room + "...");
     }
 
     // its own canvas sorting, so the map covers the HUD canvases

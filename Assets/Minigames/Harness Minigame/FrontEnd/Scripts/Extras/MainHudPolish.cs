@@ -356,21 +356,21 @@ public class MainHudPolish : MonoBehaviour
         questOpenHint.anchorMin = new Vector2(0f, 1f);
         questOpenHint.anchorMax = new Vector2(0f, 1f);
         questOpenHint.pivot = new Vector2(0f, 0.5f);
-        questOpenHint.sizeDelta = new Vector2(400f, 64f);
-        questOpenHint.anchoredPosition = new Vector2(92f, -210f);
+        questOpenHint.sizeDelta = new Vector2(280f, 60f);
+        questOpenHint.anchoredPosition = new Vector2(88f, -210f);
 
         questOpenHintImg = go.GetComponent<Image>();
-        Sprite s0 = Resources.Load<Sprite>("PixelHUD/hud_btn_nimbus_0");
-        if (s0 != null)
+        Sprite calloutSpr = Resources.Load<Sprite>("PixelHUD/hud_callout_left");
+        if (calloutSpr != null)
         {
-            questOpenHintImg.sprite = s0;
+            questOpenHintImg.sprite = calloutSpr;
             questOpenHintImg.type = Image.Type.Sliced;
-            questOpenHintImg.pixelsPerUnitMultiplier = 0.25f;
+            questOpenHintImg.pixelsPerUnitMultiplier = 2.0f;
             questOpenHintImg.color = Color.white;
         }
         else
         {
-            questOpenHintImg.color = new Color32(28, 42, 74, 240);
+            questOpenHintImg.color = new Color32(20, 27, 46, 245);
         }
 
         var btn = go.GetComponent<Button>();
@@ -386,8 +386,8 @@ public class MainHudPolish : MonoBehaviour
         questOpenHintLabel = go.GetComponentInChildren<TMP_Text>(true);
         if (questOpenHintLabel == null)
         {
-            questOpenHintLabel = OHPopup.Text("Label", questOpenHint, "< OPEN QUESTS TO TELEPORT", 22, new Color32(255, 224, 110, 255), TextAlignmentOptions.Center);
-            OHPopup.Place(questOpenHintLabel.rectTransform, Vector2.zero, Vector2.one, new Vector2(12f, 4f), new Vector2(-12f, -4f));
+            questOpenHintLabel = OHPopup.Text("Label", questOpenHint, "OPEN QUESTS", 22, new Color32(255, 224, 110, 255), TextAlignmentOptions.Center);
+            OHPopup.Place(questOpenHintLabel.rectTransform, Vector2.zero, Vector2.one, new Vector2(34f, 6f), new Vector2(-14f, -6f));
             questOpenHintLabel.fontStyle = FontStyles.Bold;
             questOpenHintLabel.raycastTarget = false;
         }
@@ -641,28 +641,11 @@ public class MainHudPolish : MonoBehaviour
 
             if (showHint)
             {
-                float bobX = Mathf.Sin(Time.unscaledTime * 5.2f) * 8f;
-                float baseX = mobile ? (102f + safePad.x) : 88f;
+                float bobX = Mathf.Sin(Time.unscaledTime * 4.5f) * 6f;
+                float baseX = mobile ? (96f + safePad.x) : 84f;
                 float baseY = mobile ? (-210f - safePad.w) : -210f;
                 questOpenHint.anchoredPosition = new Vector2(baseX + bobX, baseY);
                 questOpenHint.localScale = mobile ? new Vector3(1.05f, 1.05f, 1f) : Vector3.one;
-
-                int flashIdx = Mathf.FloorToInt(Time.unscaledTime * 2.4f) % 2;
-                if (questOpenHintImg != null && nimbusBtnFrames != null && nimbusBtnFrames.Length == 2 && nimbusBtnFrames[flashIdx] != null)
-                {
-                    if (questOpenHintImg.sprite != nimbusBtnFrames[flashIdx])
-                    {
-                        questOpenHintImg.sprite = nimbusBtnFrames[flashIdx];
-                        questOpenHintImg.type = Image.Type.Sliced;
-                        questOpenHintImg.pixelsPerUnitMultiplier = 0.25f;
-                    }
-                }
-                if (questOpenHintLabel != null)
-                {
-                    questOpenHintLabel.color = flashIdx == 0
-                        ? new Color32(255, 224, 110, 255)
-                        : new Color32(17, 25, 46, 255);
-                }
             }
         }
 
