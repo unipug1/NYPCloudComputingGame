@@ -9,6 +9,7 @@ public class CampusStoryDirector : MonoBehaviour
     public static bool IsOpeningCutsceneRunning { get; private set; }
     public static bool IsQuestHudUnlocked { get; private set; } = true;
     public static bool IsFullTeleportUnlocked { get; private set; } = true;
+    public static bool ShowQuestOpenPrompt { get; private set; }
 
     static bool playedOpeningThisSession;
     static bool playedCorridorTip;
@@ -46,11 +47,17 @@ public class CampusStoryDirector : MonoBehaviour
         IsOpeningCutsceneRunning = false;
         IsQuestHudUnlocked = false;
         IsFullTeleportUnlocked = false;
+        ShowQuestOpenPrompt = false;
         if (Instance != null)
         {
             Instance.StopAllCoroutines();
             Instance.CleanupTempActors();
         }
+    }
+
+    public static void DismissQuestOpenPrompt()
+    {
+        ShowQuestOpenPrompt = false;
     }
 
     public static void OnLobbyNimbusTalked()
@@ -59,6 +66,10 @@ public class CampusStoryDirector : MonoBehaviour
         talkedToLobbyNimbus = true;
         IsQuestHudUnlocked = true;
         IsFullTeleportUnlocked = true;
+        ShowQuestOpenPrompt = true;
+        // reveal the quest menu tab and show the one time open prompt after talking to nimbus
+        var qp = FindFirstObjectByType<QuestPanelUI>(FindObjectsInactive.Include);
+        if (qp != null) qp.RevealCollapsedFromLeft();
         // clear nimbus guide objective once player has talked to him in the lobby
         if (QuestNavigator.Instance != null && QuestNavigator.Instance.TrackedQuest == EndGameFlow.MeetNimbus)
             QuestNavigator.Instance.Track(null);
@@ -119,14 +130,17 @@ public class CampusStoryDirector : MonoBehaviour
             talkedToLobbyNimbus = true;
             IsQuestHudUnlocked = true;
             IsFullTeleportUnlocked = true;
+            ShowQuestOpenPrompt = false;
             return;
         }
 
-        // hide quest opener and lock fast travel until corridor and lobby beats complete
+        // keep quest menu hidden until player talks to nimbus in the lobby
         playedOpeningThisSession = true;
+        playedCorridorTip = true;
         IsOpeningCutsceneRunning = true;
         IsQuestHudUnlocked = false;
         IsFullTeleportUnlocked = false;
+        ShowQuestOpenPrompt = false;
         StartCoroutine(PlayCorridorOpeningRoutine());
     }
 

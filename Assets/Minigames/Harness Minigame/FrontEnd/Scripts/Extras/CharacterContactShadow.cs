@@ -89,7 +89,7 @@ public class CharacterContactShadow : MonoBehaviour
 
         shadowObject.transform.localPosition = new Vector3(0f, footOffsetY, 0f);
         shadowObject.transform.localRotation = Quaternion.identity;
-        shadowObject.transform.localScale = new Vector3(0.92f, 0.72f, 1f);
+        shadowObject.transform.localScale = new Vector3(0.76f, 0.56f, 1f);
 
         shadowRenderer = shadowObject.AddComponent<SpriteRenderer>();
         shadowRenderer.sprite = cachedShadowSprite;
@@ -108,10 +108,10 @@ public class CharacterContactShadow : MonoBehaviour
 
     void SyncWithParent()
     {
-        // mirror the parent layer and sorting so room hiding hides the shadow cleanly
+        // keep shadow right above floor tiles and below walls furniture and all characters
         shadowObject.layer = parentRenderer.gameObject.layer;
         shadowRenderer.sortingLayerID = parentRenderer.sortingLayerID;
-        shadowRenderer.sortingOrder = parentRenderer.sortingOrder - 1;
+        shadowRenderer.sortingOrder = 1;
         shadowRenderer.enabled = parentRenderer.enabled && parentRenderer.gameObject.activeInHierarchy;
     }
 }

@@ -12,6 +12,8 @@ public class ServerLedBlink : MonoBehaviour
     void Start()
     {
         sr = GetComponent<SpriteRenderer>();
+        // keep blinking server leds above server racks and below walking characters
+        if (sr != null) sr.sortingOrder = 5;
         if (frame0 == null) frame0 = Resources.Load<Sprite>("PixelProps/prop_server_led_0");
         if (frame1 == null) frame1 = Resources.Load<Sprite>("PixelProps/prop_server_led_1");
         phaseOffset = Mathf.Abs(transform.position.x * 0.37f + transform.position.y * 0.23f);

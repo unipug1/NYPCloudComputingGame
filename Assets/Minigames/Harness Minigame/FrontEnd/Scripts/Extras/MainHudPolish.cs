@@ -47,6 +47,10 @@ public class MainHudPolish : MonoBehaviour
     TMP_Text goToNimbusLabel;
     Sprite[] nimbusBtnFrames;
 
+    RectTransform questOpenHint;
+    Image questOpenHintImg;
+    TMP_Text questOpenHintLabel;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot()
     {
@@ -329,6 +333,66 @@ public class MainHudPolish : MonoBehaviour
         }
 
         EnsureGoToNimbusButton(gameHud);
+        EnsureQuestOpenHint(gameHud);
+    }
+
+    void EnsureQuestOpenHint(Transform gameHud)
+    {
+        if (gameHud == null || questOpenHint != null) return;
+
+        Transform existing = gameHud.Find("QuestOpenHintCallout");
+        GameObject go;
+        if (existing != null)
+        {
+            go = existing.gameObject;
+        }
+        else
+        {
+            go = new GameObject("QuestOpenHintCallout", typeof(RectTransform), typeof(Image), typeof(Button));
+            go.transform.SetParent(gameHud, false);
+        }
+
+        questOpenHint = go.GetComponent<RectTransform>();
+        questOpenHint.anchorMin = new Vector2(0f, 1f);
+        questOpenHint.anchorMax = new Vector2(0f, 1f);
+        questOpenHint.pivot = new Vector2(0f, 0.5f);
+        questOpenHint.sizeDelta = new Vector2(400f, 64f);
+        questOpenHint.anchoredPosition = new Vector2(92f, -210f);
+
+        questOpenHintImg = go.GetComponent<Image>();
+        Sprite s0 = Resources.Load<Sprite>("PixelHUD/hud_btn_nimbus_0");
+        if (s0 != null)
+        {
+            questOpenHintImg.sprite = s0;
+            questOpenHintImg.type = Image.Type.Sliced;
+            questOpenHintImg.pixelsPerUnitMultiplier = 0.25f;
+            questOpenHintImg.color = Color.white;
+        }
+        else
+        {
+            questOpenHintImg.color = new Color32(28, 42, 74, 240);
+        }
+
+        var btn = go.GetComponent<Button>();
+        btn.transition = Selectable.Transition.None;
+        btn.onClick.RemoveAllListeners();
+        btn.onClick.AddListener(() =>
+        {
+            CampusStoryDirector.DismissQuestOpenPrompt();
+            var qp = FindFirstObjectByType<QuestPanelUI>(FindObjectsInactive.Include);
+            if (qp != null) qp.Expand();
+        });
+
+        questOpenHintLabel = go.GetComponentInChildren<TMP_Text>(true);
+        if (questOpenHintLabel == null)
+        {
+            questOpenHintLabel = OHPopup.Text("Label", questOpenHint, "< OPEN QUESTS TO TELEPORT", 22, new Color32(255, 224, 110, 255), TextAlignmentOptions.Center);
+            OHPopup.Place(questOpenHintLabel.rectTransform, Vector2.zero, Vector2.one, new Vector2(12f, 4f), new Vector2(-12f, -4f));
+            questOpenHintLabel.fontStyle = FontStyles.Bold;
+            questOpenHintLabel.raycastTarget = false;
+        }
+
+        go.SetActive(false);
     }
 
     void EnsureGoToNimbusButton(Transform gameHud)
@@ -556,16 +620,50 @@ public class MainHudPolish : MonoBehaviour
             minimapRect.anchoredPosition = Vector2.Lerp(minimapRect.anchoredPosition, target, k);
         }
 
-        // hide quest menu during all minigame scenes so only back to map stays visible
+        // hide quest menu during minigames and before talking to lobby nimbus
         string activeMapName = QuestNavigator.Instance != null ? QuestNavigator.Instance.mapSceneName : "newmap";
         bool inMapScene = scene == activeMapName;
         if (questSlider != null && hasQuestRest)
         {
-            bool wantQuest = inMapScene && !hideAllHud;
+            bool wantQuest = inMapScene && !hideAllHud && CampusStoryDirector.IsQuestHudUnlocked;
             if (questSlider.gameObject.activeSelf != wantQuest)
                 questSlider.gameObject.SetActive(wantQuest);
             questSlider.localScale = mobile ? new Vector3(1.08f, 1.08f, 1f) : Vector3.one;
             questSlider.anchoredPosition = new Vector2(questSlider.anchoredPosition.x, mobile ? (questRestPos.y - safePad.w) : questRestPos.y);
+        }
+
+        // show one time pointing callout beside quest tab after talking to nimbus
+        if (questOpenHint != null)
+        {
+            bool showHint = inMapScene && !hideAllHud && CampusStoryDirector.IsQuestHudUnlocked && CampusStoryDirector.ShowQuestOpenPrompt;
+            if (questOpenHint.gameObject.activeSelf != showHint)
+                questOpenHint.gameObject.SetActive(showHint);
+
+            if (showHint)
+            {
+                float bobX = Mathf.Sin(Time.unscaledTime * 5.2f) * 8f;
+                float baseX = mobile ? (102f + safePad.x) : 88f;
+                float baseY = mobile ? (-210f - safePad.w) : -210f;
+                questOpenHint.anchoredPosition = new Vector2(baseX + bobX, baseY);
+                questOpenHint.localScale = mobile ? new Vector3(1.05f, 1.05f, 1f) : Vector3.one;
+
+                int flashIdx = Mathf.FloorToInt(Time.unscaledTime * 2.4f) % 2;
+                if (questOpenHintImg != null && nimbusBtnFrames != null && nimbusBtnFrames.Length == 2 && nimbusBtnFrames[flashIdx] != null)
+                {
+                    if (questOpenHintImg.sprite != nimbusBtnFrames[flashIdx])
+                    {
+                        questOpenHintImg.sprite = nimbusBtnFrames[flashIdx];
+                        questOpenHintImg.type = Image.Type.Sliced;
+                        questOpenHintImg.pixelsPerUnitMultiplier = 0.25f;
+                    }
+                }
+                if (questOpenHintLabel != null)
+                {
+                    questOpenHintLabel.color = flashIdx == 0
+                        ? new Color32(255, 224, 110, 255)
+                        : new Color32(17, 25, 46, 255);
+                }
+            }
         }
 
         // point yellow minimap arrow directly at target when visible inside minimap

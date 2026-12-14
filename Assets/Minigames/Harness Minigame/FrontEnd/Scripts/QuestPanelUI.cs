@@ -190,6 +190,7 @@ public class QuestPanelUI : MonoBehaviour
     {
         if (ScreenFader.IsTransitioning) return;
         if (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning) return;
+        CampusStoryDirector.DismissQuestOpenPrompt();
         if (!CampusStoryDirector.IsFullTeleportUnlocked)
         {
             Flash(row, "Talk to Nimbus in the lobby first!");
@@ -257,6 +258,7 @@ public class QuestPanelUI : MonoBehaviour
     public void Expand()
     {
         if (ScreenFader.IsTransitioning || (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning)) return;
+        CampusStoryDirector.DismissQuestOpenPrompt();
         SetCollapsed(false, false);
     }
 
