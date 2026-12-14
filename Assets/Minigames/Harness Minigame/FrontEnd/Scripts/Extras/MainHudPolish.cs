@@ -21,6 +21,7 @@ public class MainHudPolish : MonoBehaviour
 
     RectTransform topBarBacking;
     RectTransform backToMapBtn;
+    bool backBtnHovered;
     RectTransform playerNameRect;
     Vector2 backBtnRestPos;
 
@@ -255,6 +256,28 @@ public class MainHudPolish : MonoBehaviour
                 rtb.anchoredPosition = new Vector2(30f, 30f);
                 backToMapBtn = rtb;
                 backBtnRestPos = rtb.anchoredPosition;
+                // replace default muddy button hover tint with crisp gold highlight and subtle hover pop
+                var backButton = img.GetComponent<Button>();
+                if (backButton != null)
+                {
+                    backButton.transition = Selectable.Transition.ColorTint;
+                    var cols = backButton.colors;
+                    cols.normalColor = Color.white;
+                    cols.highlightedColor = new Color32(255, 232, 165, 255);
+                    cols.pressedColor = new Color32(215, 190, 125, 255);
+                    cols.selectedColor = Color.white;
+                    cols.fadeDuration = 0.06f;
+                    backButton.colors = cols;
+                }
+                var hoverTrig = img.GetComponent<UnityEngine.EventSystems.EventTrigger>();
+                if (hoverTrig == null) hoverTrig = img.gameObject.AddComponent<UnityEngine.EventSystems.EventTrigger>();
+                hoverTrig.triggers.Clear();
+                var enterEv = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = UnityEngine.EventSystems.EventTriggerType.PointerEnter };
+                enterEv.callback.AddListener(_ => backBtnHovered = true);
+                var exitEv = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = UnityEngine.EventSystems.EventTriggerType.PointerExit };
+                exitEv.callback.AddListener(_ => backBtnHovered = false);
+                hoverTrig.triggers.Add(enterEv);
+                hoverTrig.triggers.Add(exitEv);
                 var bt = img.GetComponentInChildren<TMP_Text>(true);
                 if (bt != null)
                 {
@@ -499,7 +522,10 @@ public class MainHudPolish : MonoBehaviour
 
         if (backToMapBtn != null)
         {
-            backToMapBtn.localScale = mobile ? new Vector3(1.16f, 1.16f, 1f) : Vector3.one;
+            float baseScale = mobile ? 1.16f : 1f;
+            float targetScale = backBtnHovered ? baseScale * 1.05f : baseScale;
+            Vector3 desiredScale = new Vector3(targetScale, targetScale, 1f);
+            backToMapBtn.localScale = Vector3.Lerp(backToMapBtn.localScale, desiredScale, k);
             backToMapBtn.anchoredPosition = backBtnRestPos + new Vector2(safePad.x, safePad.y);
         }
 
@@ -530,10 +556,12 @@ public class MainHudPolish : MonoBehaviour
             minimapRect.anchoredPosition = Vector2.Lerp(minimapRect.anchoredPosition, target, k);
         }
 
-        // keep quest slider active during gameplay so it slides in cleanly once unlocked
+        // hide quest menu during all minigame scenes so only back to map stays visible
+        string activeMapName = QuestNavigator.Instance != null ? QuestNavigator.Instance.mapSceneName : "newmap";
+        bool inMapScene = scene == activeMapName;
         if (questSlider != null && hasQuestRest)
         {
-            bool wantQuest = !hideAllHud;
+            bool wantQuest = inMapScene && !hideAllHud;
             if (questSlider.gameObject.activeSelf != wantQuest)
                 questSlider.gameObject.SetActive(wantQuest);
             questSlider.localScale = mobile ? new Vector3(1.08f, 1.08f, 1f) : Vector3.one;

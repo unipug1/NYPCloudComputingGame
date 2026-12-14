@@ -68,6 +68,8 @@ public class LLM_Minigame_UIController : MonoBehaviour
     private Coroutine hotkeyFadeRoutine;
     private bool isTyping = false;
     private bool skipTypingRequested = false;
+    private bool isAutoTypingPreset = false;
+    private TMP_Text winTitleText;
     private bool hasPastAnswer = false;
     private string fullCurrentLine = "";
     private LLM_Minigame_PresetOption[] currentPresets;
@@ -125,6 +127,8 @@ public class LLM_Minigame_UIController : MonoBehaviour
         canPlayerInteractCheck = canInteractCheck;
 
         hasPastAnswer = false;
+        isAutoTypingPreset = false;
+        if (sendButton != null) sendButton.interactable = true;
 
         if (audioToggle != null)
         {
@@ -230,6 +234,9 @@ public class LLM_Minigame_UIController : MonoBehaviour
             skipTypingRequested = true;
             return;
         }
+
+        // lock all input and sending while a phone preset is auto typing onto the clipboard
+        if (isAutoTypingPreset) return;
 
         if (canPlayerInteractCheck == null || !canPlayerInteractCheck.Invoke())
         {
@@ -435,6 +442,7 @@ public class LLM_Minigame_UIController : MonoBehaviour
 
     private void OnSendClicked()
     {
+        if (isAutoTypingPreset) return;
         if (canPlayerInteractCheck != null && !canPlayerInteractCheck.Invoke()) return;
 
         string text = playerInputField.text.Trim();
@@ -448,16 +456,23 @@ public class LLM_Minigame_UIController : MonoBehaviour
 
     private void OnPresetClicked(int index)
     {
+        if (isAutoTypingPreset) return;
         if (canPlayerInteractCheck != null && !canPlayerInteractCheck.Invoke()) return;
 
         LLM_Minigame_AudioManager.Instance?.PlayButtonClick();
 
         if (currentPresets != null && index < currentPresets.Length)
         {
+            // lock send button and input until phone preset finishes typing onto clipboard
+            isAutoTypingPreset = true;
+            if (sendButton != null) sendButton.interactable = false;
+            DeactivateInputField();
             UpdateHotkeyPrompt("");
             string fullSentence = currentPresets[index].fullDialogue;
             propController.SelectPhonePresetToClipboard(fullSentence, playerInputField, () =>
             {
+                isAutoTypingPreset = false;
+                if (sendButton != null) sendButton.interactable = true;
                 RefreshPromptState();
             });
         }
@@ -698,7 +713,53 @@ public class LLM_Minigame_UIController : MonoBehaviour
     {
         HidePlayerTurnButtons();
 
-        if (winTimeText != null) winTimeText.text = timeFormatted;
+        // create bold success title in the top area of the win modal
+        if (winModal != null && winTitleText == null)
+        {
+            Transform existingTitle = winModal.transform.Find("WinSuccessTitle");
+            if (existingTitle != null)
+            {
+                winTitleText = existingTitle.GetComponent<TMP_Text>();
+            }
+            else
+            {
+                var tgo = new GameObject("WinSuccessTitle", typeof(RectTransform), typeof(TextMeshProUGUI));
+                tgo.transform.SetParent(winModal.transform, false);
+                winTitleText = tgo.GetComponent<TextMeshProUGUI>();
+            }
+        }
+
+        if (winTitleText != null)
+        {
+            if (winTimeText != null && winTimeText.font != null) winTitleText.font = winTimeText.font;
+            winTitleText.text = "SUCCESS!";
+            winTitleText.fontSize = 54f;
+            winTitleText.fontStyle = FontStyles.Bold;
+            winTitleText.alignment = TextAlignmentOptions.Center;
+            winTitleText.color = new Color32(56, 242, 139, 255);
+            winTitleText.enableAutoSizing = false;
+            var titleRt = winTitleText.rectTransform;
+            titleRt.anchorMin = new Vector2(0.5f, 1f);
+            titleRt.anchorMax = new Vector2(0.5f, 1f);
+            titleRt.pivot = new Vector2(0.5f, 1f);
+            titleRt.sizeDelta = new Vector2(480f, 68f);
+            titleRt.anchoredPosition = new Vector2(0f, -44f);
+        }
+
+        if (winTimeText != null)
+        {
+            winTimeText.text = "Time Taken: " + timeFormatted;
+            winTimeText.enableAutoSizing = false;
+            winTimeText.fontSize = 28f;
+            winTimeText.alignment = TextAlignmentOptions.Center;
+            var timeRt = winTimeText.rectTransform;
+            timeRt.anchorMin = new Vector2(0.5f, 1f);
+            timeRt.anchorMax = new Vector2(0.5f, 1f);
+            timeRt.pivot = new Vector2(0.5f, 1f);
+            timeRt.sizeDelta = new Vector2(480f, 44f);
+            timeRt.anchoredPosition = new Vector2(0f, -118f);
+        }
+
         if (winTakeawayText != null)
             winTakeawayText.text = "Clear, honest context helps an AI understand your request faster. Real cloud AI apps rely on good prompts and reliable cloud servers!";
 
@@ -736,11 +797,12 @@ public class LLM_Minigame_UIController : MonoBehaviour
                 {
                     if (Mathf.Approximately(txtRt.anchorMin.y, txtRt.anchorMax.y))
                     {
-                        txtRt.anchoredPosition = new Vector2(txtRt.anchoredPosition.x, 26f);
+                        txtRt.anchoredPosition = new Vector2(txtRt.anchoredPosition.x, -12f);
                     }
                     else
                     {
                         txtRt.offsetMin = new Vector2(txtRt.offsetMin.x, Mathf.Max(txtRt.offsetMin.y, 132f));
+                        txtRt.offsetMax = new Vector2(txtRt.offsetMax.x, Mathf.Min(txtRt.offsetMax.y, -172f));
                     }
                 }
             }
@@ -757,6 +819,8 @@ public class LLM_Minigame_UIController : MonoBehaviour
     public void ClearAll()
     {
         hasPastAnswer = false;
+        isAutoTypingPreset = false;
+        if (sendButton != null) sendButton.interactable = true;
 
         if (thinkingRoutine != null) StopCoroutine(thinkingRoutine);
         if (typewriterRoutine != null) StopCoroutine(typewriterRoutine);

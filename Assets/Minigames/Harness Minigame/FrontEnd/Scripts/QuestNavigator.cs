@@ -99,17 +99,12 @@ public class QuestNavigator : MonoBehaviour
     public static void FinishQuest(string questName)
     {
         if (QuestManager.Instance != null) QuestManager.Instance.CompleteQuest(questName);
-        // every minigame ends with a "Did you know?" card, then back to the map
-        // (after the last quest you land in the Winner Room instead of next to the station)
+        // skip the did you know popup and return straight to the map
         bool allDone = WinnerRoom.Unlocked;
-        DidYouKnow.ShowThen(() =>
-        {
-            if (Instance == null) return;
-            if (Instance.TrackedQuest == questName) Instance.Track(null);   // done: stop showing its path
-            // last quest: back next to its station, then EndGameFlow asks about the Hall of Fame
-            if (allDone) EndGameFlow.PendingAsk = true;
-            Instance.ReturnToMap(questName);
-        });
+        if (Instance == null) return;
+        if (Instance.TrackedQuest == questName) Instance.Track(null);
+        if (allDone) EndGameFlow.PendingAsk = true;
+        Instance.ReturnToMap(questName);
     }
 
     // Leave a minigame without finishing it (e.g. a "Back" button)

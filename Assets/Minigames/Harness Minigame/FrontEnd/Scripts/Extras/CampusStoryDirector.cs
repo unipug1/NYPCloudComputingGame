@@ -868,12 +868,12 @@ public class CampusStoryDirector : MonoBehaviour
             }
         }
 
-        // casual poly student placeholder dialogue three to five short lines per npc
+        // casual poly student dialogue that continues naturally after the arrival greeting
         ApplyQuestNpc("Station - Wire Game",
             intro: new List<DialogueLine>
             {
-                QuestNpcState.Line("Network Technician", "Heya, welcome to the network rack! Did Nimbus send you looking like she has not slept since Monday?"),
-                QuestNpcState.Line("Network Technician", "Easy fix here. Someone tripped over the stand during setup and yanked half our rack cables loose."),
+                QuestNpcState.Line("Network Technician", "Alright, glad you made it over to the rack! Thanks for coming by."),
+                QuestNpcState.Line("Network Technician", "Like I said, someone tripped during setup and yanked half our rack cables loose."),
                 QuestNpcState.Line("Network Technician", "Servers need both power and network cables plugged in properly, or data has nowhere to travel."),
                 QuestNpcState.Line("Network Technician", "Match each coloured cable to its port so our Open House screens light back up. Ready?")
             },
@@ -890,8 +890,8 @@ public class CampusStoryDirector : MonoBehaviour
         ApplyQuestNpc("Station - File Transfer",
             intro: new List<DialogueLine>
             {
-                QuestNpcState.Line("Archie", "WELCOME TO THE SHOWCASE ROOM! Everything is 100 percent under control, just ignore the flashing red screens!"),
-                QuestNpcState.Line("Archie", "Okay fine, when the cloud hiccuped, our Open House videos and someone's 300 cat photos got stuck mid-upload."),
+                QuestNpcState.Line("Archie", "Awesome, you made it over to my desk! Just ignore the flashing red screens behind me."),
+                QuestNpcState.Line("Archie", "When the cloud hiccuped, our Open House videos and someone's 300 cat photos got stuck mid-upload."),
                 QuestNpcState.Line("Archie", "Cloud storage is basically a shared online locker in a data centre. Upload once, and every screen can play it."),
                 QuestNpcState.Line("Archie", "You look like you have solid tech instincts. Help me guide this showcase video safely up to the cloud?")
             },
@@ -908,7 +908,7 @@ public class CampusStoryDirector : MonoBehaviour
         ApplyQuestNpc("NPC 1 - Server Admin",
             intro: new List<DialogueLine>
             {
-                QuestNpcState.Line("Ray", "Shhh! Keep your voice down, I accidentally locked myself out of the Server Room right when BYTE crashed!"),
+                QuestNpcState.Line("Ray", "Good, you came over. Keep it low, Mr. Tan is right down the hall by the Server Room."),
                 QuestNpcState.Line("Ray", "A huge Open House traffic storm jammed our AI servers, and my pass is stuck inside the lab."),
                 QuestNpcState.Line("Ray", "If Mr. Tan finds out I locked myself out of my own showcase, I am completely toast."),
                 QuestNpcState.Line("Ray", "Check BYTE's terminal over there first, then see if you can talk Mr. Tan into letting you reboot it!")
@@ -970,8 +970,8 @@ public class CampusStoryDirector : MonoBehaviour
         ApplyQuestNpc("Station - Harness Game",
             intro: new List<DialogueLine>
             {
-                QuestNpcState.Line("Pixel", "Oh hey, you actually fixed the rest of the cloud while I finished my Chagee. Respect."),
-                QuestNpcState.Line("Pixel", "Our booth website is still stuck on Error 503, so we are using an AI website builder in the cloud to rebuild it."),
+                QuestNpcState.Line("Pixel", "Nice, ready to save our booth site while I finish my Chagee? Respect for fixing the other stations."),
+                QuestNpcState.Line("Pixel", "Since the page is stuck on Error 503, we are using an AI website builder in the cloud to rebuild it."),
                 QuestNpcState.Line("Pixel", "Catch is, AI follows its harness, which is just the rules and instructions you give it."),
                 QuestNpcState.Line("Pixel", "Tell it to make it pop and it literally adds popcorn GIFs. Want to help me write a clean brief?")
             },

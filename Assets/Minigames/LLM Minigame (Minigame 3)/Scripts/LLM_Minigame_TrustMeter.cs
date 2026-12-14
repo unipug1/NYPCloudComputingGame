@@ -43,9 +43,10 @@ public class LLM_Minigame_TrustMeter : MonoBehaviour
 
         if (changeNumberText != null)
         {
-            // keep floating trust delta text compact and readable
+            // size floating trust delta number bold and clear next to mr tan
             changeNumberText.enableAutoSizing = false;
-            changeNumberText.fontSize = Mathf.Min(changeNumberText.fontSize, 32f);
+            changeNumberText.fontSize = 62f;
+            changeNumberText.fontStyle = FontStyles.Bold;
             textDefaultPos = changeNumberText.rectTransform.anchoredPosition;
             Color c = changeNumberText.color;
             c.a = 0f;
