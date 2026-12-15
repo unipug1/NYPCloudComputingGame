@@ -77,23 +77,80 @@ public class LLM_Minigame_PropController : MonoBehaviour
     private Coroutine propRoutine;
     private Coroutine typeRoutine;
 
+    private Vector3 desktopClipboardPos;
+    private Vector3 desktopClipboardScale;
+    private Vector3 desktopPhonePos;
+    private Vector3 desktopPhoneScale;
+    private bool cachedDesktopPoses = false;
+
     public bool IsClipboardActive() => isClipboardActive;
     public PropData GetCurrentProp() => isClipboardActive ? clipboard : phone;
     public bool IsAnimating() => propRoutine != null || isSwitching;
 
+    public void SetMobilePoseMode(bool mobile)
+    {
+        if (!cachedDesktopPoses)
+        {
+            cachedDesktopPoses = true;
+            desktopClipboardPos = clipboard.availablePos;
+            desktopClipboardScale = clipboard.availableScale;
+            desktopPhonePos = phone.availablePos;
+            desktopPhoneScale = phone.availableScale;
+        }
+
+        if (mobile)
+        {
+            clipboard.availablePos = new Vector3(-42f, -720f, 0f);
+            clipboard.availableScale = new Vector3(0.78f, 0.78f, 1f);
+            phone.availablePos = new Vector3(-30f, -430f, 0f);
+            phone.availableScale = new Vector3(0.9f, 0.9f, 1f);
+        }
+        else
+        {
+            clipboard.availablePos = desktopClipboardPos;
+            clipboard.availableScale = desktopClipboardScale;
+            phone.availablePos = desktopPhonePos;
+            phone.availableScale = desktopPhoneScale;
+        }
+
+        PropData active = GetCurrentProp();
+        if (active != null && active.rect != null && active.rect.gameObject.activeInHierarchy && !IsAnimating())
+        {
+            ApplyPoseInstant(active, active.availablePos, active.availableRotZ, active.availableScale);
+        }
+    }
+
     public void SetupInitialState()
+    {
+        SetupInitialState(false);
+    }
+
+    public void SetupInitialState(bool startWithPhone)
     {
         StopCurrentRoutine();
 
-        isClipboardActive = true;
+        isClipboardActive = !startWithPhone;
 
-        clipboard.rect.gameObject.SetActive(true);
-        ApplyPoseInstant(clipboard, clipboard.unavailablePos, clipboard.unavailableRotZ, clipboard.unavailableScale);
-        SetShadowInstant(clipboard, dimAlpha, true);
+        if (isClipboardActive)
+        {
+            clipboard.rect.gameObject.SetActive(true);
+            ApplyPoseInstant(clipboard, clipboard.unavailablePos, clipboard.unavailableRotZ, clipboard.unavailableScale);
+            SetShadowInstant(clipboard, dimAlpha, true);
 
-        phone.rect.gameObject.SetActive(false);
-        ApplyPoseInstant(phone, phone.switchOffscreenPos, phone.switchOffscreenRotZ, phone.switchOffscreenScale);
-        SetShadowInstant(phone, 0f, false);
+            phone.rect.gameObject.SetActive(false);
+            ApplyPoseInstant(phone, phone.switchOffscreenPos, phone.switchOffscreenRotZ, phone.switchOffscreenScale);
+            SetShadowInstant(phone, 0f, false);
+        }
+        else
+        {
+            phone.rect.gameObject.SetActive(true);
+            ApplyPoseInstant(phone, phone.unavailablePos, phone.unavailableRotZ, phone.unavailableScale);
+            SetShadowInstant(phone, dimAlpha, true);
+
+            clipboard.rect.gameObject.SetActive(false);
+            ApplyPoseInstant(clipboard, clipboard.switchOffscreenPos, clipboard.switchOffscreenRotZ, clipboard.switchOffscreenScale);
+            SetShadowInstant(clipboard, 0f, false);
+        }
     }
 
     private void StopCurrentRoutine()

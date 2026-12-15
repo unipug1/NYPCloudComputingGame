@@ -30,6 +30,8 @@ public class QuestNavigator : MonoBehaviour
     string pendingTrack;       // quest to track once the map scene has loaded
     string pendingQuest;       // teleport target once the map scene has loaded
     string lastQuest;          // the quest whose minigame was opened last
+    Vector3? pendingReturnPos;
+    readonly System.Collections.Generic.Dictionary<string, Vector3> returnPositions = new System.Collections.Generic.Dictionary<string, Vector3>();
     Coroutine bannerRoutine;
 
     void Awake()
@@ -83,6 +85,12 @@ public class QuestNavigator : MonoBehaviour
         if (!qm.IsUnlocked(q)) { ShowBanner("Clear the other quests first!"); return; }
         if (string.IsNullOrEmpty(q.sceneName)) { ShowBanner("Coming soon!"); return; }
         lastQuest = questName;
+        // remember player spot near the npc or room entrance for minigame return
+        if (SceneManager.GetActiveScene().name == mapSceneName)
+        {
+            var player = GameObject.FindWithTag("Player");
+            if (player != null) returnPositions[questName] = player.transform.position;
+        }
         LoadScene(q.sceneName, "Loading " + questName);
     }
 
@@ -91,17 +99,12 @@ public class QuestNavigator : MonoBehaviour
     public static void FinishQuest(string questName)
     {
         if (QuestManager.Instance != null) QuestManager.Instance.CompleteQuest(questName);
-        // every minigame ends with a "Did you know?" card, then back to the map
-        // (after the last quest you land in the Winner Room instead of next to the station)
+        // skip the did you know popup and return straight to the map
         bool allDone = WinnerRoom.Unlocked;
-        DidYouKnow.ShowThen(() =>
-        {
-            if (Instance == null) return;
-            if (Instance.TrackedQuest == questName) Instance.Track(null);   // done: stop showing its path
-            // last quest: back next to its station, then EndGameFlow asks about the Hall of Fame
-            if (allDone) EndGameFlow.PendingAsk = true;
-            Instance.ReturnToMap(questName);
-        });
+        if (Instance == null) return;
+        if (Instance.TrackedQuest == questName) Instance.Track(null);
+        if (allDone) EndGameFlow.PendingAsk = true;
+        Instance.ReturnToMap(questName);
     }
 
     // Leave a minigame without finishing it (e.g. a "Back" button)
@@ -113,7 +116,19 @@ public class QuestNavigator : MonoBehaviour
     void ReturnToMap(string questName)
     {
         pendingQuest = questName;   // come back next to the area you left from
+        if (!string.IsNullOrEmpty(questName) && returnPositions.TryGetValue(questName, out var savedPos))
+            pendingReturnPos = savedPos;
+        else
+            pendingReturnPos = null;
         LoadScene(mapSceneName, "Back to the map");
+    }
+
+    public void ClearReturnPositions()
+    {
+        returnPositions.Clear();
+        pendingReturnPos = null;
+        pendingQuest = null;
+        lastQuest = null;
     }
 
     void LoadScene(string scene, string loadingText)
@@ -133,14 +148,24 @@ public class QuestNavigator : MonoBehaviour
         if (s.name != mapSceneName) return;
         var q = pendingQuest; pendingQuest = null;
         var t = pendingTrack; pendingTrack = null;
-        if (!string.IsNullOrEmpty(q) || !string.IsNullOrEmpty(t))
-            StartCoroutine(AfterMapLoaded(q, t));   // let the map's objects finish Awake/OnEnable first
+        var retPos = pendingReturnPos; pendingReturnPos = null;
+        if (!string.IsNullOrEmpty(q) || !string.IsNullOrEmpty(t) || retPos.HasValue)
+            StartCoroutine(AfterMapLoaded(q, t, retPos));   // wait one frame so map objects finish setup first
     }
 
-    IEnumerator AfterMapLoaded(string teleportTo, string track)
+    IEnumerator AfterMapLoaded(string teleportTo, string track, Vector3? exactReturnPos)
     {
         yield return null;
-        if (!string.IsNullOrEmpty(teleportTo)) TeleportTo(teleportTo);
+        if (exactReturnPos.HasValue)
+        {
+            var area = !string.IsNullOrEmpty(teleportTo) ? MapArea.ForQuest(teleportTo) : null;
+            PlayerTeleport.To(exactReturnPos.Value, area != null ? area.areaName : null, animate: false);
+            var qm = QuestManager.Instance;
+            var q = (!string.IsNullOrEmpty(teleportTo) && qm != null) ? qm.quests.Find(x => x.questName == teleportTo) : null;
+            TrackedQuest = (q == null || q.completed) ? null : teleportTo;
+            OnTrackChanged?.Invoke();
+        }
+        else if (!string.IsNullOrEmpty(teleportTo)) TeleportTo(teleportTo);
         if (!string.IsNullOrEmpty(track)) Track(track);
         // every quest done (however the last minigame ended, e.g. the Harness "Back to the game" button):
         // "meet Nimbus in the lobby" once, back on the map

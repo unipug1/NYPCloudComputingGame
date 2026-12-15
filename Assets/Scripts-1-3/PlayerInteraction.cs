@@ -55,6 +55,13 @@ public class PlayerInteraction : MonoBehaviour
 
     private void Update()
     {
+        if (ScreenFader.IsTransitioning)
+        {
+            CurrentTarget = null;
+            if (interactionUI != null) interactionUI.ShowPrompt(null);
+            return;
+        }
+
         RefreshTarget();
 
         Keyboard keyboard = Keyboard.current;
@@ -65,6 +72,8 @@ public class PlayerInteraction : MonoBehaviour
     // The prompt button calls this same method as the E key.
     public void TryInteract()
     {
+        if (ScreenFader.IsTransitioning)
+            return;
         if (lastInteractionFrame == Time.frameCount)
             return;
 
@@ -86,7 +95,7 @@ public class PlayerInteraction : MonoBehaviour
 
     private Interactable FindNearestTarget()
     {
-        if (!isActiveAndEnabled || (dialogueManager != null && dialogueManager.IsDialogueRunning))
+        if (!isActiveAndEnabled || ScreenFader.IsTransitioning || (dialogueManager != null && dialogueManager.IsDialogueRunning))
             return null;
 
         ContactFilter2D filter = new ContactFilter2D();

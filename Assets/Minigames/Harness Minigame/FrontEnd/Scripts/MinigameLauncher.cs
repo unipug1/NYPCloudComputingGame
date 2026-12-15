@@ -13,9 +13,10 @@ public class MinigameLauncher : MonoBehaviour
         var qm = QuestManager.Instance;
         var q = qm != null ? qm.quests.Find(x => x.questName == questName) : null;
         if (q != null && (q.completed || !qm.IsUnlocked(q))) return;
-        // talk-in-order quests (LLM Game: Ray -> BYTE -> Mr. Tan): only start once the visitor got here in order
         var st = GetComponent<QuestNpcState>();
         if (st != null && !st.StepReady) return;
+        // mark attempted so backing out plays a short reentry line next talk
+        QuestNpcState.MarkAttempted(questName);
         if (QuestNavigator.Instance != null) QuestNavigator.Instance.OpenMinigame(questName);
         else Debug.LogWarning("[MinigameLauncher] No GameSystems in the scene.");
     }

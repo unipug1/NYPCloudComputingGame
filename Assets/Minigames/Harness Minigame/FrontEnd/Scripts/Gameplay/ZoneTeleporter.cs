@@ -11,6 +11,7 @@ public class ZoneTeleporter : MonoBehaviour
 
     public void Go()
     {
+        if (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning) return;
         if (arrivalPoint == null) { Debug.LogWarning("[TP] No arrival point on " + name, this); return; }
         if (EndGameFlow.BlockTeleport()) return;      // final minutes in the Hall of Fame
         PlayerTeleport.To(arrivalPoint.position, targetZoneName);

@@ -16,14 +16,19 @@ public class PathGuide : MonoBehaviour
     [HideInInspector] public byte[] walk;   // 1 = walkable
 
     [Header("Look")]
+    public bool showFloorDots = false;
+    public bool showMinimapTrail = true;
+    public int minimapLayer = 6;
+    public float minimapDotSize = 0.9f;
+    public float minimapSpacing = 1.45f;
     public Sprite dotSprite;
-    public Color dotColor = new Color(0.35f, 0.9f, 1f, 0.95f);
+    public Color dotColor = new Color(0.25f, 0.95f, 1f, 0.98f);
     public float dotSize = 0.28f;
     public float spacing = 0.9f;
-    public float speed = 1.6f;              // how fast the dots march towards the quest
+    public float speed = 2.2f;
     public int sortingOrder = 5;
     int sortingLayerID;
-    public float arriveDistance = 1.8f;     // hide the path when this close
+    public float arriveDistance = 3.5f;
     public float repathEvery = 0.35f;
 
     Transform player;
@@ -32,9 +37,15 @@ public class PathGuide : MonoBehaviour
     readonly List<Vector2> path = new List<Vector2>();
     readonly List<SpriteRenderer> dots = new List<SpriteRenderer>();
     SpriteRenderer ring;
+    SpriteRenderer minimapBeacon;
+    Sprite fallbackDotSprite;
+    Sprite[] exclamFrames;
     float repathTimer, scroll;
     Vector2Int lastStart = new Vector2Int(int.MinValue, 0);
     bool warned;
+
+    public static Vector3? CurrentGuideTarget { get; private set; }
+    public static bool IsNearTarget { get; private set; }
 
     // teleport links: entry cell -> exit cell (refreshed every few seconds, so pads you place are picked up)
     struct Link { public int entry, exit; public Vector3 pad; }
@@ -49,8 +60,29 @@ public class PathGuide : MonoBehaviour
         // draw on the player's sorting layer, just under the player, so the floor never hides the dots
         var psr = p ? p.GetComponentInChildren<SpriteRenderer>() : null;
         if (psr != null) { sortingLayerID = psr.sortingLayerID; sortingOrder = psr.sortingOrder - 1; }
-        ring = NewSprite("Quest Target Ring");
+        if (dotSprite == null) dotSprite = BuildCircleSprite();
+        fallbackDotSprite = dotSprite;
+        int mmLayer = LayerMask.NameToLayer("Minimap");
+        if (mmLayer >= 0) minimapLayer = mmLayer;
+
+        ring = NewSprite("Quest Target Exclamation");
+        exclamFrames = new Sprite[] {
+            Resources.Load<Sprite>("PixelHUD/exclam_0"),
+            Resources.Load<Sprite>("PixelHUD/exclam_1"),
+            Resources.Load<Sprite>("PixelHUD/exclam_2")
+        };
+        if (exclamFrames[0] != null)
+        {
+            ring.sprite = exclamFrames[0];
+            ring.sortingOrder = sortingOrder + 12;
+        }
         ring.gameObject.SetActive(false);
+
+        minimapBeacon = NewSprite("Minimap Target Beacon");
+        minimapBeacon.gameObject.layer = minimapLayer;
+        minimapBeacon.sortingOrder = 505;
+        minimapBeacon.color = new Color32(245, 192, 74, 255);
+        minimapBeacon.gameObject.SetActive(false);
     }
 
     void Update()
@@ -58,19 +90,57 @@ public class PathGuide : MonoBehaviour
         var nav = QuestNavigator.Instance;
         string q = nav != null ? nav.TrackedQuest : null;
         var area = string.IsNullOrEmpty(q) ? null : MapArea.ForQuest(q);
-        if (player == null || area == null || walk == null || walk.Length != width * height) { HideAll(); trackedQuest = null; return; }
+        if (player == null || area == null || walk == null || walk.Length != width * height) { HideAll(); CurrentGuideTarget = null; IsNearTarget = false; trackedQuest = null; return; }
 
         if (q != trackedQuest) { trackedQuest = q; repathTimer = 0; lastStart = new Vector2Int(int.MinValue, 0); }
         targetPos = QuestNpcState.GuideTarget(q, area.transform.position);   // talk-in-order quests move the target along
+        bool nearFinalTarget = viaPad == null && Vector2.Distance(player.position, targetPos) <= Mathf.Max(3.5f, arriveDistance);
+        IsNearTarget = nearFinalTarget;
 
-        // pulsing ring on the quest (or on the teleport pad to take first)
+        // Hide '!' while talking to an NPC or once this quest is already completed!
+        var qm = QuestManager.Instance;
+        var qObj = qm != null ? qm.quests.Find(x => x.questName == q) : null;
+        bool inDialogue = DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning;
+        bool hideMarker = inDialogue || (qObj != null && qObj.completed);
+        CurrentGuideTarget = (hideMarker || nearFinalTarget) ? null : (viaPad ?? targetPos);
+        if (hideMarker)
+        {
+            if (ring != null && ring.gameObject.activeSelf) ring.gameObject.SetActive(false);
+            HideDots();
+            return;
+        }
+
+        // Animated 3-frame pixel exclamation mark floating cleanly above the quest target!
         ring.gameObject.SetActive(true);
-        ring.transform.position = viaPad ?? targetPos;
-        float pulse = 1.6f + 0.35f * Mathf.Sin(Time.time * 5f);
-        ring.transform.localScale = new Vector3(pulse, pulse, 1);
-        var rc = dotColor; rc.a = 0.35f + 0.2f * Mathf.Sin(Time.time * 5f); ring.color = rc;
+        Vector3 markerPos = viaPad ?? targetPos;
+        ring.transform.position = markerPos + new Vector3(0f, 1.55f, 0f);
+        if (exclamFrames != null && exclamFrames.Length > 0 && exclamFrames[0] != null)
+        {
+            int fi = Mathf.FloorToInt(Time.time * 5f) % exclamFrames.Length;
+            ring.sprite = exclamFrames[fi];
+            ring.transform.localScale = Vector3.one * 0.9f;
+            ring.color = Color.white;
+        }
+        else
+        {
+            float pulse = 1.6f + 0.35f * Mathf.Sin(Time.time * 5f);
+            ring.transform.localScale = new Vector3(pulse, pulse, 1);
+            var rc = dotColor; rc.a = 0.35f + 0.2f * Mathf.Sin(Time.time * 5f); ring.color = rc;
+        }
 
-        if (viaPad == null && Vector2.Distance(player.position, targetPos) < arriveDistance) { HideDots(); return; }
+        if (!showFloorDots && !showMinimapTrail) { HideDots(); return; }
+        if (nearFinalTarget) { HideDots(); return; }
+
+        if (minimapBeacon != null)
+        {
+            minimapBeacon.gameObject.SetActive(showMinimapTrail);
+            if (showMinimapTrail)
+            {
+                minimapBeacon.transform.position = markerPos;
+                float beaconScale = 1.45f + 0.25f * Mathf.Sin(Time.time * 5.5f);
+                minimapBeacon.transform.localScale = new Vector3(beaconScale, beaconScale, 1f);
+            }
+        }
 
         repathTimer -= Time.deltaTime;
         var start = ToCell(player.position);
@@ -206,6 +276,94 @@ public class PathGuide : MonoBehaviour
         else if (!reached) path.Add(new Vector2(to.x, to.y));
     }
 
+    public static List<Vector2> FindWalkableWaypoints(Vector3 from, Vector3 to)
+    {
+        // compute collider free waypoints on the baked grid for cutscene npc walking
+        var result = new List<Vector2>();
+        var pg = FindFirstObjectByType<PathGuide>();
+        if (pg == null || pg.walk == null || pg.walk.Length != pg.width * pg.height)
+        {
+            result.Add(new Vector2(to.x, to.y));
+            return result;
+        }
+
+        var s = pg.NearestOpen(pg.ToCell(from));
+        var g = pg.NearestOpen(pg.ToCell(to));
+        if (!pg.In(s) || !pg.In(g))
+        {
+            result.Add(new Vector2(to.x, to.y));
+            return result;
+        }
+
+        if (pg.ClearLine(s, g))
+        {
+            result.Add(new Vector2(to.x, to.y));
+            return result;
+        }
+
+        int n = pg.width * pg.height;
+        var gScore = new float[n];
+        var came = new int[n];
+        var closed = new bool[n];
+        for (int i = 0; i < n; i++) { gScore[i] = float.MaxValue; came[i] = -1; }
+        var open = new Heap();
+        int si = s.y * pg.width + s.x;
+        int gi = g.y * pg.width + g.x;
+        gScore[si] = 0f;
+        open.Push(si, H(s, g));
+
+        int guard = 0;
+        int best = si;
+        float bestH = H(s, g);
+        while (open.Count > 0 && guard++ < 15000)
+        {
+            int cur = open.Pop();
+            if (cur == gi) break;
+            if (closed[cur]) continue;
+            closed[cur] = true;
+            var c = new Vector2Int(cur % pg.width, cur / pg.width);
+            float hc = H(c, g);
+            if (hc < bestH) { bestH = hc; best = cur; }
+            for (int d = 0; d < 8; d++)
+            {
+                var nb = c + Dirs[d];
+                if (!pg.Open(nb)) continue;
+                if (d >= 4 && (!pg.Open(new Vector2Int(nb.x, c.y)) || !pg.Open(new Vector2Int(c.x, nb.y)))) continue;
+                int ni = nb.y * pg.width + nb.x;
+                if (closed[ni]) continue;
+                float ng = gScore[cur] + (d >= 4 ? 1.4142f : 1f);
+                if (ng >= gScore[ni]) continue;
+                gScore[ni] = ng;
+                came[ni] = cur;
+                open.Push(ni, ng + H(nb, g));
+            }
+        }
+
+        bool reached = came[gi] >= 0 || si == gi;
+        int end = reached ? gi : best;
+        var chain = new List<Vector2Int>();
+        for (int i = end; i >= 0; i = came[i])
+        {
+            chain.Add(new Vector2Int(i % pg.width, i / pg.width));
+            if (i == si) break;
+        }
+        chain.Reverse();
+
+        int k = 0;
+        while (k < chain.Count - 1)
+        {
+            int far = k + 1;
+            for (int j = chain.Count - 1; j > k + 1; j--)
+                if (pg.ClearLine(chain[k], chain[j])) { far = j; break; }
+            result.Add(pg.ToWorld(chain[far]));
+            k = far;
+        }
+
+        if (result.Count == 0 || Vector2.Distance(result[result.Count - 1], new Vector2(to.x, to.y)) > 0.35f)
+            result.Add(new Vector2(to.x, to.y));
+        return result;
+    }
+
     void RefreshLinks()
     {
         links.Clear();
@@ -243,10 +401,12 @@ public class PathGuide : MonoBehaviour
     {
         if (path.Count < 2) { HideDots(); return; }
         path[0] = player.position;
-        scroll = (scroll + Time.deltaTime * speed) % spacing;
+        bool minimapOnly = !showFloorDots && showMinimapTrail;
+        float stepSpacing = minimapOnly ? Mathf.Max(0.4f, minimapSpacing) : Mathf.Max(0.3f, spacing);
+        scroll = (scroll + Time.deltaTime * speed) % stepSpacing;
 
         int used = 0;
-        float carry = spacing - scroll;          // distance to the first dot
+        float carry = stepSpacing - scroll;
         float total = 0;
         for (int i = 0; i < path.Count - 1; i++) total += Vector2.Distance(path[i], path[i + 1]);
         float walked = 0;
@@ -254,17 +414,18 @@ public class PathGuide : MonoBehaviour
         {
             Vector2 a = path[i], b = path[i + 1];
             float len = Vector2.Distance(a, b);
+            if (len < 0.001f) continue;
             float t = carry;
             while (t <= len && used < 200)
             {
                 var pos = Vector2.Lerp(a, b, t / len);
-                var d = GetDot(used++);
+                var d = GetDot(used++, minimapOnly);
                 d.transform.position = new Vector3(pos.x, pos.y, 0);
                 float along = (walked + t) / Mathf.Max(0.01f, total);
                 var c = dotColor;
-                c.a *= Mathf.Clamp01((walked + t) / 1.2f) * Mathf.Lerp(1f, 0.6f, along);   // fade in near the player
+                c.a *= Mathf.Clamp01((walked + t) / 1.0f) * Mathf.Lerp(1f, 0.72f, along);
                 d.color = c;
-                t += spacing;
+                t += stepSpacing;
             }
             carry = t - len;
             walked += len;
@@ -272,16 +433,21 @@ public class PathGuide : MonoBehaviour
         for (int i = used; i < dots.Count; i++) dots[i].gameObject.SetActive(false);
     }
 
-    SpriteRenderer GetDot(int i)
+    SpriteRenderer GetDot(int i, bool minimapOnly)
     {
         while (dots.Count <= i)
         {
             var sr = NewSprite("Path Dot");
-            sr.transform.localScale = new Vector3(dotSize, dotSize, 1);
             dots.Add(sr);
         }
-        dots[i].gameObject.SetActive(true);
-        return dots[i];
+        var dot = dots[i];
+        dot.gameObject.SetActive(true);
+        dot.gameObject.layer = minimapOnly ? minimapLayer : 0;
+        dot.sortingOrder = minimapOnly ? 500 : sortingOrder;
+        float sz = minimapOnly ? minimapDotSize : dotSize;
+        dot.transform.localScale = new Vector3(sz, sz, 1f);
+        if (dot.sprite == null) dot.sprite = fallbackDotSprite;
+        return dot;
     }
 
     SpriteRenderer NewSprite(string n)
@@ -289,11 +455,39 @@ public class PathGuide : MonoBehaviour
         var go = new GameObject(n);
         go.transform.SetParent(transform, false);
         var sr = go.AddComponent<SpriteRenderer>();
-        sr.sprite = dotSprite; sr.color = dotColor; sr.sortingOrder = sortingOrder; sr.sortingLayerID = sortingLayerID;
+        sr.sprite = dotSprite != null ? dotSprite : fallbackDotSprite;
+        sr.color = dotColor;
+        sr.sortingOrder = sortingOrder;
+        sr.sortingLayerID = sortingLayerID;
         return sr;
     }
 
-    void HideDots() { foreach (var d in dots) if (d.gameObject.activeSelf) d.gameObject.SetActive(false); }
+    static Sprite BuildCircleSprite()
+    {
+        int size = 16;
+        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Bilinear;
+        float r = (size - 1) * 0.5f;
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float dx = x - r;
+                float dy = y - r;
+                float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                float a = Mathf.Clamp01((r - dist) * 1.4f);
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+            }
+        }
+        tex.Apply(false, true);
+        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 16f);
+    }
+
+    void HideDots()
+    {
+        foreach (var d in dots) if (d.gameObject.activeSelf) d.gameObject.SetActive(false);
+        if (minimapBeacon != null && minimapBeacon.gameObject.activeSelf) minimapBeacon.gameObject.SetActive(false);
+    }
     void HideAll() { HideDots(); if (ring != null && ring.gameObject.activeSelf) ring.gameObject.SetActive(false); }
 
     // tiny binary min-heap for A*

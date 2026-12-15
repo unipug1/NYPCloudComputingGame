@@ -17,8 +17,11 @@ public static class TypeSound
     {
         if (!Enabled || !char.IsLetterOrDigit(c) || index % 2 != 0) return;
         Ensure();
-        source.pitch = PitchFor(speaker) * Random.Range(0.94f, 1.06f);
-        source.PlayOneShot(CustomClip != null ? CustomClip : blip, Volume);
+        float vol = Volume;
+        if (!string.IsNullOrEmpty(speaker) && speaker.ToLowerInvariant().Contains("narrator"))
+            vol *= 0.6f;
+        source.pitch = PitchFor(speaker) * Random.Range(0.95f, 1.05f);
+        source.PlayOneShot(CustomClip != null ? CustomClip : blip, vol);
     }
 
     // extra wait after punctuation, so sentences "breathe"
@@ -26,20 +29,40 @@ public static class TypeSound
     {
         switch (c)
         {
-            case '.': case '!': case '?': return 0.18f;
+            case '.': case '!': case '?': return 0.16f;
             case ',': case ';': case ':': return 0.08f;
             default: return 0f;
         }
     }
 
+    public static float PauseAfter(string text, int index)
+    {
+        if (string.IsNullOrEmpty(text) || index < 0 || index >= text.Length) return 0f;
+        char c = text[index];
+        // pause slightly longer at the end of an ellipsis group
+        if (c == '.')
+        {
+            bool nextIsDot = index + 1 < text.Length && text[index + 1] == '.';
+            if (nextIsDot) return 0.10f;
+            return 0.18f;
+        }
+        return PauseAfter(c);
+    }
+
     static float PitchFor(string speaker)
     {
-        if (string.IsNullOrEmpty(speaker)) return 1f;
-        var s = speaker.ToLower();
-        if (s.Contains("nimbus")) return 1.35f;        // light, bubbly cloud
-        if (s.Contains("byte")) return 0.75f;          // robot
+        if (string.IsNullOrEmpty(speaker)) return 0.92f;
+        var s = speaker.ToLowerInvariant();
+        if (s.Contains("nimbus")) return 1.32f;
+        if (s.Contains("byte")) return 0.74f;
+        if (s.Contains("tan")) return 0.84f;
+        if (s.Contains("ray")) return 1.12f;
+        if (s.Contains("archie")) return 1.05f;
+        if (s.Contains("network") || s.Contains("tech")) return 0.95f;
+        if (s.Contains("pixel")) return 1.22f;
+        if (s.Contains("narrator")) return 0.90f;
         int h = 0; foreach (var ch in s) h = h * 31 + ch;
-        return 0.9f + (Mathf.Abs(h) % 7) * 0.05f;      // everyone else: 0.9 - 1.2
+        return 0.9f + (Mathf.Abs(h) % 7) * 0.05f;
     }
 
     static void Ensure()
@@ -50,6 +73,7 @@ public static class TypeSound
         source = go.AddComponent<AudioSource>();
         source.playOnAwake = false;
         source.spatialBlend = 0;
+        AudioMixerRouter.RouteAsSFX(source);
         if (blip == null) blip = MakeBlip();
     }
 
@@ -64,7 +88,7 @@ public static class TypeSound
             float t = i / (float)rate;
             float env = Mathf.Clamp01(i / 40f) * (1f - i / (float)n);
             float wave = Mathf.Sin(2 * Mathf.PI * 620f * t);
-            wave = Mathf.Clamp(wave * 2.2f, -1f, 1f);      // soften toward square
+            wave = Mathf.Clamp(wave * 2.2f, -1f, 1f);
             data[i] = wave * env * 0.6f;
         }
         var clip = AudioClip.Create("type-blip", n, 1, rate, false);

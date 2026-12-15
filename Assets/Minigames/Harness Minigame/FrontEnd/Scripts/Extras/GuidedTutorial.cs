@@ -75,19 +75,21 @@ public class GuidedTutorial : MonoBehaviour
 
     void Begin()
     {
-        if (doneThisSession || Running) return;
+        // old standalone tutorial is disabled in favor of the ordered opening story
         doneThisSession = true;
-        // returning players (logged in, or already finished a quest) skip the tutorial
-        bool returning = AccountManager.LoggedIn
-            || (QuestManager.Instance != null && QuestManager.Instance.CompletedNames().Count > 0);
-        if (returning) return;
-        Running = true;
-        StartCoroutine(Run());
+        Running = false;
+        return;
     }
 
     IEnumerator Run()
     {
         yield return null;
+        // wait until the opening story cutscene finishes before showing tutorial ui
+        while (CampusStoryDirector.IsOpeningCutsceneRunning || (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning))
+        {
+            if (!Running) yield break;
+            yield return null;
+        }
         var p = GameObject.FindWithTag("Player");
         if (p == null) { Running = false; yield break; }
         player = p.transform;

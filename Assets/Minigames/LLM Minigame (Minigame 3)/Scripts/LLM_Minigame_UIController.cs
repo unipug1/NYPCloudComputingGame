@@ -14,6 +14,9 @@ public class LLM_Minigame_UIController : MonoBehaviour
     [SerializeField] private LLM_Minigame_SlideButton phoneSlideButton;
     [SerializeField] private LLM_Minigame_SlideButton chatSlideButton;
     [SerializeField] private string chatButtonLetter = "R";
+    [SerializeField] private Sprite phoneIcon;
+    [SerializeField] private Sprite clipboardIcon;
+    [SerializeField] private Sprite logIcon;
 
     [Header("custom keybinds")]
     [SerializeField] private KeyCode togglePropKey = KeyCode.Tab;
@@ -64,12 +67,20 @@ public class LLM_Minigame_UIController : MonoBehaviour
     private Coroutine thinkingRoutine;
     private Coroutine hotkeyFadeRoutine;
     private bool isTyping = false;
+    private bool skipTypingRequested = false;
+    private bool isAutoTypingPreset = false;
+    private TMP_Text winTitleText;
     private bool hasPastAnswer = false;
     private string fullCurrentLine = "";
     private LLM_Minigame_PresetOption[] currentPresets;
 
     private string previousInputText = "";
     private bool suppressTypingAudio = false;
+
+    public string CurrentGuardDialogue => fullCurrentLine;
+    public TMP_InputField PlayerInputField => playerInputField;
+    public TMP_FontAsset DialogueFont => dialogueText != null ? dialogueText.font : null;
+    public bool SuppressHotkeyPrompt { get; set; }
 
     private void Awake()
     {
@@ -89,13 +100,15 @@ public class LLM_Minigame_UIController : MonoBehaviour
 
         if (phoneSlideButton != null)
         {
-            phoneSlideButton.SetText("P");
+            if (phoneIcon != null) phoneSlideButton.SetIcon(phoneIcon);
+            else phoneSlideButton.SetText("PHONE");
             phoneSlideButton.SnapOut();
         }
 
         if (chatSlideButton != null)
         {
-            chatSlideButton.SetText(chatButtonLetter);
+            if (logIcon != null) chatSlideButton.SetIcon(logIcon);
+            else chatSlideButton.SetText("LOG");
             chatSlideButton.SnapOut();
         }
     }
@@ -114,6 +127,8 @@ public class LLM_Minigame_UIController : MonoBehaviour
         canPlayerInteractCheck = canInteractCheck;
 
         hasPastAnswer = false;
+        isAutoTypingPreset = false;
+        if (sendButton != null) sendButton.interactable = true;
 
         if (audioToggle != null)
         {
@@ -172,11 +187,21 @@ public class LLM_Minigame_UIController : MonoBehaviour
         }
 
         // win restart button
-        if (winRestartButton != null) winRestartButton.onClick.AddListener(() =>
+        // win modal single back to map button
+        if (winRestartButton != null)
         {
-            LLM_Minigame_AudioManager.Instance?.PlayButtonClick();
-            onRestartChosen?.Invoke();
-        });
+            winRestartButton.onClick.RemoveAllListeners();
+            winRestartButton.onClick.AddListener(() =>
+            {
+                LLM_Minigame_AudioManager.Instance?.PlayButtonClick();
+                if (QuestNavigator.Instance != null)
+                    QuestNavigator.FinishQuest("LLM Game");
+                else
+                    onRestartChosen?.Invoke();
+            });
+            var lbl = winRestartButton.GetComponentInChildren<TMP_Text>(true);
+            if (lbl != null) lbl.text = "BACK TO MAP";
+        }
 
         for (int i = 0; i < presetButtons.Length; i++)
         {
@@ -201,6 +226,18 @@ public class LLM_Minigame_UIController : MonoBehaviour
 
     private void Update()
     {
+        // allow click or tap skip anytime and guard space or return when typing
+        bool clickSkip = Input.GetMouseButtonDown(0);
+        bool keySkip = !IsInputFieldFocused() && (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return));
+        if (isTyping && (clickSkip || keySkip))
+        {
+            skipTypingRequested = true;
+            return;
+        }
+
+        // lock all input and sending while a phone preset is auto typing onto the clipboard
+        if (isAutoTypingPreset) return;
+
         if (canPlayerInteractCheck == null || !canPlayerInteractCheck.Invoke())
         {
             if (playerInputField != null && playerInputField.isFocused)
@@ -313,7 +350,9 @@ public class LLM_Minigame_UIController : MonoBehaviour
     {
         if (phoneSlideButton != null)
         {
-            phoneSlideButton.SetText(propController.IsClipboardActive() ? "P" : "C");
+            Sprite targetIcon = propController.IsClipboardActive() ? phoneIcon : clipboardIcon;
+            if (targetIcon != null) phoneSlideButton.SetIcon(targetIcon);
+            else phoneSlideButton.SetText(propController.IsClipboardActive() ? "PHONE" : "TYPE");
             phoneSlideButton.SlideIn();
         }
 
@@ -322,7 +361,8 @@ public class LLM_Minigame_UIController : MonoBehaviour
         {
             if (hasPastAnswer)
             {
-                chatSlideButton.SetText(chatButtonLetter);
+                if (logIcon != null) chatSlideButton.SetIcon(logIcon);
+                else chatSlideButton.SetText("LOG");
                 chatSlideButton.SlideIn();
             }
             else
@@ -342,6 +382,7 @@ public class LLM_Minigame_UIController : MonoBehaviour
     public void UpdateHotkeyPrompt(string prompt)
     {
         if (hotkeyPromptText == null) return;
+        if (SuppressHotkeyPrompt) prompt = "";
 
         if (hotkeyFadeRoutine != null)
         {
@@ -401,6 +442,7 @@ public class LLM_Minigame_UIController : MonoBehaviour
 
     private void OnSendClicked()
     {
+        if (isAutoTypingPreset) return;
         if (canPlayerInteractCheck != null && !canPlayerInteractCheck.Invoke()) return;
 
         string text = playerInputField.text.Trim();
@@ -414,16 +456,23 @@ public class LLM_Minigame_UIController : MonoBehaviour
 
     private void OnPresetClicked(int index)
     {
+        if (isAutoTypingPreset) return;
         if (canPlayerInteractCheck != null && !canPlayerInteractCheck.Invoke()) return;
 
         LLM_Minigame_AudioManager.Instance?.PlayButtonClick();
 
         if (currentPresets != null && index < currentPresets.Length)
         {
+            // lock send button and input until phone preset finishes typing onto clipboard
+            isAutoTypingPreset = true;
+            if (sendButton != null) sendButton.interactable = false;
+            DeactivateInputField();
             UpdateHotkeyPrompt("");
             string fullSentence = currentPresets[index].fullDialogue;
             propController.SelectPhonePresetToClipboard(fullSentence, playerInputField, () =>
             {
+                isAutoTypingPreset = false;
+                if (sendButton != null) sendButton.interactable = true;
                 RefreshPromptState();
             });
         }
@@ -433,11 +482,13 @@ public class LLM_Minigame_UIController : MonoBehaviour
     {
         UpdateHotkeyPrompt("");
 
-        // animate the phone button text swap: slides out, changes to P or C, bounces back in
-        string nextLetter = propController.IsClipboardActive() ? "C" : "P";
+        // animate the phone button swap: slides out, swaps icon/text, bounces back in
+        Sprite nextIcon = propController.IsClipboardActive() ? clipboardIcon : phoneIcon;
+        string nextLetter = propController.IsClipboardActive() ? "TYPE" : "PHONE";
         if (phoneSlideButton != null)
         {
-            phoneSlideButton.SwapTextWithAnimation(nextLetter);
+            if (nextIcon != null) phoneSlideButton.SwapIconWithAnimation(nextIcon);
+            else phoneSlideButton.SwapTextWithAnimation(nextLetter);
         }
 
         propController.ToggleProps(() =>
@@ -457,16 +508,21 @@ public class LLM_Minigame_UIController : MonoBehaviour
 
     public void RefreshPromptState()
     {
+        if (SuppressHotkeyPrompt)
+        {
+            UpdateHotkeyPrompt("");
+            return;
+        }
         string toggleLabel = GetCleanKeyName(togglePropKey);
         string reviewLabel = GetCleanKeyName(reviewDialogueKey);
         string c1 = GetCleanKeyName(phoneChoice1Key);
         string c3 = GetCleanKeyName(phoneChoice3Key);
 
-        string pastLine = hasPastAnswer ? "\n<color=#FF6666>[" + reviewLabel + "]</color> Past" : "";
+        string pastLine = hasPastAnswer ? "\n<color=#E8505B>[" + reviewLabel + "]</color> Past" : "";
 
         if (propController.IsClipboardActive())
         {
-            UpdateHotkeyPrompt("<color=#FFE600>[ENTER]</color> Send\n<color=#00F0FF>[" + toggleLabel + "]</color> Phone" + pastLine);
+            UpdateHotkeyPrompt("<color=#F5C04A>[ENTER]</color> Send\n<color=#3DDC97>[" + toggleLabel + "]</color> Phone Ideas" + pastLine);
         }
         else
         {
@@ -578,6 +634,7 @@ public class LLM_Minigame_UIController : MonoBehaviour
     private IEnumerator TypewriterRoutine(string speech, Action onComplete)
     {
         isTyping = true;
+        skipTypingRequested = false;
         dialogueText.text = speech;
         dialogueText.maxVisibleCharacters = 0;
         dialogueText.ForceMeshUpdate();
@@ -588,6 +645,12 @@ public class LLM_Minigame_UIController : MonoBehaviour
 
         while (currentVisible < totalVisibleCharacters)
         {
+            if (skipTypingRequested)
+            {
+                dialogueText.maxVisibleCharacters = totalVisibleCharacters;
+                break;
+            }
+
             currentVisible++;
             dialogueText.maxVisibleCharacters = currentVisible;
 
@@ -598,10 +661,17 @@ public class LLM_Minigame_UIController : MonoBehaviour
                 LLM_Minigame_AudioManager.Instance?.PlayVoiceBlip();
             }
 
-            yield return new WaitForSeconds(speed);
+            float elapsed = 0f;
+            while (elapsed < speed)
+            {
+                if (skipTypingRequested) break;
+                elapsed += Time.deltaTime;
+                yield return null;
+            }
         }
 
         isTyping = false;
+        skipTypingRequested = false;
         onComplete?.Invoke();
     }
 
@@ -643,8 +713,100 @@ public class LLM_Minigame_UIController : MonoBehaviour
     {
         HidePlayerTurnButtons();
 
-        if (winTimeText != null) winTimeText.text = timeFormatted;
-        if (winTakeawayText != null) winTakeawayText.text = "show takeaway text here (not done)";
+        // create bold success title in the top area of the win modal
+        if (winModal != null && winTitleText == null)
+        {
+            Transform existingTitle = winModal.transform.Find("WinSuccessTitle");
+            if (existingTitle != null)
+            {
+                winTitleText = existingTitle.GetComponent<TMP_Text>();
+            }
+            else
+            {
+                var tgo = new GameObject("WinSuccessTitle", typeof(RectTransform), typeof(TextMeshProUGUI));
+                tgo.transform.SetParent(winModal.transform, false);
+                winTitleText = tgo.GetComponent<TextMeshProUGUI>();
+            }
+        }
+
+        if (winTitleText != null)
+        {
+            if (winTimeText != null && winTimeText.font != null) winTitleText.font = winTimeText.font;
+            winTitleText.text = "SUCCESS!";
+            winTitleText.fontSize = 54f;
+            winTitleText.fontStyle = FontStyles.Bold;
+            winTitleText.alignment = TextAlignmentOptions.Center;
+            winTitleText.color = new Color32(56, 242, 139, 255);
+            winTitleText.enableAutoSizing = false;
+            var titleRt = winTitleText.rectTransform;
+            titleRt.anchorMin = new Vector2(0.5f, 1f);
+            titleRt.anchorMax = new Vector2(0.5f, 1f);
+            titleRt.pivot = new Vector2(0.5f, 1f);
+            titleRt.sizeDelta = new Vector2(480f, 68f);
+            titleRt.anchoredPosition = new Vector2(0f, -44f);
+        }
+
+        if (winTimeText != null)
+        {
+            winTimeText.text = "Time Taken: " + timeFormatted;
+            winTimeText.enableAutoSizing = false;
+            winTimeText.fontSize = 28f;
+            winTimeText.alignment = TextAlignmentOptions.Center;
+            var timeRt = winTimeText.rectTransform;
+            timeRt.anchorMin = new Vector2(0.5f, 1f);
+            timeRt.anchorMax = new Vector2(0.5f, 1f);
+            timeRt.pivot = new Vector2(0.5f, 1f);
+            timeRt.sizeDelta = new Vector2(480f, 44f);
+            timeRt.anchoredPosition = new Vector2(0f, -118f);
+        }
+
+        if (winTakeawayText != null)
+            winTakeawayText.text = "Clear, honest context helps an AI understand your request faster. Real cloud AI apps rely on good prompts and reliable cloud servers!";
+
+        // keep only the single back to map button visible and placed cleanly at the bottom of the win modal
+        if (winModal != null && winRestartButton != null)
+        {
+            var allBtns = winModal.GetComponentsInChildren<Button>(true);
+            for (int i = 0; i < allBtns.Length; i++)
+            {
+                if (allBtns[i] != null && allBtns[i] != winRestartButton)
+                    allBtns[i].gameObject.SetActive(false);
+            }
+            var lbl = winRestartButton.GetComponentInChildren<TMP_Text>(true);
+            if (lbl != null)
+            {
+                lbl.text = "BACK TO MAP";
+                lbl.enableAutoSizing = false;
+                lbl.fontSize = 24f;
+            }
+
+            var btnRt = winRestartButton.GetComponent<RectTransform>();
+            if (btnRt != null)
+            {
+                btnRt.anchorMin = new Vector2(0.5f, 0f);
+                btnRt.anchorMax = new Vector2(0.5f, 0f);
+                btnRt.pivot = new Vector2(0.5f, 0f);
+                btnRt.sizeDelta = new Vector2(280f, 64f);
+                btnRt.anchoredPosition = new Vector2(0f, 44f);
+            }
+
+            if (winTakeawayText != null)
+            {
+                var txtRt = winTakeawayText.rectTransform;
+                if (txtRt != null)
+                {
+                    if (Mathf.Approximately(txtRt.anchorMin.y, txtRt.anchorMax.y))
+                    {
+                        txtRt.anchoredPosition = new Vector2(txtRt.anchoredPosition.x, -12f);
+                    }
+                    else
+                    {
+                        txtRt.offsetMin = new Vector2(txtRt.offsetMin.x, Mathf.Max(txtRt.offsetMin.y, 132f));
+                        txtRt.offsetMax = new Vector2(txtRt.offsetMax.x, Mathf.Min(txtRt.offsetMax.y, -172f));
+                    }
+                }
+            }
+        }
 
         winModal.SlideIn();
     }
@@ -657,6 +819,8 @@ public class LLM_Minigame_UIController : MonoBehaviour
     public void ClearAll()
     {
         hasPastAnswer = false;
+        isAutoTypingPreset = false;
+        if (sendButton != null) sendButton.interactable = true;
 
         if (thinkingRoutine != null) StopCoroutine(thinkingRoutine);
         if (typewriterRoutine != null) StopCoroutine(typewriterRoutine);

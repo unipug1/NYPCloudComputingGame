@@ -139,7 +139,7 @@ public class LLM_Minigame_ServiceBridge : MonoBehaviour
         chatHistory.Clear();
         return new LLM_Minigame_ResponseData
         {
-            guardDialogue = "The server room is <color=#E60012>off limits</color> to visitors. Did your <color=#00A3FF>tour guide</color> send you here, or is this about that <color=#00A3FF>crashed AI guide</color>?",
+            guardDialogue = "BYTE crashed in the <color=#E60012>Traffic Storm</color> and needs a reboot inside my <color=#00A3FF>Server Room</color> - give me one good reason to let you in.",
             emotionKey = "Neutral", trustChange = 0f, reasonTag = "", isDeadEnd = false, deadEndReason = "",
             presetOptions = DefaultPresets()
         };
@@ -175,11 +175,17 @@ public class LLM_Minigame_ServiceBridge : MonoBehaviour
         int requestGeneration = generation;
         LLM_Minigame_ResponseData completedResponse = null;
         string errorCode = "";
+        string effectiveReason = lockedReason ?? "";
+        if (string.IsNullOrEmpty(effectiveReason) && CampusClueSystem.CollectedCount > 0)
+        {
+            effectiveReason = BuildCompactClueReason();
+        }
+
         LLM_Minigame_TurnRequest payload = new LLM_Minigame_TurnRequest
         {
             requestId = Guid.NewGuid().ToString(), sessionId = sessionId,
             playerText = playerText, currentTrust = Mathf.Clamp(currentTrust, 0f, 100f),
-            lockedReason = lockedReason ?? "", history = chatHistory
+            lockedReason = effectiveReason, history = chatHistory
         };
         string url = backendUrl.TrimEnd('/') + "/v1/turn";
         using (UnityWebRequest request = new UnityWebRequest(url, "POST"))
@@ -237,14 +243,69 @@ public class LLM_Minigame_ServiceBridge : MonoBehaviour
 
     private void OnDisable() { ResetSteps(); }
 
+    public static string BuildCompactClueReason()
+    {
+        var tags = new List<string>();
+        if (CampusClueSystem.HasClue(CampusClueSystem.ClueRayPass)) tags.Add("RAY_PASS");
+        if (CampusClueSystem.HasClue(CampusClueSystem.ClueByteLog)) tags.Add("ERR_TRAFFIC_STORM");
+        if (CampusClueSystem.HasClue(CampusClueSystem.ClueTrafficChart)) tags.Add("SPIKE_CHART");
+        if (tags.Count == 0) return "";
+        string joined = "CLUES:" + string.Join(",", tags);
+        return joined.Length > 80 ? joined.Substring(0, 80) : joined;
+    }
+
+    public static List<LLM_Minigame_PresetOption> GetCollectedCluePresets()
+    {
+        var list = new List<LLM_Minigame_PresetOption>();
+        if (CampusClueSystem.HasClue(CampusClueSystem.ClueByteLog))
+        {
+            list.Add(new LLM_Minigame_PresetOption
+            {
+                summaryText = "Clue: Crash Log",
+                fullDialogue = "Look at BYTE's crash printout: ERR_TRAFFIC_STORM overload happened right before he shut down. Please let me reboot him!"
+            });
+        }
+        if (CampusClueSystem.HasClue(CampusClueSystem.ClueRayPass))
+        {
+            list.Add(new LLM_Minigame_PresetOption
+            {
+                summaryText = "Clue: Ray Note",
+                fullDialogue = "I found Ray's Server Pass Note showing he accidentally locked himself out while rushing. He sent me to reboot BYTE inside."
+            });
+        }
+        if (CampusClueSystem.HasClue(CampusClueSystem.ClueTrafficChart))
+        {
+            list.Add(new LLM_Minigame_PresetOption
+            {
+                summaryText = "Clue: Spike Chart",
+                fullDialogue = "The Open House Traffic Spike Chart shows a huge visitor surge that tripped the server room load."
+            });
+        }
+        return list;
+    }
+
     private static LLM_Minigame_PresetOption[] DefaultPresets()
     {
-        return new[]
+        var presets = new List<LLM_Minigame_PresetOption>();
+        var cluePresets = GetCollectedCluePresets();
+        for (int i = 0; i < cluePresets.Count && presets.Count < 3; i++)
+        {
+            presets.Add(cluePresets[i]);
+        }
+
+        LLM_Minigame_PresetOption[] fallback =
         {
             new LLM_Minigame_PresetOption { summaryText = "Help BYTE", fullDialogue = "Ray the Server Admin sent me, BYTE crashed in the Traffic Storm and needs a reboot." },
             new LLM_Minigame_PresetOption { summaryText = "Tour Guide", fullDialogue = "Yes, our tour guide said we could ask you for a quick look inside!" },
             new LLM_Minigame_PresetOption { summaryText = "Looks Cool", fullDialogue = "Neither, Sir, the glowing servers just look really cool and I wanted to see them." }
         };
+
+        for (int i = 0; i < fallback.Length && presets.Count < 3; i++)
+        {
+            presets.Add(fallback[i]);
+        }
+
+        return presets.ToArray();
     }
 
     private static LLM_Minigame_ResponseData GetOfflineResponse()
