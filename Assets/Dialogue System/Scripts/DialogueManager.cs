@@ -744,13 +744,15 @@ public class DialogueManager : MonoBehaviour
         Sprite f0 = Resources.Load<Sprite>("DialoguePortraits/" + key + "_0");
         Sprite f1 = Resources.Load<Sprite>("DialoguePortraits/" + key + "_1");
         Sprite f2 = Resources.Load<Sprite>("DialoguePortraits/" + key + "_2");
+        Sprite fTalk = Resources.Load<Sprite>("DialoguePortraits/" + key + "_talk");
         if (f0 == null)
         {
             portraitBlinkCache[key] = null;
             return null;
         }
 
-        Sprite[] frames = new Sprite[] { f0, f1 != null ? f1 : f0, f2 != null ? f2 : f0 };
+        // store closed half closed blinking and talking mouth frames
+        Sprite[] frames = new Sprite[] { f0, f1 != null ? f1 : f0, f2 != null ? f2 : f0, fTalk != null ? fTalk : f0 };
         portraitBlinkCache[key] = frames;
         return frames;
     }
@@ -920,27 +922,67 @@ public class DialogueManager : MonoBehaviour
             SyncPortraitSprite(newPortrait);
         }
 
+        if (!isTyping)
+        {
+            ResumeIdlePortraitBlink();
+        }
+    }
+
+    private void PausePortraitBlink()
+    {
+        if (portraitBlinkRoutine != null)
+        {
+            StopCoroutine(portraitBlinkRoutine);
+            portraitBlinkRoutine = null;
+        }
+    }
+
+    private void ResumeIdlePortraitBlink()
+    {
+        PausePortraitBlink();
         if (activeBlinkFrames != null && activeBlinkFrames.Length >= 3 && activeBlinkFrames[0] != null)
         {
-            portraitBlinkRoutine = StartCoroutine(BlinkPortraitRoutine());
+            SyncPortraitSprite(activeBlinkFrames[0]);
+            if (isDialogueRunning && cinematicPortraitImage != null && cinematicPortraitImage.gameObject.activeInHierarchy)
+                portraitBlinkRoutine = StartCoroutine(BlinkPortraitRoutine());
+        }
+    }
+
+    private void UpdateTalkingMouth(char c, ref int letterStep, ref bool mouthOpen)
+    {
+        if (activeBlinkFrames == null || activeBlinkFrames.Length < 4 || activeBlinkFrames[0] == null) return;
+        // snap mouth closed on spaces and punctuation
+        if (char.IsWhiteSpace(c) || c == ',' || c == '.' || c == '!' || c == '?' || !char.IsLetterOrDigit(c))
+        {
+            mouthOpen = false;
+            SyncPortraitSprite(activeBlinkFrames[0]);
+            return;
+        }
+
+        letterStep++;
+        // toggle between closed and open mouth every two letters synced with voice blips
+        if (letterStep % 2 == 1)
+        {
+            mouthOpen = !mouthOpen;
+            SyncPortraitSprite(mouthOpen ? activeBlinkFrames[3] : activeBlinkFrames[0]);
         }
     }
 
     private IEnumerator BlinkPortraitRoutine()
     {
-        // persona style blinking on unscaled time with occasional double blink
-        while (isDialogueRunning && cinematicPortraitImage != null && cinematicPortraitImage.gameObject.activeInHierarchy && activeBlinkFrames != null && activeBlinkFrames.Length >= 3)
+        // persona style blinking on unscaled time with occasional double blink while idle
+        while (isDialogueRunning && !isTyping && cinematicPortraitImage != null && cinematicPortraitImage.gameObject.activeInHierarchy && activeBlinkFrames != null && activeBlinkFrames.Length >= 3)
         {
             SyncPortraitSprite(activeBlinkFrames[0]);
             yield return new WaitForSecondsRealtime(UnityEngine.Random.Range(2.5f, 5.0f));
-            if (activeBlinkFrames == null || cinematicPortraitImage == null) yield break;
+            if (isTyping || activeBlinkFrames == null || cinematicPortraitImage == null) yield break;
 
             yield return PlaySingleBlink();
 
             if (UnityEngine.Random.value < 0.30f)
             {
                 yield return new WaitForSecondsRealtime(0.12f);
-                if (activeBlinkFrames == null || cinematicPortraitImage == null) yield break;
+                if (isTyping || activeBlinkFrames == null || cinematicPortraitImage == null) yield break;
                 yield return PlaySingleBlink();
             }
         }
@@ -1056,6 +1098,7 @@ public class DialogueManager : MonoBehaviour
     private IEnumerator TypeSentenceRoutine(DialogueLine line)
     {
         isTyping = true;
+        PausePortraitBlink();
         cinematicSentenceText.text = line.sentence;
         cinematicSentenceText.maxVisibleCharacters = 0;
 
@@ -1064,6 +1107,8 @@ public class DialogueManager : MonoBehaviour
 
         float speed = line.typingSpeed > 0f ? line.typingSpeed : 0.028f;
         int currentVisible = 0;
+        int letterStep = 0;
+        bool mouthOpen = false;
 
         while (currentVisible < totalVisibleCharacters)
         {
@@ -1073,6 +1118,7 @@ public class DialogueManager : MonoBehaviour
             char c = cinematicSentenceText.textInfo.characterInfo[currentVisible - 1].character;
             int rawIdx = cinematicSentenceText.textInfo.characterInfo[currentVisible - 1].index;
             TypeSound.Tick(c, currentVisible, line.speakerName);
+            UpdateTalkingMouth(c, ref letterStep, ref mouthOpen);
 
             float extraPause = currentVisible < totalVisibleCharacters
                 ? TypeSound.PauseAfter(line.sentence, rawIdx)
@@ -1090,6 +1136,7 @@ public class DialogueManager : MonoBehaviour
 
         isTyping = false;
         typingRoutine = null;
+        ResumeIdlePortraitBlink();
 
         line.onLineEndEvent?.Invoke();
         SetContinuePromptActive(true);
@@ -1109,6 +1156,7 @@ public class DialogueManager : MonoBehaviour
         cinematicSentenceText.maxVisibleCharacters = cinematicSentenceText.textInfo.characterCount;
 
         isTyping = false;
+        ResumeIdlePortraitBlink();
         line.onLineEndEvent?.Invoke();
         SetContinuePromptActive(true);
     }
