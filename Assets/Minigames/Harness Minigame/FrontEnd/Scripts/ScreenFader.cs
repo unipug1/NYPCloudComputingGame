@@ -187,31 +187,32 @@ public class ScreenFader : MonoBehaviour
     IEnumerator LoadFromCoveredRoutine(string scene, string text)
     {
         baseText = text ?? "";
-        var op = SceneManager.LoadSceneAsync(scene);
-        float loadElapsed = 0f;
-        bool showedLoadingUi = false;
-        while (!op.isDone)
+        bool showLabel = baseText.Length > 0;
+        if (label != null) label.text = baseText;
+        if (labelBand != null) labelBand.SetActive(showLabel);
+        if (label != null) label.gameObject.SetActive(showLabel);
+        if (transitionEmblem != null)
         {
-            loadElapsed += Mathf.Min(Time.unscaledDeltaTime, 0.033f);
-            // only show loading emblem and text if loading actually takes noticeable time like on slower mobile
-            if (!showedLoadingUi && loadElapsed > 0.35f && baseText.Length > 0)
-            {
-                showedLoadingUi = true;
-                if (label != null) label.text = baseText;
-                if (labelBand != null) labelBand.SetActive(true);
-                if (label != null) label.gameObject.SetActive(true);
-                if (transitionEmblem != null)
-                {
-                    transitionEmblem.transform.SetAsLastSibling();
-                    transitionEmblem.gameObject.SetActive(true);
-                }
-            }
-            if (showedLoadingUi) Animate();
+            transitionEmblem.transform.SetAsLastSibling();
+            transitionEmblem.gameObject.SetActive(showLabel);
+        }
+
+        var op = SceneManager.LoadSceneAsync(scene);
+        while (!op.isDone) { Animate(); yield return null; }
+
+        yield return null;
+        yield return null;
+
+        float hold = 0f;
+        float holdTarget = Mathf.Max(0.38f, minHold);
+        while (hold < holdTarget)
+        {
+            hold += Mathf.Min(Time.unscaledDeltaTime, 0.033f);
+            Animate();
             yield return null;
         }
 
-        yield return null;
-        yield return Fade(1, 0, 0.26f);
+        yield return Fade(1, 0, Mathf.Max(0.40f, sceneIn));
         Hide();
         Busy = false;
     }
@@ -219,38 +220,28 @@ public class ScreenFader : MonoBehaviour
     IEnumerator LoadRoutine(string scene, string text)
     {
         Busy = true;
-        Show(skyStyle: false, text);
+        Show(skyStyle: true, text);
         GameAudio.PlayTransitionIn();
-        // quick pixel diamond wipe in
-        yield return Fade(0, 1, 0.24f);
+        // pixel diamond wipe in covering the current scene
+        yield return Fade(0, 1, Mathf.Max(0.38f, sceneOut));
 
-        // load scene asynchronously and only show loading text if it takes longer than 0.35s
         var op = SceneManager.LoadSceneAsync(scene);
-        float loadElapsed = 0f;
-        bool showedLoadingUi = false;
-        while (!op.isDone)
+        while (!op.isDone) { Animate(); yield return null; }
+
+        yield return null;
+        yield return null;
+
+        // hold briefly with the bobbing nyp cloud emblem and loading text
+        float hold = 0f;
+        float holdTarget = Mathf.Max(0.38f, minHold);
+        while (hold < holdTarget)
         {
-            loadElapsed += Mathf.Min(Time.unscaledDeltaTime, 0.033f);
-            if (!showedLoadingUi && loadElapsed > 0.35f && baseText.Length > 0)
-            {
-                showedLoadingUi = true;
-                if (label != null) label.text = baseText;
-                if (labelBand != null) labelBand.SetActive(true);
-                if (label != null) label.gameObject.SetActive(true);
-                if (transitionEmblem != null)
-                {
-                    transitionEmblem.transform.SetAsLastSibling();
-                    transitionEmblem.gameObject.SetActive(true);
-                }
-            }
-            if (showedLoadingUi) Animate();
+            hold += Mathf.Min(Time.unscaledDeltaTime, 0.033f);
+            Animate();
             yield return null;
         }
 
-        yield return null;
-
-        // quick pixel diamond wipe out with zero artificial hold delay
-        yield return Fade(1, 0, 0.26f);
+        yield return Fade(1, 0, Mathf.Max(0.42f, sceneIn));
         Hide();
         Busy = false;
     }
