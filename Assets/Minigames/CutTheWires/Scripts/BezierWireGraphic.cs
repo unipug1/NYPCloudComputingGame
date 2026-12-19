@@ -1,24 +1,36 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// draws a curved quadratic bezier wire in ui with tiled texture support
+// draws a curved quadratic bezier wire or physics rope polyline in ui
+[RequireComponent(typeof(CanvasRenderer))]
 public class BezierWireGraphic : MaskableGraphic
 {
     public Texture wireTexture;
     public Vector2 p0;
     public Vector2 p1;
     public Vector2 p2;
-    public float thickness = 18f;
+    public float thickness = 24f;
     public int segments = 22;
-    public float tileLength = 40f;
+    public float tileLength = 44f;
     public float tStart = 0f;
     public float tEnd = 1f;
     public float uvScroll = 0f;
 
+    Vector2[] customPoints;
+
     public override Texture mainTexture => wireTexture != null ? wireTexture : s_WhiteTexture;
 
-    public void SetCurve(Vector2 start, Vector2 control, Vector2 end, float width, Texture tex, float tile = 40f)
+    protected override void OnEnable()
     {
+        base.OnEnable();
+        if (canvasRenderer != null) canvasRenderer.cull = false;
+        SetAllDirty();
+    }
+
+    public void SetCurve(Vector2 start, Vector2 control, Vector2 end, float width, Texture tex, float tile = 44f)
+    {
+        customPoints = null;
         p0 = start;
         p1 = control;
         p2 = end;
@@ -27,6 +39,20 @@ public class BezierWireGraphic : MaskableGraphic
         tileLength = Mathf.Max(8f, tile);
         if (wireTexture != null && wireTexture.wrapMode != TextureWrapMode.Repeat)
             wireTexture.wrapMode = TextureWrapMode.Repeat;
+        if (canvasRenderer != null) canvasRenderer.cull = false;
+        SetVerticesDirty();
+        SetMaterialDirty();
+    }
+
+    public void SetPolyline(Vector2[] pts, float width, Texture tex, float tile = 44f)
+    {
+        customPoints = pts;
+        thickness = width;
+        wireTexture = tex;
+        tileLength = Mathf.Max(8f, tile);
+        if (wireTexture != null && wireTexture.wrapMode != TextureWrapMode.Repeat)
+            wireTexture.wrapMode = TextureWrapMode.Repeat;
+        if (canvasRenderer != null) canvasRenderer.cull = false;
         SetVerticesDirty();
         SetMaterialDirty();
     }
@@ -56,30 +82,46 @@ public class BezierWireGraphic : MaskableGraphic
         if (diff.sqrMagnitude < 0.0001f || Mathf.Abs(bend) < 0.0001f) return mid;
         // normal pointing down in unity ui space so negative bend curves upward
         Vector2 perp = new Vector2(diff.y, -diff.x).normalized;
-        return mid + perp * (bend * scaleRef);
+        return mid + perp * (bend * scaleRef * 1.35f);
     }
 
     protected override void OnPopulateMesh(VertexHelper vh)
     {
         vh.Clear();
-        if (tEnd <= tStart + 0.0005f || segments < 2) return;
-
-        int steps = Mathf.Clamp(segments, 4, 48);
-        float halfW = thickness * 0.5f;
-        float distAccum = 0f;
-        Vector2 prevPt = Eval(p0, p1, p2, tStart);
         Color32 col = color;
+        float halfW = thickness * 0.5f;
 
+        if (customPoints != null && customPoints.Length >= 2)
+        {
+            PopulateFromPoints(vh, customPoints, customPoints.Length, halfW, col);
+            return;
+        }
+
+        if (tEnd <= tStart + 0.0005f || segments < 2) return;
+        int steps = Mathf.Clamp(segments, 4, 48);
+        var pts = new Vector2[steps + 1];
         for (int i = 0; i <= steps; i++)
         {
             float frac = i / (float)steps;
             float t = Mathf.Lerp(tStart, tEnd, frac);
-            Vector2 pt = Eval(p0, p1, p2, t);
-            if (i > 0) distAccum += Vector2.Distance(prevPt, pt);
-            prevPt = pt;
+            pts[i] = Eval(p0, p1, p2, t);
+        }
+        PopulateFromPoints(vh, pts, pts.Length, halfW, col);
+    }
 
-            Vector2 tan = EvalTangent(p0, p1, p2, t);
-            if (tan.sqrMagnitude < 0.0001f) tan = p2 - p0;
+    void PopulateFromPoints(VertexHelper vh, Vector2[] pts, int count, float halfW, Color32 col)
+    {
+        float distAccum = 0f;
+        for (int i = 0; i < count; i++)
+        {
+            Vector2 pt = pts[i];
+            if (i > 0) distAccum += Vector2.Distance(pts[i - 1], pt);
+
+            Vector2 tan;
+            if (i == 0) tan = pts[1] - pts[0];
+            else if (i == count - 1) tan = pts[i] - pts[i - 1];
+            else tan = pts[i + 1] - pts[i - 1];
+
             if (tan.sqrMagnitude < 0.0001f) tan = Vector2.right;
             tan.Normalize();
             Vector2 n = new Vector2(-tan.y, tan.x) * halfW;

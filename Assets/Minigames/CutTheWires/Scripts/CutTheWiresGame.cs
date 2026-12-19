@@ -34,7 +34,6 @@ public class CutTheWiresGame : MonoBehaviour
 
     // color palette matching the pixel ui theme
     static readonly Color Navy = Hex("#141B2E");
-    static readonly Color DeepBlue = Hex("#1C2541");
     static readonly Color Ink = Hex("#0B0F1C");
     static readonly Color Cream = Hex("#FBF6E9");
     static readonly Color Amber = Hex("#F5C04A");
@@ -42,7 +41,7 @@ public class CutTheWiresGame : MonoBehaviour
     static readonly Color Red = Hex("#E8505B");
     static readonly Color Muted = Hex("#AEB8DA");
     static readonly Color WireSteel = Hex("#7389C2");
-    static readonly Color WireGhostTint = new Color32(150, 176, 232, 165);
+    static readonly Color WireGhostTint = new Color32(168, 192, 240, 215);
     static readonly Color HintGlow = Hex("#F5C04A");
     static readonly Color HintAddGlow = Hex("#3DDC97");
 
@@ -57,15 +56,16 @@ public class CutTheWiresGame : MonoBehaviour
         "All green PCs online, hacked ones locked out. My video's safely in the NYP Cloud \u2014 thanks for saving the demo!"
     };
 
-    const string HeaderSubtitle = "Archie's Open House upload is stuck! Isolate the hacked PCs and keep the healthy network online.";
     const float MinSliceDragPixels = 15f;
-    const float GhostTapRadius = 38f;
+    const float GhostTapRadius = 40f;
     const int WireSegments = 22;
+    const float HintSlideDelay = 6f;
 
     // sprites loaded from resources
     Sprite sprServer, sprPcOnline, sprPcOffline, sprPcHacked, sprPcQuarantined;
     Sprite sprWireStrip, sprWireDotted;
     Sprite sprIconCut, sprIconAdd, sprIconLock, sprSpark;
+    Sprite[] sprElectricFrames = new Sprite[3];
     Sprite sprPixelBtnAmber, sprPixelBtnRed, sprPixelModalNavy;
 
     // runtime graph classes
@@ -116,13 +116,12 @@ public class CutTheWiresGame : MonoBehaviour
     RectTransform flowLayer;
     RectTransform fxLayer;
     RectTransform nodeLayer;
-    RectTransform archieBarRect;
+    RectTransform hintSlideHost;
     SwipeTrailGraphic swipeTrail;
     ArchieDialogueBox dialogueBox;
     MinigameHint hintWidget;
 
-    TextMeshProUGUI levelBadgeText;
-    TextMeshProUGUI archieLineText;
+    TextMeshProUGUI levelLabelText;
     TextMeshProUGUI cutsCounterText;
     TextMeshProUGUI addsCounterText;
     GameObject cutsChipObj;
@@ -145,6 +144,8 @@ public class CutTheWiresGame : MonoBehaviour
     bool pendingWinCheck;
     bool levelCompleting;
     bool finishedAllLevels;
+    float levelIdleTimer;
+    bool hintSlidIn;
 
     // animation lock counter blocks input and level transitions while nonzero
     int activeAnimations;
@@ -201,6 +202,9 @@ public class CutTheWiresGame : MonoBehaviour
         sprIconAdd = Resources.Load<Sprite>("CutTheWires/icon_add");
         sprIconLock = Resources.Load<Sprite>("CutTheWires/icon_lock");
         sprSpark = Resources.Load<Sprite>("CutTheWires/fx_spark");
+        sprElectricFrames[0] = Resources.Load<Sprite>("CutTheWires/fx_electric_0");
+        sprElectricFrames[1] = Resources.Load<Sprite>("CutTheWires/fx_electric_1");
+        sprElectricFrames[2] = Resources.Load<Sprite>("CutTheWires/fx_electric_2");
 
         sprPixelBtnAmber = Resources.Load<Sprite>("PixelSkin/pixel_btn_amber");
         sprPixelBtnRed = Resources.Load<Sprite>("PixelSkin/pixel_btn_red");
@@ -278,7 +282,7 @@ public class CutTheWiresGame : MonoBehaviour
         audioSource.PlayOneShot(clip, vol);
     }
 
-    // build responsive ui matching the pixel skin and mobile safe area
+    // build clean open grid ui with centered move counters and sliding hint button
     void BuildUI()
     {
         var canvasGo = new GameObject("CutTheWiresCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -292,7 +296,7 @@ public class CutTheWiresGame : MonoBehaviour
         scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
         scaler.matchWidthOrHeight = 0.5f;
 
-        // tiled background matching other non llm minigames
+        // tiled grid background visible directly behind the nodes and wires
         var bgGo = new GameObject("TiledBg", typeof(RectTransform), typeof(RawImage));
         bgGo.transform.SetParent(canvasGo.transform, false);
         var bgRt = (RectTransform)bgGo.transform;
@@ -303,7 +307,7 @@ public class CutTheWiresGame : MonoBehaviour
             bgTile.texture.wrapMode = TextureWrapMode.Repeat;
             bgRaw.texture = bgTile.texture;
             bgRaw.uvRect = new Rect(0f, 0f, 24f, 14f);
-            bgRaw.color = new Color32(180, 195, 230, 255);
+            bgRaw.color = new Color32(195, 210, 240, 255);
         }
         else
         {
@@ -318,65 +322,61 @@ public class CutTheWiresGame : MonoBehaviour
         Fill(safeRoot, 0f, 0f, 0f, 0f);
         ApplySafeArea();
 
-        // sliding main panel for scene entrance animation
+        // sliding main container for scene entrance animation
         var slideGo = new GameObject("MainSlidePanel", typeof(RectTransform));
         slideGo.transform.SetParent(safeRoot, false);
         slidePanel = (RectTransform)slideGo.transform;
-        Fill(slidePanel, 28f, 20f, -28f, -18f);
+        Fill(slidePanel, 0f, 0f, 0f, 0f);
 
-        // top header card
-        var headerGo = new GameObject("HeaderCard", typeof(RectTransform), typeof(Image));
-        headerGo.transform.SetParent(slidePanel, false);
-        var headerRt = (RectTransform)headerGo.transform;
-        headerRt.anchorMin = new Vector2(0f, 1f);
-        headerRt.anchorMax = new Vector2(1f, 1f);
-        headerRt.pivot = new Vector2(0.5f, 1f);
-        headerRt.offsetMin = new Vector2(0f, -158f);
-        headerRt.offsetMax = new Vector2(0f, 0f);
-        StylePanel(headerGo.GetComponent<Image>(), DeepBlue);
+        // centered top counters below the persistent nyp cloud network bar
+        var topRowGo = new GameObject("TopCountersRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+        topRowGo.transform.SetParent(slidePanel, false);
+        var topRowRt = (RectTransform)topRowGo.transform;
+        topRowRt.anchorMin = new Vector2(0.5f, 1f);
+        topRowRt.anchorMax = new Vector2(0.5f, 1f);
+        topRowRt.pivot = new Vector2(0.5f, 1f);
+        topRowRt.anchoredPosition = new Vector2(0f, -104f);
+        topRowRt.sizeDelta = new Vector2(760f, 64f);
 
-        // title top left
-        var titleTxt = CreateText("Title", headerRt, "CUT THE WIRES", 34f, Amber, TextAlignmentOptions.Left, headFont);
-        titleTxt.rectTransform.anchorMin = new Vector2(0f, 1f);
-        titleTxt.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-        titleTxt.rectTransform.pivot = new Vector2(0f, 1f);
-        titleTxt.rectTransform.offsetMin = new Vector2(26f, -66f);
-        titleTxt.rectTransform.offsetMax = new Vector2(0f, -16f);
+        var hlg = topRowGo.GetComponent<HorizontalLayoutGroup>();
+        hlg.childAlignment = TextAnchor.MiddleCenter;
+        hlg.spacing = 24f;
+        hlg.childControlWidth = false;
+        hlg.childControlHeight = false;
+        hlg.childForceExpandWidth = false;
+        hlg.childForceExpandHeight = false;
 
-        // level badge chip
-        var badgeGo = new GameObject("LevelBadge", typeof(RectTransform), typeof(Image));
-        badgeGo.transform.SetParent(headerRt, false);
-        var badgeRt = (RectTransform)badgeGo.transform;
-        badgeRt.anchorMin = new Vector2(0.5f, 1f);
-        badgeRt.anchorMax = new Vector2(0.5f, 1f);
-        badgeRt.pivot = new Vector2(0.5f, 1f);
-        badgeRt.anchoredPosition = new Vector2(-10f, -16f);
-        badgeRt.sizeDelta = new Vector2(460f, 48f);
-        StyleChip(badgeGo.GetComponent<Image>(), Navy);
-        levelBadgeText = CreateText("BadgeText", badgeRt, "LV 1/5 \u2022 TEACH CUT", 21f, Cream, TextAlignmentOptions.Center, headFont);
-        Fill(levelBadgeText.rectTransform, 10f, 4f, -10f, -4f);
+        cutsChipObj = CreateCounterChip("CutsChip", topRowRt, sprIconCut, "CUTS: 2", Amber, out cutsCounterText);
+        addsChipObj = CreateCounterChip("AddsChip", topRowRt, sprIconAdd, "ADDS: 1", Emerald, out addsCounterText);
 
-        // five level progress dots on top right
-        var dotsGo = new GameObject("LevelDots", typeof(RectTransform));
-        dotsGo.transform.SetParent(headerRt, false);
-        var dotsRt = (RectTransform)dotsGo.transform;
-        dotsRt.anchorMin = new Vector2(1f, 1f);
-        dotsRt.anchorMax = new Vector2(1f, 1f);
-        dotsRt.pivot = new Vector2(1f, 1f);
-        dotsRt.anchoredPosition = new Vector2(-24f, -20f);
-        dotsRt.sizeDelta = new Vector2(220f, 40f);
+        // compact level label and five dots centered neatly under the counters
+        var lvRowGo = new GameObject("LevelDotsRow", typeof(RectTransform));
+        lvRowGo.transform.SetParent(slidePanel, false);
+        var lvRowRt = (RectTransform)lvRowGo.transform;
+        lvRowRt.anchorMin = new Vector2(0.5f, 1f);
+        lvRowRt.anchorMax = new Vector2(0.5f, 1f);
+        lvRowRt.pivot = new Vector2(0.5f, 1f);
+        lvRowRt.anchoredPosition = new Vector2(0f, -176f);
+        lvRowRt.sizeDelta = new Vector2(520f, 34f);
+
+        levelLabelText = CreateText("LevelLabel", lvRowRt, "LV 1/5", 20f, Muted, TextAlignmentOptions.Right, headFont);
+        levelLabelText.rectTransform.anchorMin = new Vector2(0f, 0f);
+        levelLabelText.rectTransform.anchorMax = new Vector2(0.46f, 1f);
+        levelLabelText.rectTransform.offsetMin = Vector2.zero;
+        levelLabelText.rectTransform.offsetMax = new Vector2(-12f, 0f);
+
         levelDots.Clear();
         for (int i = 0; i < 5; i++)
         {
             int lvIndex = i;
             var dotGo = new GameObject("Dot_" + (i + 1), typeof(RectTransform), typeof(Image), typeof(Button));
-            dotGo.transform.SetParent(dotsRt, false);
+            dotGo.transform.SetParent(lvRowRt, false);
             var dRt = (RectTransform)dotGo.transform;
-            dRt.anchorMin = new Vector2(0f, 0.5f);
-            dRt.anchorMax = new Vector2(0f, 0.5f);
+            dRt.anchorMin = new Vector2(0.5f, 0.5f);
+            dRt.anchorMax = new Vector2(0.5f, 0.5f);
             dRt.pivot = new Vector2(0.5f, 0.5f);
-            dRt.anchoredPosition = new Vector2(22f + i * 44f, 0f);
-            dRt.sizeDelta = new Vector2(30f, 30f);
+            dRt.anchoredPosition = new Vector2(18f + i * 36f, 0f);
+            dRt.sizeDelta = new Vector2(22f, 22f);
             var dImg = dotGo.GetComponent<Image>();
             dImg.color = Muted;
             var dBtn = dotGo.GetComponent<Button>();
@@ -384,61 +384,14 @@ public class CutTheWiresGame : MonoBehaviour
             levelDots.Add(dImg);
         }
 
-        // header subtitle
-        var subTxt = CreateText("Subtitle", headerRt, HeaderSubtitle, 25f, Muted, TextAlignmentOptions.Left, bodyFont);
-        subTxt.rectTransform.anchorMin = new Vector2(0f, 0f);
-        subTxt.rectTransform.anchorMax = new Vector2(0.68f, 0f);
-        subTxt.rectTransform.pivot = new Vector2(0f, 0f);
-        subTxt.rectTransform.offsetMin = new Vector2(26f, 16f);
-        subTxt.rectTransform.offsetMax = new Vector2(0f, 84f);
-
-        // move counters right side of header
-        var countersGo = new GameObject("MoveCounters", typeof(RectTransform));
-        countersGo.transform.SetParent(headerRt, false);
-        var countersRt = (RectTransform)countersGo.transform;
-        countersRt.anchorMin = new Vector2(1f, 0f);
-        countersRt.anchorMax = new Vector2(1f, 0f);
-        countersRt.pivot = new Vector2(1f, 0f);
-        countersRt.anchoredPosition = new Vector2(-24f, 18f);
-        countersRt.sizeDelta = new Vector2(440f, 64f);
-
-        cutsChipObj = CreateCounterChip("CutsChip", countersRt, new Vector2(-230f, 0f), sprIconCut, "CUTS: 2", Amber, out cutsCounterText);
-        addsChipObj = CreateCounterChip("AddsChip", countersRt, new Vector2(0f, 0f), sprIconAdd, "ADDS: 1", Emerald, out addsCounterText);
-
-        // archie per level one liner bar below header
-        var barGo = new GameObject("ArchieLineBar", typeof(RectTransform), typeof(Image));
-        barGo.transform.SetParent(slidePanel, false);
-        archieBarRect = (RectTransform)barGo.transform;
-        archieBarRect.anchorMin = new Vector2(0f, 1f);
-        archieBarRect.anchorMax = new Vector2(1f, 1f);
-        archieBarRect.pivot = new Vector2(0.5f, 1f);
-        archieBarRect.offsetMin = new Vector2(0f, -246f);
-        archieBarRect.offsetMax = new Vector2(0f, -170f);
-        StylePanel(barGo.GetComponent<Image>(), Navy);
-
-        // small archie tag
-        var tagTxt = CreateText("ArchieTag", archieBarRect, "ARCHIE:", 22f, Amber, TextAlignmentOptions.Left, headFont);
-        tagTxt.rectTransform.anchorMin = new Vector2(0f, 0f);
-        tagTxt.rectTransform.anchorMax = new Vector2(0f, 1f);
-        tagTxt.rectTransform.pivot = new Vector2(0f, 0.5f);
-        tagTxt.rectTransform.offsetMin = new Vector2(22f, 8f);
-        tagTxt.rectTransform.offsetMax = new Vector2(200f, -8f);
-
-        archieLineText = CreateText("ArchieLine", archieBarRect, "", 27f, Cream, TextAlignmentOptions.Left, bodyFont);
-        archieLineText.rectTransform.anchorMin = new Vector2(0f, 0f);
-        archieLineText.rectTransform.anchorMax = new Vector2(1f, 1f);
-        archieLineText.rectTransform.offsetMin = new Vector2(198f, 8f);
-        archieLineText.rectTransform.offsetMax = new Vector2(-220f, -8f);
-
-        // playable graph board
-        var boardGo = new GameObject("NetworkBoard", typeof(RectTransform), typeof(Image));
+        // open transparent network board directly over the tiled grid
+        var boardGo = new GameObject("NetworkBoard", typeof(RectTransform));
         boardGo.transform.SetParent(slidePanel, false);
         boardRect = (RectTransform)boardGo.transform;
         boardRect.anchorMin = new Vector2(0f, 0f);
         boardRect.anchorMax = new Vector2(1f, 1f);
-        boardRect.offsetMin = new Vector2(0f, 20f);
-        boardRect.offsetMax = new Vector2(0f, -262f);
-        StylePanel(boardGo.GetComponent<Image>(), DeepBlue);
+        boardRect.offsetMin = new Vector2(36f, 92f);
+        boardRect.offsetMax = new Vector2(-36f, -212f);
         boardBasePos = boardRect.anchoredPosition;
 
         // layers inside board in exact draw order
@@ -455,23 +408,23 @@ public class CutTheWiresGame : MonoBehaviour
         swipeTrail = trailGo.GetComponent<SwipeTrailGraphic>();
         swipeTrail.raycastTarget = false;
 
-        // out of moves nudge text bottom center of board
-        nudgeText = CreateText("NudgeText", boardRect, "", 28f, Amber, TextAlignmentOptions.Center, bodyFont);
-        nudgeText.rectTransform.anchorMin = new Vector2(0.15f, 0f);
-        nudgeText.rectTransform.anchorMax = new Vector2(0.75f, 0f);
+        // bottom centered nudge text keeping clear of back to map and reset buttons
+        nudgeText = CreateText("NudgeText", slidePanel, "", 28f, Amber, TextAlignmentOptions.Center, bodyFont);
+        nudgeText.rectTransform.anchorMin = new Vector2(0.28f, 0f);
+        nudgeText.rectTransform.anchorMax = new Vector2(0.72f, 0f);
         nudgeText.rectTransform.pivot = new Vector2(0.5f, 0f);
-        nudgeText.rectTransform.offsetMin = new Vector2(0f, 16f);
-        nudgeText.rectTransform.offsetMax = new Vector2(0f, 68f);
+        nudgeText.rectTransform.offsetMin = new Vector2(0f, 22f);
+        nudgeText.rectTransform.offsetMax = new Vector2(0f, 76f);
         nudgeText.gameObject.SetActive(false);
 
         // reset button hidden until player makes any change on the level
         var resetGo = new GameObject("ResetButton", typeof(RectTransform), typeof(Image), typeof(Button));
-        resetGo.transform.SetParent(boardRect, false);
+        resetGo.transform.SetParent(slidePanel, false);
         resetButtonRect = (RectTransform)resetGo.transform;
         resetButtonRect.anchorMin = new Vector2(1f, 0f);
         resetButtonRect.anchorMax = new Vector2(1f, 0f);
         resetButtonRect.pivot = new Vector2(1f, 0f);
-        resetButtonRect.anchoredPosition = new Vector2(-22f, 18f);
+        resetButtonRect.anchoredPosition = new Vector2(-28f, 24f);
         resetButtonRect.sizeDelta = new Vector2(210f, 64f);
         resetButtonImg = resetGo.GetComponent<Image>();
         StyleButton(resetButtonImg, sprPixelBtnRed != null ? sprPixelBtnRed : buttonSprite, Red);
@@ -482,25 +435,30 @@ public class CutTheWiresGame : MonoBehaviour
         resetButtonObj = resetGo;
         resetButtonObj.SetActive(false);
 
-        // reuse existing minigamehint component docked inside archie bar
-        hintWidget = MinigameHint.Create(safeRoot, new Vector2(1f, 1f), new Vector2(-120f, -190f),
-            () => !InputLocked && !finishedAllLevels, ShowHint, 18f)
-            .Dock(archieBarRect, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-16f, 0f), new Vector2(180f, 54f));
+        // sliding hint host starts off screen right and slides in after idle delay
+        var hintHostGo = new GameObject("HintSlideHost", typeof(RectTransform));
+        hintHostGo.transform.SetParent(safeRoot, false);
+        hintSlideHost = (RectTransform)hintHostGo.transform;
+        hintSlideHost.anchorMin = new Vector2(1f, 1f);
+        hintSlideHost.anchorMax = new Vector2(1f, 1f);
+        hintSlideHost.pivot = new Vector2(1f, 1f);
+        hintSlideHost.anchoredPosition = new Vector2(260f, -108f);
+        hintSlideHost.sizeDelta = new Vector2(190f, 58f);
+
+        hintWidget = MinigameHint.Create(safeRoot, new Vector2(1f, 1f), Vector2.zero,
+            () => !InputLocked && !finishedAllLevels && hintSlidIn, ShowHint, 22f)
+            .Dock(hintSlideHost, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(180f, 54f));
 
         // persona style dialogue overlay for archie intro and outro
         dialogueBox = ArchieDialogueBox.Create(safeRoot, headFont, bodyFont, audioSource, voiceBlipClip);
     }
 
-    GameObject CreateCounterChip(string name, Transform parent, Vector2 offsetFromRight, Sprite icon, string initialText, Color tint, out TextMeshProUGUI labelOut)
+    GameObject CreateCounterChip(string name, Transform parent, Sprite icon, string initialText, Color tint, out TextMeshProUGUI labelOut)
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(Image));
         go.transform.SetParent(parent, false);
         var rt = (RectTransform)go.transform;
-        rt.anchorMin = new Vector2(1f, 0.5f);
-        rt.anchorMax = new Vector2(1f, 0.5f);
-        rt.pivot = new Vector2(1f, 0.5f);
-        rt.anchoredPosition = offsetFromRight;
-        rt.sizeDelta = new Vector2(210f, 54f);
+        rt.sizeDelta = new Vector2(236f, 58f);
         StyleChip(go.GetComponent<Image>(), Navy);
 
         var iconGo = new GameObject("Icon", typeof(RectTransform), typeof(Image));
@@ -509,19 +467,19 @@ public class CutTheWiresGame : MonoBehaviour
         iRt.anchorMin = new Vector2(0f, 0.5f);
         iRt.anchorMax = new Vector2(0f, 0.5f);
         iRt.pivot = new Vector2(0f, 0.5f);
-        iRt.anchoredPosition = new Vector2(12f, 0f);
-        iRt.sizeDelta = new Vector2(34f, 34f);
+        iRt.anchoredPosition = new Vector2(14f, 0f);
+        iRt.sizeDelta = new Vector2(36f, 36f);
         var iImg = iconGo.GetComponent<Image>();
         iImg.sprite = icon;
         iImg.preserveAspect = true;
         iImg.color = icon != null ? Color.white : tint;
         iImg.raycastTarget = false;
 
-        labelOut = CreateText("Text", rt, initialText, 24f, tint, TextAlignmentOptions.Left, bodyFont);
+        labelOut = CreateText("Text", rt, initialText, 26f, tint, TextAlignmentOptions.Left, bodyFont);
         labelOut.fontStyle = FontStyles.Bold;
         labelOut.rectTransform.anchorMin = new Vector2(0f, 0f);
         labelOut.rectTransform.anchorMax = new Vector2(1f, 1f);
-        labelOut.rectTransform.offsetMin = new Vector2(54f, 4f);
+        labelOut.rectTransform.offsetMin = new Vector2(58f, 4f);
         labelOut.rectTransform.offsetMax = new Vector2(-10f, -4f);
         return go;
     }
@@ -533,22 +491,6 @@ public class CutTheWiresGame : MonoBehaviour
         var rt = (RectTransform)go.transform;
         Fill(rt, 0f, 0f, 0f, 0f);
         return rt;
-    }
-
-    void StylePanel(Image img, Color fallback)
-    {
-        Sprite s = panelSprite != null ? panelSprite : sprPixelModalNavy;
-        if (s != null)
-        {
-            img.sprite = s;
-            img.type = Image.Type.Sliced;
-            img.color = fallback;
-        }
-        else
-        {
-            img.color = fallback;
-        }
-        img.raycastTarget = false;
     }
 
     void StyleChip(Image img, Color fallback)
@@ -640,6 +582,7 @@ public class CutTheWiresGame : MonoBehaviour
 
         dialogueBox.Show(IntroLines, () =>
         {
+            levelIdleTimer = 0f;
             if (hintWidget != null) hintWidget.Progress();
         });
     }
@@ -660,10 +603,12 @@ public class CutTheWiresGame : MonoBehaviour
         levelCompleting = false;
         pointerDown = false;
         draggingSlice = false;
+        levelIdleTimer = 0f;
+        hintSlidIn = false;
+        if (hintSlideHost != null) hintSlideHost.anchoredPosition = new Vector2(260f, -108f);
         if (swipeTrail != null) swipeTrail.ClearTrail();
 
-        levelBadgeText.text = lv.headerLabel;
-        archieLineText.text = lv.archieLine;
+        levelLabelText.text = "LV " + (currentLevel + 1) + "/5";
         nudgeText.gameObject.SetActive(false);
         resetButtonObj.SetActive(false);
 
@@ -725,7 +670,7 @@ public class CutTheWiresGame : MonoBehaviour
         rt.anchorMin = new Vector2(0.5f, 0.5f);
         rt.anchorMax = new Vector2(0.5f, 0.5f);
         rt.pivot = new Vector2(0.5f, 0.5f);
-        float sz = def.isServer ? 124f : 106f;
+        float sz = def.isServer ? 128f : 110f;
         rt.sizeDelta = new Vector2(sz, sz);
 
         var img = go.GetComponent<Image>();
@@ -777,14 +722,11 @@ public class CutTheWiresGame : MonoBehaviour
     WireRuntime CreateWireObject(CutTheWiresLevels.WireDef def, bool isGhost)
     {
         string key = def.a + "-" + def.b;
-        var go = new GameObject((isGhost ? "Ghost_" : "Wire_") + key, typeof(RectTransform), typeof(BezierWireGraphic));
+        var go = new GameObject((isGhost ? "Ghost_" : "Wire_") + key, typeof(RectTransform), typeof(CanvasRenderer), typeof(BezierWireGraphic));
         go.transform.SetParent(wireLayer, false);
         var rt = (RectTransform)go.transform;
-        rt.anchorMin = new Vector2(0.5f, 0.5f);
-        rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.pivot = new Vector2(0.5f, 0.5f);
-        rt.anchoredPosition = Vector2.zero;
-        rt.sizeDelta = Vector2.zero;
+        // stretch rect to cover full wire layer so unity ui never culls custom mesh
+        Fill(rt, 0f, 0f, 0f, 0f);
 
         var g = go.GetComponent<BezierWireGraphic>();
         g.raycastTarget = false;
@@ -828,10 +770,10 @@ public class CutTheWiresGame : MonoBehaviour
     {
         if (boardRect == null) return;
         Rect r = boardRect.rect;
-        float padX = 95f;
-        float padY = 82f;
-        float usableW = Mathf.Max(200f, r.width - padX * 2f);
-        float usableH = Mathf.Max(140f, r.height - padY * 2f);
+        float padX = 110f;
+        float padY = 74f;
+        float usableW = Mathf.Max(220f, r.width - padX * 2f);
+        float usableH = Mathf.Max(160f, r.height - padY * 2f);
         float scaleRef = Mathf.Min(usableW, usableH * 1.45f);
 
         foreach (var n in nodes)
@@ -843,8 +785,8 @@ public class CutTheWiresGame : MonoBehaviour
             n.rect.anchoredPosition = n.pos;
         }
 
-        float halfW = r.width * 0.5f - 34f;
-        float halfH = r.height * 0.5f - 34f;
+        float halfW = r.width * 0.5f - 28f;
+        float halfH = r.height * 0.5f - 28f;
 
         foreach (var w in wires)
         {
@@ -861,8 +803,8 @@ public class CutTheWiresGame : MonoBehaviour
                 Texture tex = w.isGhost
                     ? (sprWireDotted != null ? sprWireDotted.texture : (sprWireStrip != null ? sprWireStrip.texture : null))
                     : (sprWireStrip != null ? sprWireStrip.texture : null);
-                float width = w.isGhost ? 16f : 18f;
-                float tile = w.isGhost ? 26f : 38f;
+                float width = w.isGhost ? 20f : 24f;
+                float tile = w.isGhost ? 30f : 44f;
                 w.graphic.SetCurve(w.p0, w.p1, w.p2, width, tex, tile);
             }
 
@@ -885,6 +827,7 @@ public class CutTheWiresGame : MonoBehaviour
         UpdateFlowDots();
         UpdateHintPulse();
         UpdateResetPulse();
+        UpdateSlidingHintButton();
 
         // check win only after all active animations finish
         if (pendingWinCheck && activeAnimations == 0 && !levelCompleting && !finishedAllLevels)
@@ -901,6 +844,35 @@ public class CutTheWiresGame : MonoBehaviour
         }
 
         HandlePointerInput();
+    }
+
+    void UpdateSlidingHintButton()
+    {
+        if (hintSlideHost == null) return;
+        if (!InputLocked && !finishedAllLevels)
+        {
+            levelIdleTimer += Time.unscaledDeltaTime;
+            if (!hintSlidIn && levelIdleTimer >= HintSlideDelay)
+            {
+                hintSlidIn = true;
+                StartCoroutine(SlideHintRoutine(-24f, 0.34f));
+            }
+        }
+    }
+
+    IEnumerator SlideHintRoutine(float targetX, float dur)
+    {
+        float startX = hintSlideHost.anchoredPosition.x;
+        float y = hintSlideHost.anchoredPosition.y;
+        float t = 0f;
+        while (t < dur && hintSlideHost != null)
+        {
+            t += Time.unscaledDeltaTime;
+            float k = 1f - Mathf.Pow(1f - Mathf.Clamp01(t / dur), 3f);
+            hintSlideHost.anchoredPosition = new Vector2(Mathf.Lerp(startX, targetX, k), y);
+            yield return null;
+        }
+        if (hintSlideHost != null) hintSlideHost.anchoredPosition = new Vector2(targetX, y);
     }
 
     void HandlePointerInput()
@@ -1042,8 +1014,8 @@ public class CutTheWiresGame : MonoBehaviour
                 EvaluateNetworkState(true);
                 if (hintWidget != null) hintWidget.Progress();
 
-                // spawn falling halves sparks and micro shake
-                StartCoroutine(AnimateCutWireRoutine(w, hitT, hitPt));
+                // spawn floppy physics wire halves and animated electric sparks
+                StartCoroutine(AnimateCutWireRopeRoutine(w, hitT, hitPt));
                 pendingWinCheck = true;
                 return;
             }
@@ -1103,109 +1075,210 @@ public class CutTheWiresGame : MonoBehaviour
         }
     }
 
-    IEnumerator AnimateCutWireRoutine(WireRuntime w, float hitT, Vector2 hitPt)
+    // simulates two floppy verlet rope halves pinned to each pc node with electric arcs at both cut ends
+    IEnumerator AnimateCutWireRopeRoutine(WireRuntime w, float hitT, Vector2 hitPt)
     {
         activeAnimations++;
 
-        // spawn electricity sparks at cut point
-        SpawnSparks(hitPt, 12);
+        SpawnElectricBurst(hitPt, 14);
 
-        // create two curved halves that fall with gravity spin and fade
-        float clampedT = Mathf.Clamp(hitT, 0.08f, 0.92f);
-        var leftHalf = CreateFallingHalf(w, 0f, clampedT, -1f);
-        var rightHalf = CreateFallingHalf(w, clampedT, 1f, 1f);
+        float clampedT = Mathf.Clamp(hitT, 0.12f, 0.88f);
+        const int ropePts = 8;
 
-        // brief hit stop and micro screen shake
+        Vector2[] ptsA = SampleCurveSegment(w.p0, w.p1, w.p2, 0f, clampedT, ropePts);
+        Vector2[] prevA = (Vector2[])ptsA.Clone();
+        float[] lenA = ComputeSegmentLengths(ptsA);
+
+        Vector2[] ptsB = SampleCurveSegment(w.p0, w.p1, w.p2, 1f, clampedT, ropePts);
+        Vector2[] prevB = (Vector2[])ptsB.Clone();
+        float[] lenB = ComputeSegmentLengths(ptsB);
+
+        // small outward kick at cut tips so the two halves snap apart
+        prevA[ropePts - 1] += new Vector2(12f, -8f);
+        prevB[ropePts - 1] += new Vector2(-12f, -8f);
+
+        Texture wireTex = sprWireStrip != null ? sprWireStrip.texture : null;
+        var ropeGraphicA = CreateRopeGraphic("CutHalfA");
+        var ropeGraphicB = CreateRopeGraphic("CutHalfB");
+        ropeGraphicA.SetPolyline(ptsA, 24f, wireTex, 44f);
+        ropeGraphicB.SetPolyline(ptsB, 24f, wireTex, 44f);
+
+        // animated electric arc sprites attached to both dangling cut ends
+        var arcA = CreateTipArc("CutArcA", ptsA[ropePts - 1]);
+        var arcB = CreateTipArc("CutArcB", ptsB[ropePts - 1]);
+
+        // brief hit stop and micro shake
         yield return new WaitForSecondsRealtime(0.028f);
         StartCoroutine(MicroShakeRoutine(0.12f, 8f));
 
-        float dur = 0.48f;
+        float dur = 0.68f;
         float t = 0f;
-        Vector2 vL = new Vector2(-85f, 70f);
-        Vector2 vR = new Vector2(85f, 70f);
-        float rotL = 0f;
-        float rotR = 0f;
+        float nextTipSpark = 0.08f;
 
         while (t < dur)
         {
-            float dt = Time.unscaledDeltaTime;
+            float dt = Mathf.Min(0.033f, Time.unscaledDeltaTime);
             t += dt;
-            float alpha = 1f - Mathf.Clamp01(t / dur);
 
-            vL.y -= 1350f * dt;
-            vR.y -= 1350f * dt;
-            rotL += 58f * dt;
-            rotR -= 58f * dt;
+            StepVerletRope(ptsA, prevA, lenA, w.p0, dt, 1550f);
+            StepVerletRope(ptsB, prevB, lenB, w.p2, dt, 1550f);
 
-            if (leftHalf != null)
+            float fadeStart = 0.42f;
+            float alpha = t < fadeStart ? 1f : 1f - Mathf.Clamp01((t - fadeStart) / (dur - fadeStart));
+            Color c = WireSteel;
+            c.a = alpha;
+
+            if (ropeGraphicA != null)
             {
-                leftHalf.rectTransform.anchoredPosition += vL * dt;
-                leftHalf.rectTransform.localRotation = Quaternion.Euler(0f, 0f, rotL);
-                Color c = WireSteel;
-                c.a = alpha;
-                leftHalf.color = c;
+                ropeGraphicA.color = c;
+                ropeGraphicA.SetPolyline(ptsA, 24f, wireTex, 44f);
             }
-            if (rightHalf != null)
+            if (ropeGraphicB != null)
             {
-                rightHalf.rectTransform.anchoredPosition += vR * dt;
-                rightHalf.rectTransform.localRotation = Quaternion.Euler(0f, 0f, rotR);
-                Color c = WireSteel;
-                c.a = alpha;
-                rightHalf.color = c;
+                ropeGraphicB.color = c;
+                ropeGraphicB.SetPolyline(ptsB, 24f, wireTex, 44f);
             }
+
+            // update flickering pixel electric arcs at both cut tips
+            int frameIdx = Mathf.FloorToInt(t * 24f) % 3;
+            Sprite arcSpr = sprElectricFrames[frameIdx] != null ? sprElectricFrames[frameIdx] : sprSpark;
+            UpdateTipArc(arcA, ptsA[ropePts - 1], arcSpr, alpha);
+            UpdateTipArc(arcB, ptsB[ropePts - 1], arcSpr, alpha);
+
+            if (t >= nextTipSpark && t < fadeStart)
+            {
+                nextTipSpark += 0.11f;
+                SpawnElectricBurst(ptsA[ropePts - 1], 3);
+                SpawnElectricBurst(ptsB[ropePts - 1], 3);
+            }
+
             yield return null;
         }
 
-        if (leftHalf != null) Destroy(leftHalf.gameObject);
-        if (rightHalf != null) Destroy(rightHalf.gameObject);
+        if (ropeGraphicA != null) Destroy(ropeGraphicA.gameObject);
+        if (ropeGraphicB != null) Destroy(ropeGraphicB.gameObject);
+        if (arcA != null) Destroy(arcA.gameObject);
+        if (arcB != null) Destroy(arcB.gameObject);
 
         activeAnimations--;
     }
 
-    BezierWireGraphic CreateFallingHalf(WireRuntime w, float t0, float t1, float sideDir)
+    static Vector2[] SampleCurveSegment(Vector2 p0, Vector2 p1, Vector2 p2, float tFrom, float tTo, int count)
     {
-        var go = new GameObject("FallingHalf", typeof(RectTransform), typeof(BezierWireGraphic));
+        var arr = new Vector2[count];
+        for (int i = 0; i < count; i++)
+        {
+            float t = Mathf.Lerp(tFrom, tTo, i / (float)(count - 1));
+            arr[i] = BezierWireGraphic.Eval(p0, p1, p2, t);
+        }
+        return arr;
+    }
+
+    static float[] ComputeSegmentLengths(Vector2[] pts)
+    {
+        var lens = new float[pts.Length - 1];
+        for (int i = 0; i < lens.Length; i++)
+            lens[i] = Mathf.Max(4f, Vector2.Distance(pts[i], pts[i + 1]));
+        return lens;
+    }
+
+    static void StepVerletRope(Vector2[] pts, Vector2[] prev, float[] lens, Vector2 anchor, float dt, float gravity)
+    {
+        float dtSq = dt * dt;
+        pts[0] = anchor;
+        prev[0] = anchor;
+        for (int i = 1; i < pts.Length; i++)
+        {
+            Vector2 vel = (pts[i] - prev[i]) * 0.96f;
+            prev[i] = pts[i];
+            pts[i] += vel + new Vector2(0f, -gravity * dtSq);
+        }
+        // satisfy distance constraints so cable keeps its real length while bending
+        for (int iter = 0; iter < 5; iter++)
+        {
+            pts[0] = anchor;
+            for (int i = 0; i < lens.Length; i++)
+            {
+                Vector2 delta = pts[i + 1] - pts[i];
+                float d = delta.magnitude;
+                if (d < 0.0001f) continue;
+                float diff = (d - lens[i]) / d;
+                if (i == 0)
+                {
+                    pts[i + 1] -= delta * diff;
+                }
+                else
+                {
+                    pts[i] += delta * (diff * 0.5f);
+                    pts[i + 1] -= delta * (diff * 0.5f);
+                }
+            }
+        }
+    }
+
+    BezierWireGraphic CreateRopeGraphic(string name)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(BezierWireGraphic));
+        go.transform.SetParent(fxLayer, false);
+        var rt = (RectTransform)go.transform;
+        Fill(rt, 0f, 0f, 0f, 0f);
+        var g = go.GetComponent<BezierWireGraphic>();
+        g.raycastTarget = false;
+        g.color = WireSteel;
+        return g;
+    }
+
+    Image CreateTipArc(string name, Vector2 pos)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(Image));
         go.transform.SetParent(fxLayer, false);
         var rt = (RectTransform)go.transform;
         rt.anchorMin = new Vector2(0.5f, 0.5f);
         rt.anchorMax = new Vector2(0.5f, 0.5f);
         rt.pivot = new Vector2(0.5f, 0.5f);
-        rt.anchoredPosition = Vector2.zero;
-        rt.sizeDelta = Vector2.zero;
-
-        var g = go.GetComponent<BezierWireGraphic>();
-        g.raycastTarget = false;
-        g.segments = 14;
-        g.color = WireSteel;
-        g.SetCurve(w.p0, w.p1, w.p2, 18f, sprWireStrip != null ? sprWireStrip.texture : null, 38f);
-        g.SetRange(t0, t1);
-        return g;
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = new Vector2(36f, 36f);
+        var img = go.GetComponent<Image>();
+        img.sprite = sprElectricFrames[0] != null ? sprElectricFrames[0] : sprSpark;
+        img.preserveAspect = true;
+        img.color = Color.white;
+        img.raycastTarget = false;
+        return img;
     }
 
-    void SpawnSparks(Vector2 pos, int count)
+    static void UpdateTipArc(Image img, Vector2 pos, Sprite spr, float alpha)
+    {
+        if (img == null) return;
+        img.rectTransform.anchoredPosition = pos;
+        img.sprite = spr;
+        img.color = new Color(1f, 1f, 1f, alpha);
+    }
+
+    void SpawnElectricBurst(Vector2 pos, int count)
     {
         for (int i = 0; i < count; i++)
         {
-            var go = new GameObject("Spark", typeof(RectTransform), typeof(Image));
+            var go = new GameObject("ElectricSpark", typeof(RectTransform), typeof(Image));
             go.transform.SetParent(fxLayer, false);
             var rt = (RectTransform)go.transform;
             rt.anchorMin = new Vector2(0.5f, 0.5f);
             rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.pivot = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = pos;
-            float sz = UnityEngine.Random.Range(12f, 22f);
+            float sz = UnityEngine.Random.Range(14f, 26f);
             rt.sizeDelta = new Vector2(sz, sz);
 
             var img = go.GetComponent<Image>();
-            img.sprite = sprSpark;
+            Sprite s = sprElectricFrames[i % 3];
+            img.sprite = (i % 3 == 0 && sprSpark != null) ? sprSpark : (s != null ? s : sprSpark);
             img.preserveAspect = true;
-            img.color = (i % 2 == 0) ? Amber : Emerald;
+            img.color = (i % 2 == 0) ? Amber : new Color32(110, 245, 255, 255);
             img.raycastTarget = false;
 
             float ang = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
-            float spd = UnityEngine.Random.Range(140f, 360f);
-            Vector2 vel = new Vector2(Mathf.Cos(ang) * spd, Mathf.Sin(ang) * spd + 50f);
-            StartCoroutine(SparkParticleRoutine(rt, img, vel, UnityEngine.Random.Range(0.22f, 0.40f)));
+            float spd = UnityEngine.Random.Range(130f, 340f);
+            Vector2 vel = new Vector2(Mathf.Cos(ang) * spd, Mathf.Sin(ang) * spd + 45f);
+            StartCoroutine(SparkParticleRoutine(rt, img, vel, UnityEngine.Random.Range(0.20f, 0.36f)));
         }
     }
 
@@ -1249,20 +1322,16 @@ public class CutTheWiresGame : MonoBehaviour
         if (w.addBadge != null) w.addBadge.gameObject.SetActive(false);
 
         // create temporary animated solid wire drawing from start node to end node
-        var drawGo = new GameObject("DrawingWire", typeof(RectTransform), typeof(BezierWireGraphic));
+        var drawGo = new GameObject("DrawingWire", typeof(RectTransform), typeof(CanvasRenderer), typeof(BezierWireGraphic));
         drawGo.transform.SetParent(wireLayer, false);
         var dRt = (RectTransform)drawGo.transform;
-        dRt.anchorMin = new Vector2(0.5f, 0.5f);
-        dRt.anchorMax = new Vector2(0.5f, 0.5f);
-        dRt.pivot = new Vector2(0.5f, 0.5f);
-        dRt.anchoredPosition = Vector2.zero;
-        dRt.sizeDelta = Vector2.zero;
+        Fill(dRt, 0f, 0f, 0f, 0f);
 
         var dg = drawGo.GetComponent<BezierWireGraphic>();
         dg.raycastTarget = false;
         dg.segments = WireSegments;
         dg.color = Emerald;
-        dg.SetCurve(w.p0, w.p1, w.p2, 18f, sprWireStrip != null ? sprWireStrip.texture : null, 38f);
+        dg.SetCurve(w.p0, w.p1, w.p2, 24f, sprWireStrip != null ? sprWireStrip.texture : null, 44f);
         dg.SetRange(0f, 0.01f);
 
         float dur = 0.28f;
@@ -1282,16 +1351,16 @@ public class CutTheWiresGame : MonoBehaviour
         w.isSolid = true;
         w.isDrawing = false;
         w.graphic.color = WireSteel;
-        w.graphic.SetCurve(w.p0, w.p1, w.p2, 18f, sprWireStrip != null ? sprWireStrip.texture : null, 38f);
+        w.graphic.SetCurve(w.p0, w.p1, w.p2, 24f, sprWireStrip != null ? sprWireStrip.texture : null, 44f);
         w.graphic.SetRange(0f, 1f);
-        SpawnSparks(w.p2, 8);
+        SpawnElectricBurst(w.p2, 7);
 
         EvaluateNetworkState(true);
         pendingWinCheck = true;
         activeAnimations--;
     }
 
-    // bfs from server over solid wires to update online offline quarantined states and flow dots
+    // bfs from server over solid wires to update online offline quarantined states and subtle flow dots
     void EvaluateNetworkState(bool allowLockPop)
     {
         var reachable = ComputeReachableFromServer();
@@ -1457,7 +1526,7 @@ public class CutTheWiresGame : MonoBehaviour
         nudgeText.gameObject.SetActive(false);
         PlaySfx(clearClip, 0.7f);
 
-        // celebratory green flash on board nodes
+        // celebratory green pop on healthy nodes
         foreach (var n in nodes)
         {
             if (!n.def.isHacked) StartCoroutine(PopScaleRoutine(n.rect, 0.24f));
@@ -1482,40 +1551,40 @@ public class CutTheWiresGame : MonoBehaviour
         }
     }
 
+    // one subtle slow moving pulse dot per powered wire
     void RebuildFlowDots(HashSet<string> reachable)
     {
         flowDots.Clear();
         DestroyChildren(flowLayer);
 
+        int idx = 0;
         foreach (var w in wires)
         {
             if (!w.isSolid || w.isCut) continue;
             if (!reachable.Contains(w.a) || !reachable.Contains(w.b)) continue;
 
-            for (int k = 0; k < 2; k++)
+            var go = new GameObject("FlowDot", typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(flowLayer, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(9f, 9f);
+
+            var img = go.GetComponent<Image>();
+            img.sprite = sprSpark;
+            img.color = new Color(Emerald.r, Emerald.g, Emerald.b, 0.55f);
+            img.raycastTarget = false;
+
+            flowDots.Add(new FlowDot
             {
-                var go = new GameObject("FlowDot", typeof(RectTransform), typeof(Image));
-                go.transform.SetParent(flowLayer, false);
-                var rt = (RectTransform)go.transform;
-                rt.anchorMin = new Vector2(0.5f, 0.5f);
-                rt.anchorMax = new Vector2(0.5f, 0.5f);
-                rt.pivot = new Vector2(0.5f, 0.5f);
-                rt.sizeDelta = new Vector2(12f, 12f);
-
-                var img = go.GetComponent<Image>();
-                img.sprite = sprSpark;
-                img.color = Emerald;
-                img.raycastTarget = false;
-
-                flowDots.Add(new FlowDot
-                {
-                    wire = w,
-                    rect = rt,
-                    img = img,
-                    t = k * 0.5f,
-                    speed = 0.65f
-                });
-            }
+                wire = w,
+                rect = rt,
+                img = img,
+                t = (idx * 0.31f) % 1f,
+                speed = 0.24f
+            });
+            idx++;
         }
     }
 
@@ -1528,6 +1597,9 @@ public class CutTheWiresGame : MonoBehaviour
             if (fd.rect == null || fd.wire == null || !fd.wire.isSolid || fd.wire.isCut) continue;
             fd.t = (fd.t + fd.speed * dt) % 1f;
             fd.rect.anchoredPosition = BezierWireGraphic.Eval(fd.wire.p0, fd.wire.p1, fd.wire.p2, fd.t);
+            // gentle fade at wire ends so pulse feels short and subtle
+            float a = Mathf.Sin(fd.t * Mathf.PI) * 0.62f;
+            fd.img.color = new Color(Emerald.r, Emerald.g, Emerald.b, a);
         }
     }
 
@@ -1549,8 +1621,8 @@ public class CutTheWiresGame : MonoBehaviour
         if (nudgeText != null && !outOfMovesActive)
         {
             nudgeText.text = lv.maxCuts > 0 && lv.maxAdds > 0
-                ? "Hint: Slice the glowing amber wires, then tap the glowing green dotted wire."
-                : (lv.maxAdds > 0 ? "Hint: Tap the glowing green dotted wire to reconnect the PC." : "Hint: Swipe across the glowing amber wires touching the hacked PC.");
+                ? "Slice the glowing amber wires, then tap the green dotted wire."
+                : (lv.maxAdds > 0 ? "Tap the glowing green dotted wire to reconnect the PC." : "Swipe across the glowing amber wires touching the hacked PC.");
             nudgeText.gameObject.SetActive(true);
         }
     }
