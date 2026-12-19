@@ -27,6 +27,8 @@ public class MobileControls : MonoBehaviour
     Button interactButton;
 
     PlayerMovement cachedPlayer;
+    QuestPanelUI cachedQuestPanel;
+    float nextQuestPanelLookup;
     PlayerInteraction cachedInteraction;
     Rect lastSafeArea = Rect.zero;
     int lastScreenW;
@@ -197,6 +199,20 @@ public class MobileControls : MonoBehaviour
         }
 
         SetContainerActive(true);
+
+        // the d-pad covers the lower left of the screen: while the quest list is open, hide it so the quest
+        // buttons can be tapped (you don't walk while picking a quest anyway)
+        if (cachedQuestPanel == null && Time.unscaledTime >= nextQuestPanelLookup)
+        {
+            cachedQuestPanel = FindFirstObjectByType<QuestPanelUI>();
+            nextQuestPanelLookup = Time.unscaledTime + 1f;
+        }
+        bool questListOpen = cachedQuestPanel != null && cachedQuestPanel.isActiveAndEnabled && !cachedQuestPanel.IsCollapsed;
+        if (dpadRect != null && dpadRect.gameObject.activeSelf == questListOpen)
+        {
+            dpadRect.gameObject.SetActive(!questListOpen);
+            if (questListOpen) Move = Vector2.zero;
+        }
 
         if (lastSafeArea != Screen.safeArea || lastScreenW != Screen.width || lastScreenH != Screen.height)
         {

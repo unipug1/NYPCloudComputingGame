@@ -17,6 +17,11 @@ public class CampusStoryDirector : MonoBehaviour
     static bool talkedToLobbyNimbus;
     static bool playedHarnessUnlockLine;
     static bool appliedNimbusEnding;
+    static string storyPlayerId;      // who the flags above belong to (a different login starts their own story)
+
+    // remembers that this player already met Nimbus, so a page refresh doesn't replay the opening
+    static string PlayerId => AccountManager.LoggedIn ? AccountManager.Current.email : "guest";
+    static string MetNimbusKey(string id) => "nyp_oh_met_nimbus_" + id;
     static readonly HashSet<string> arrivedStations = new HashSet<string>();
 
     GameObject tempMrTanActor;
@@ -43,6 +48,9 @@ public class CampusStoryDirector : MonoBehaviour
         talkedToLobbyNimbus = false;
         playedHarnessUnlockLine = false;
         appliedNimbusEnding = false;
+        storyPlayerId = null;
+        PlayerPrefs.DeleteKey(MetNimbusKey("guest"));
+        PlayerPrefs.Save();
         arrivedStations.Clear();
         IsOpeningCutsceneRunning = false;
         IsQuestHudUnlocked = false;
@@ -69,6 +77,8 @@ public class CampusStoryDirector : MonoBehaviour
         IsQuestHudUnlocked = true;
         IsFullTeleportUnlocked = true;
         ShowQuestOpenPrompt = true;
+        PlayerPrefs.SetInt(MetNimbusKey(PlayerId), 1);
+        PlayerPrefs.Save();
         // reveal the quest menu tab and show the one time open prompt after talking to nimbus
         var qp = FindFirstObjectByType<QuestPanelUI>(FindObjectsInactive.Include);
         if (qp != null) qp.RevealCollapsedFromLeft();
@@ -116,6 +126,13 @@ public class CampusStoryDirector : MonoBehaviour
 
     void OnGameStarted()
     {
+        // someone else logged in on this device: their story starts from their own save, not the last player's
+        if (storyPlayerId != null && storyPlayerId != PlayerId && !IsOpeningCutsceneRunning)
+        {
+            playedOpeningThisSession = playedCorridorTip = playedIntersectionCutscene = false;
+            talkedToLobbyNimbus = playedHarnessUnlockLine = appliedNimbusEnding = false;
+            arrivedStations.Clear();
+        }
         if (playedOpeningThisSession || IsOpeningCutsceneRunning) return;
 
         var nav = QuestNavigator.Instance;
@@ -123,8 +140,9 @@ public class CampusStoryDirector : MonoBehaviour
         if (SceneManager.GetActiveScene().name != mapScene) return;
 
         var qm = QuestManager.Instance;
+        storyPlayerId = PlayerId;
         bool hasProgress = qm != null && qm.quests.Exists(q => q.completed);
-        if (hasProgress)
+        if (hasProgress || PlayerPrefs.GetInt(MetNimbusKey(PlayerId), 0) == 1)
         {
             playedOpeningThisSession = true;
             playedCorridorTip = true;
@@ -166,7 +184,7 @@ public class CampusStoryDirector : MonoBehaviour
 
         // play a short narrator line once the first three quests are done and only harness is left
         var qmCheck = QuestManager.Instance;
-        if (!playedHarnessUnlockLine && qmCheck != null && qmCheck.FirstThreeMainQuestsDone() && !qmCheck.IsCompleted("Harness Game"))
+        if (!playedHarnessUnlockLine && qmCheck != null && !qmCheck.IsOptional("Harness Game") && qmCheck.FirstThreeMainQuestsDone() && !qmCheck.IsCompleted("Harness Game"))
         {
             playedHarnessUnlockLine = true;
             StartCoroutine(PlayHarnessUnlockLineRoutine());
@@ -224,12 +242,12 @@ public class CampusStoryDirector : MonoBehaviour
         MapZone playerZone = MapZone.At(playerPos);
         if (playerZone == null) return;
 
-        TryStationArrivalCheck(playerZone, playerPos, "Station - Wire Game", "Wire Game", "Network Technician",
+        TryStationArrivalCheck(playerZone, playerPos, "Station - Wire Game", "Wire Game", "Ada",
             new[]
             {
                 "Oh hey! Did Nimbus send you over from the lobby?",
-                "Half the network rack cables got knocked loose during setup and our booth screens are dead.",
-                "Walk over to my rack when you are ready and I will show you how to patch them back in!"
+                "The Traffic Storm scrambled our course-matching algorithm. It just told a cybersecurity student to take Bubble Tea Mixology!",
+                "Come over to my booth when you are ready. Today, YOU are the algorithm!"
             });
 
         TryStationArrivalCheck(playerZone, playerPos, "Station - File Transfer", "Download/Upload Game", "Archie",
@@ -830,8 +848,8 @@ public class CampusStoryDirector : MonoBehaviour
         {
             QuestNpcState.Line("Nimbus", "Oh, it is you from the hallway! Sorry about panicking earlier, I am Nimbus from the Cloud Computing Club."),
             QuestNpcState.Line("Nimbus", "Wait... you actually know a bit about computers and want to help us fix the showcase?"),
-            QuestNpcState.Line("Nimbus", "Seriously?! You are a lifesaver. Three stations broke around Level 3, and Pixel's booth website needs them back up before she can rebuild it."),
-            QuestNpcState.Line("Nimbus", "Fix all four stations to bring the NYP Cloud back to 100 percent and unlock the Hall of Fame and your Open House e-certificate!"),
+            QuestNpcState.Line("Nimbus", "Seriously?! You are a lifesaver. Three stations broke around Level 3, plus Pixel's bonus website demo."),
+            QuestNpcState.Line("Nimbus", "Fix the three stations to bring the NYP Cloud back to 100 percent and unlock the Hall of Fame and your Open House e-certificate!"),
             QuestNpcState.Line("Nimbus", "I unlocked all rooms in your top-left Quest and Teleport menu. Check around campus for clues too!")
         };
     }
@@ -842,7 +860,7 @@ public class CampusStoryDirector : MonoBehaviour
         return new List<DialogueLine>
         {
             QuestNpcState.Line("Nimbus", "Wait... hold on. Look at the Cloud Network bar—everything is actually back at 100 percent?!"),
-            QuestNpcState.Line("Nimbus", "The booth screens, showcase videos, BYTE, and Pixel's booth website are all running cleanly right before the crowds hit!"),
+            QuestNpcState.Line("Nimbus", "The booth screens, showcase videos, and BYTE are all running cleanly right before the crowds hit!"),
             QuestNpcState.Line("Nimbus", "I cannot believe you pulled that off. I think I might actually get to take a nap after Open House."),
             QuestNpcState.Line("Nimbus", "Seriously, thank you so much for saving our showcase today. You definitely belong in NYP SIT!")
         };
@@ -888,19 +906,19 @@ public class CampusStoryDirector : MonoBehaviour
         ApplyQuestNpc("Station - Wire Game",
             intro: new List<DialogueLine>
             {
-                QuestNpcState.Line("Network Technician", "Alright, glad you made it over to the rack! Thanks for coming by."),
-                QuestNpcState.Line("Network Technician", "Like I said, someone tripped during setup and yanked half our rack cables loose."),
-                QuestNpcState.Line("Network Technician", "Servers need both power and network cables plugged in properly, or data has nowhere to travel."),
-                QuestNpcState.Line("Network Technician", "Match each coloured cable to its port so our Open House screens light back up. Ready?")
+                QuestNpcState.Line("Ada", "Welcome to the Course Advisor booth! I'm Ada, and I run Algorithm Chef."),
+                QuestNpcState.Line("Ada", "Visitors tell us what they like, and our algorithm recommends the NYP modules and careers that fit them."),
+                QuestNpcState.Line("Ada", "Since the storm hit, it's recommending Scuba Diving to future AI engineers. Not ideal."),
+                QuestNpcState.Line("Ada", "Read the student's profile, RECOMMEND the cards that fit their diploma and REJECT the rest. Ready to cook?")
             },
             reentry: new List<DialogueLine>
             {
-                QuestNpcState.Line("Network Technician", "No rush at all, those rack cables are still dangling. Ready to hop back in and patch them up?")
+                QuestNpcState.Line("Ada", "No rush! The conveyor is still full of mixed-up cards. Ready to sort them out?")
             },
             done: new List<DialogueLine>
             {
-                QuestNpcState.Line("Network Technician", "Steady lah, power and network are all green! Every booth screen in the building just woke back up."),
-                QuestNpcState.Line("Network Technician", "Tell Nimbus to chill out before her head explodes, alright?")
+                QuestNpcState.Line("Ada", "Steady lah! Every student is getting the right modules again. The algorithm is back on track."),
+                QuestNpcState.Line("Ada", "It runs on cloud servers, so it can help every visitor at the Open House at once. Go tell Nimbus!")
             });
 
         ApplyQuestNpc("Station - File Transfer",
@@ -1064,7 +1082,7 @@ public class CampusStoryDirector : MonoBehaviour
         string text;
         if (noteId == "wire")
         {
-            text = "A messy marker sketch on the lab whiteboard reads: Servers need both power and network cables. Cut the link and data cannot travel!";
+            text = "A messy marker sketch on the lab whiteboard reads: Recommendation algorithm = compare what you like with each item's tags. Match? Recommend it. No match? Filter it out!";
         }
         else
         {

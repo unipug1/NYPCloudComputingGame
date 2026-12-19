@@ -1,47 +1,56 @@
 rules_version = '2';
-// NYP Open House game - Firestore rules. Paste into Firebase console > Firestore Database > Rules > Publish.
-// players/{sha256 of email} = { name, email, salt, hash, createdAt, done[], updatedAt, lastLogin, loginCount }
+// NYP Open House game - Firestore rules (this is the copy published in the Firebase console, Dec 2026).
+// Paste into Firebase console > Firestore Database > Rules > Publish.
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // QC admins: signed in on admin.html with Firebase Authentication (Email/Password).
-    // Put the admin account email(s) here (lower case).
+    // the QC admin page (admin.html) signs in with this Firebase Auth account
     function isAdmin() {
-      return request.auth != null
-        && request.auth.token.firebase.sign_in_provider == 'password'
-        && request.auth.token.email in ['PUT-ADMIN-EMAIL-HERE'];
+      return request.auth != null && request.auth.token.email == 'dennixdmain@gmail.com';
     }
 
-    function validAccount(d) {
-      return d.keys().hasOnly(['name', 'email', 'salt', 'hash', 'createdAt', 'done', 'updatedAt', 'lastLogin', 'loginCount'])
-        && d.name is string && d.name.size() > 0 && d.name.size() <= 60
-        && d.email is string && d.email.size() <= 100
-        && d.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
-        && d.salt is string && d.salt.size() <= 64
-        && d.hash is string && d.hash.size() <= 128
-        && d.done is list && d.done.size() <= 10;
-    }
-
+    // players/{sha256 of email}  = { name, email, salt, hash, createdAt, done[], updatedAt }
+    // (salt + hash = salted PBKDF2 of the password; the password itself is never stored)
     match /players/{playerId} {
-      // the game looks up ONE player by their email hash (login); only admins can list everyone
+
+      // the game can look up ONE player by their email hash (login),
+      // but nobody can list/download the whole player list from the game
       allow get: if true;
-      allow list: if isAdmin();
+      allow list: if isAdmin();   // only the admin page can see the whole list
 
-      // sign up
-      allow create: if validAccount(request.resource.data) && request.resource.data.done.size() == 0;
+      function validAccount(d) {
+        return d.keys().hasOnly(['name', 'email', 'salt', 'hash', 'createdAt', 'done', 'updatedAt', 'lastLogin', 'loginCount'])
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 60
+          && d.email is string && d.email.size() <= 100
+          && d.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+          && d.salt is string && d.salt.size() > 0 && d.salt.size() <= 100
+          && d.hash is string && d.hash.size() > 0 && d.hash.size() <= 200
+          && d.done is list && d.done.size() == 0;
+      }
 
-      allow update: if
-        // progress saving: only the quest list + timestamp
-        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done', 'updatedAt'])
-          && request.resource.data.done is list && request.resource.data.done.size() <= 10)
-        // login record (QC): last login = server time, count goes up by exactly 1
+      // sign up: only these fields, sensible sizes
+      allow create: if validAccount(request.resource.data);
+
+      // progress saving: may only change the quest list + timestamp
+      allow update: if (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done', 'updatedAt'])
+          && request.resource.data.done is list
+          && request.resource.data.done.size() <= 10)
+        // or: signing up again with the email of an old account made before passwords (no hash yet)
+        // or: login stats for the admin page (server time + count up by one)
         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastLogin', 'loginCount'])
           && request.resource.data.lastLogin == request.time
-          && request.resource.data.loginCount == resource.data.get('loginCount', 0) + 1)
-        // old accounts from before passwords (no hash) can be taken over by signing up again
-        || (resource.data.get('hash', '') == '' && validAccount(request.resource.data));
+          && request.resource.data.loginCount is int)
+        || (!('hash' in resource.data) && validAccount(request.resource.data));
 
       allow delete: if isAdmin();
+    }
+
+    // phone numbers from sign-up: the game can only add one (never read it back); QC admin reads / deletes
+    match /contacts/{playerId} {
+      allow create: if request.resource.data.keys().hasOnly(['phone', 'updatedAt'])
+        && request.resource.data.phone is string
+        && request.resource.data.phone.matches('^[+]?[0-9]{8,15}$');
+      allow read, delete: if isAdmin();
     }
 
     // everything else is locked

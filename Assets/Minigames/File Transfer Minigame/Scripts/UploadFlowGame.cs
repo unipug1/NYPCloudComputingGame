@@ -258,7 +258,13 @@ public class UploadFlowGame : MonoBehaviour
 #endif
     }
 
-    OHContent.Question Question(int i) => OHContent.UploadQuestions[Mathf.Clamp(i, 0, OHContent.UploadQuestions.Length - 1)];
+    // one random question per stop (OHContent.UploadQuestionPools), picked once per game
+    OHContent.Question[] picked;
+    OHContent.Question Question(int i)
+    {
+        if (picked == null) picked = OHContent.PickUploadQuestions();
+        return picked[Mathf.Clamp(i, 0, picked.Length - 1)];
+    }
 
     void SetNodeStates()
     {

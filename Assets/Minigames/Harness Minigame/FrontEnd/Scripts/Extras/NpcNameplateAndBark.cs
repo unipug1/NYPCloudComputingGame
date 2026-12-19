@@ -73,7 +73,7 @@ public class NpcNameplateAndBark : MonoBehaviour
 
     static string CleanNpcDisplayName(string parentObjName, string rawText)
     {
-        if (parentObjName == "Station - Wire Game") return "Network Technician";
+        if (parentObjName == "Station - Wire Game") return "Ada";
         if (parentObjName == "Station - File Transfer") return "Archie";
         if (parentObjName == "Station - Harness Game") return "Pixel";
         if (parentObjName == "NPC 1 - Server Admin") return "Ray";

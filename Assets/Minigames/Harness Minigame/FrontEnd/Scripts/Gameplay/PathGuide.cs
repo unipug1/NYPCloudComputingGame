@@ -29,6 +29,8 @@ public class PathGuide : MonoBehaviour
     public int sortingOrder = 5;
     int sortingLayerID;
     public float arriveDistance = 3.5f;
+    [Tooltip("Hide the guide (keep the ring) when the quest is this close AND in plain sight")]
+    public float seeDistance = 7f;
     public float repathEvery = 0.35f;
 
     Transform player;
@@ -52,6 +54,7 @@ public class PathGuide : MonoBehaviour
     readonly List<Link> links = new List<Link>();
     float linkTimer;
     Vector3? viaPad;                        // set when the route goes through a teleport pad
+    float[] wallCost;                       // extra cost next to walls, so the path keeps to the middle of corridors
 
     void Start()
     {
@@ -130,6 +133,8 @@ public class PathGuide : MonoBehaviour
 
         if (!showFloorDots && !showMinimapTrail) { HideDots(); return; }
         if (nearFinalTarget) { HideDots(); return; }
+        // close and in plain sight (same room, nothing in the way): the ring is enough
+        if (viaPad == null && InSight(player.position, targetPos)) { HideDots(); return; }
 
         if (minimapBeacon != null)
         {
@@ -151,6 +156,37 @@ public class PathGuide : MonoBehaviour
             FindPath(player.position, targetPos);
         }
         DrawDots();
+    }
+
+    bool InSight(Vector3 a, Vector3 b)
+    {
+        if (Vector2.Distance(a, b) > seeDistance) return false;
+        var za = MapZone.At(a); var zb = MapZone.At(b);
+        if (za != null && zb != null && za != zb) return false;
+        var ca = NearestOpen(ToCell(a), 2); var cb = NearestOpen(ToCell(b), 2);
+        return In(ca) && In(cb) && ClearLine(ca, cb);
+    }
+
+    // cells beside a wall cost a bit more, two cells away a little more, so routes keep to the middle
+    void BuildWallCost()
+    {
+        wallCost = new float[width * height];
+        for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+            {
+                if (walk[y * width + x] == 0) continue;
+                float c = 0;
+                for (int dy = -2; dy <= 2 && c < 0.8f; dy++)
+                    for (int dx = -2; dx <= 2; dx++)
+                    {
+                        if (dx == 0 && dy == 0) continue;
+                        if (!Open(new Vector2Int(x + dx, y + dy)))
+                        {
+                            c = Mathf.Max(c, (Mathf.Abs(dx) <= 1 && Mathf.Abs(dy) <= 1) ? 0.8f : 0.3f);
+                        }
+                    }
+                wallCost[y * width + x] = c;
+            }
     }
 
     // ---------------- grid ----------------
@@ -189,6 +225,7 @@ public class PathGuide : MonoBehaviour
         var s = NearestOpen(ToCell(from));
         var g = NearestOpen(ToCell(to));
         if (!In(s) || !In(g)) return;
+        if (wallCost == null || wallCost.Length != width * height) BuildWallCost();
 
         int n = width * height;
         var gScore = new float[n];
@@ -225,7 +262,7 @@ public class PathGuide : MonoBehaviour
                 if (d >= 4 && (!Open(new Vector2Int(nb.x, c.y)) || !Open(new Vector2Int(c.x, nb.y)))) continue;   // no corner cutting
                 int ni = nb.y * width + nb.x;
                 if (closed[ni]) continue;
-                float ng = gScore[cur] + (d >= 4 ? 1.4142f : 1f);
+                float ng = gScore[cur] + (d >= 4 ? 1.4142f : 1f) + wallCost[ni];
                 if (ng >= gScore[ni]) continue;
                 gScore[ni] = ng; came[ni] = cur; viaTp[ni] = false;
                 open.Push(ni, ng + hw * H(nb, g));
@@ -274,6 +311,32 @@ public class PathGuide : MonoBehaviour
         }
         if (viaPad != null) path.Add(new Vector2(viaPad.Value.x, viaPad.Value.y));
         else if (!reached) path.Add(new Vector2(to.x, to.y));
+        Smooth();
+    }
+
+    // round the corners a little (Chaikin), only where the rounded line is still clear of walls
+    void Smooth()
+    {
+        for (int pass = 0; pass < 2 && path.Count > 2; pass++)
+        {
+            var o = new List<Vector2> { path[0] };
+            for (int i = 0; i < path.Count - 1; i++)
+            {
+                Vector2 a = path[i], b = path[i + 1];
+                bool first = i == 0, last = i == path.Count - 2;
+                var q = first ? a : Vector2.Lerp(a, b, 0.25f);
+                var r = last ? b : Vector2.Lerp(a, b, 0.75f);
+                if (!first) o.Add(q);
+                if (!last) o.Add(r);
+            }
+            o.Add(path[path.Count - 1]);
+            // keep the smoothing only if every new piece stays on walkable floor
+            bool ok = true;
+            for (int i = 0; i < o.Count - 1 && ok; i++)
+                ok = ClearLine(NearestOpen(ToCell(o[i]), 1), NearestOpen(ToCell(o[i + 1]), 1));
+            if (!ok) break;
+            path.Clear(); path.AddRange(o);
+        }
     }
 
     public static List<Vector2> FindWalkableWaypoints(Vector3 from, Vector3 to)

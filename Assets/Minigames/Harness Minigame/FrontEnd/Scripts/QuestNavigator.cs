@@ -193,6 +193,7 @@ public class QuestNavigator : MonoBehaviour
 
     public void ShowBanner(string text)
     {
+        text = QuestManager.ShownText(text);
         if (banner == null || bannerText == null) { Debug.Log("[Navigator] " + text); return; }
         if (bannerRoutine != null) StopCoroutine(bannerRoutine);
         bannerRoutine = StartCoroutine(BannerRoutine(text));

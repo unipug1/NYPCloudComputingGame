@@ -13,7 +13,7 @@ public class PauseMenu : MonoBehaviour
     static readonly Color Navy = new Color32(20, 27, 46, 255), Ink = new Color32(11, 15, 28, 255), Cream = new Color32(251, 246, 233, 255),
         Amber = new Color32(245, 192, 74, 255), Track = new Color32(44, 53, 96, 255), Red = new Color32(232, 80, 91, 255), Muted = new Color32(174, 184, 218, 255);
 
-    GameObject panel, confirm, pauseButton, escHintObj;
+    GameObject panel, confirm, confirmHome, pauseButton, escHintObj;
     RectTransform pauseBtnRect;
     public static bool MapOpen;      // the big map (M) is open: its close button sits where the pause button is
     Slider masterSlider, musicSlider, sfxSlider;
@@ -72,6 +72,7 @@ public class PauseMenu : MonoBehaviour
         if (!esc) return;
         if (TypingGuard.IsTyping) { UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null); return; }   // Esc just leaves the text box
         if (confirm.activeSelf) { confirm.SetActive(false); return; }
+        if (confirmHome != null && confirmHome.activeSelf) { confirmHome.SetActive(false); return; }
         // esc does not pause over a card or dialogue
         if (!IsPaused && (OHPopup.IsOpen || inDialogue)) return;
         Show(!IsPaused);
@@ -83,6 +84,7 @@ public class PauseMenu : MonoBehaviour
         IsPaused = on;
         panel.SetActive(on);
         confirm.SetActive(false);
+        if (confirmHome != null) confirmHome.SetActive(false);
         if (on)
         {
             RefreshVolumeSliders();
@@ -127,12 +129,18 @@ public class PauseMenu : MonoBehaviour
     public void NewVisitor()     // also used by the "End & reset" choice after signing up
     {
         Show(false);
-        if (QuestManager.Instance != null) QuestManager.Instance.ResetProgress();
+        // log the visitor out FIRST: resetting while still logged in saved an empty quest list to their
+        // account and wiped the progress they had just earned. Their account keeps its progress online.
+        AccountManager.LogOut();
+        if (QuestManager.Instance != null)
+        {
+            QuestManager.Instance.LoadProgress("guest");     // the reset below only touches this device's guest slot
+            QuestManager.Instance.ResetProgress();
+        }
         PlayerPrefs.DeleteKey("nyp_oh_progress_guest");     // quests done as a guest before signing up don't carry to the next visitor
         PlayerPrefs.DeleteKey("nyp_oh_signup_asked");
         PlayerPrefs.DeleteKey(SiteLink.PrefKey);             // the last visitor's website link
         PlayerPrefs.Save();
-        AccountManager.LogOut();
         GuidedTutorial.ResetForNewVisitor();
         CampusStoryDirector.ResetForNewVisitor();
         CampusClueSystem.ResetForNewVisitor();
@@ -243,7 +251,7 @@ public class PauseMenu : MonoBehaviour
         });
         y -= 84;
 
-        Btn(card, "Back to home screen", y, Cream, Ink, BackToHome); y -= 86;
+        Btn(card, "Back to home screen", y, Cream, Ink, () => confirmHome.SetActive(true)); y -= 86;
         Btn(card, "New visitor (reset)", y, Red, Cream, () => confirm.SetActive(true));
         var hint = OHPopup.Text("Hint", card, "Esc to resume", 22, Muted, TextAlignmentOptions.Center);
         OHPopup.Place(hint.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 16), new Vector2(0, 52));
@@ -258,6 +266,17 @@ public class PauseMenu : MonoBehaviour
         OHPopup.Place(q.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 1), new Vector2(40, 0), new Vector2(-40, -60));
         Btn(crt, "Yes, reset", -60, Red, Cream, NewVisitor);
         Btn(crt, "Cancel", -160, Cream, Ink, () => confirm.SetActive(false));
+
+        // confirm box for going back to the home screen (playtesters pressed it by accident)
+        confirmHome = new GameObject("ConfirmHome", typeof(RectTransform));
+        confirmHome.transform.SetParent(card, false);
+        var hrt = (RectTransform)confirmHome.transform; hrt.anchorMin = Vector2.zero; hrt.anchorMax = Vector2.one; hrt.offsetMin = hrt.offsetMax = Vector2.zero;
+        confirmHome.AddComponent<Image>().color = new Color32(20, 27, 46, 250);
+        var hq = OHPopup.Text("Question", hrt, "Are you sure?\n\n<size=26><color=#AEB8DA>You'll leave the game and go back to the home screen.</color></size>", 36, Cream, TextAlignmentOptions.Center);
+        OHPopup.Place(hq.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 1), new Vector2(40, 0), new Vector2(-40, -60));
+        Btn(hrt, "Yes, go home", -60, Amber, Ink, () => { confirmHome.SetActive(false); BackToHome(); });
+        Btn(hrt, "Cancel", -160, Cream, Ink, () => confirmHome.SetActive(false));
+        confirmHome.SetActive(false);
     }
 
     Button Btn(Transform parent, string label, float y, Color bg, Color fg, UnityEngine.Events.UnityAction onClick)

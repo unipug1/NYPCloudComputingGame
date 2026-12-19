@@ -362,8 +362,27 @@ public class HarnessMinigame : MonoBehaviour
         copyLabel.text = "COPY";
     }
 
-    // first a short "make a free GitHub account" card (GitHubGuide.cs, skippable after 3 s), then SUMO
-    public void OpenWebsite() => GitHubGuide.Show(OpenSumo);
+    // Publish: the visitor picks
+    //   SIMULATED - stays in the game, no account needed (HarnessSimulator.cs: build -> preview -> "publish")
+    //   REAL      - a short "make a free GitHub account" card (GitHubGuide.cs), then SUMO in a new tab
+    public void OpenWebsite()
+    {
+        OHPopup.Ask("HOW DO YOU WANT TO PUBLISH?",
+            "<b>Simulated</b> - stay in the game. See the AI build your page and watch it go live, no account needed.\n\n" +
+            "<b>Real</b> - use SUMO, the real AI website builder, and put your page on the internet with a free GitHub account (opens a new tab).",
+            "Simulated", "Real (GitHub)", OpenSimulator, () => GitHubGuide.Show(OpenSumo));
+    }
+
+    void OpenSimulator()
+    {
+        HarnessSimulator.Show(new HarnessSimulator.Choices
+        {
+            topic = topic, colour = colour, vibe = vibe, must = new List<int>(must), prompt = BuildPrompt(false)
+        }, () => OHPopup.Show("NICE WORK!",
+            "You briefed an AI with a role, a brief and rules - and it built and published your page.\n\n" +
+            "That's exactly how SUMO works for real. Try it at home at <color=#F5C04A>sumo.nypcloud.com</color> with a free GitHub account!",
+            null, 1f, 0f, "Continue", CompleteQuest));
+    }
 
     void OpenSumo()
     {

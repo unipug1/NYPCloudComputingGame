@@ -733,7 +733,7 @@ public class DialogueManager : MonoBehaviour
         else if (s == "byte" || s.StartsWith("byte ") || s.Contains("ai assistant")) key = "byte";
         else if (s.Contains("mr. tan") || s.Contains("mr tan") || s == "tan") key = "mr_tan";
         else if (s == "archie" || s.StartsWith("archie ") || s.Contains("file transfer")) key = "file_transfer";
-        else if (s.Contains("network technician") || s.Contains("wire game")) key = "wire_game_girl";
+        else if (s == "ada" || s.StartsWith("ada ") || s.Contains("course advisor") || s.Contains("network technician") || s.Contains("wire game")) key = "wire_game_girl";
         else if (s == "pixel" || s.StartsWith("pixel ") || s.Contains("harness")) key = "harness_game_girl";
 
         if (string.IsNullOrEmpty(key)) return null;

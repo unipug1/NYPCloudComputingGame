@@ -35,6 +35,7 @@ public partial class FrontEndUI : MonoBehaviour
     public TMP_InputField signupName;
     public TMP_InputField signupEmail;
     public TMP_InputField signupPassword;
+    public TMP_InputField signupPhone;        // made at runtime under the email box (EnsurePasswordFields)
     public TMP_Text signupError;
 
     [Header("HUD")]
@@ -81,10 +82,41 @@ public partial class FrontEndUI : MonoBehaviour
         if (loginPassword == null && loginEmail != null)
             loginPassword = AddPasswordBelow(loginEmail, "Password", "Your password");
         if (signupPassword == null && signupEmail != null)
-            signupPassword = AddPasswordBelow(signupEmail, "Password (at least " + AccountManager.MinPasswordLength + " characters)", "Make a password");
+            signupPassword = AddPasswordBelow(signupEmail, "Password * (at least " + AccountManager.MinPasswordLength + " characters)", "Make a password");
+        // phone number: between the email and the password box
+        if (signupPhone == null && signupEmail != null)
+        {
+            signupPhone = AddPasswordBelow(signupEmail, "Phone number (optional)", "e.g. 9123 4567", "Phone");
+            signupPhone.contentType = TMP_InputField.ContentType.Standard;
+            signupPhone.inputType = TMP_InputField.InputType.Standard;
+            signupPhone.keyboardType = TouchScreenKeyboardType.PhonePad;
+            signupPhone.characterValidation = TMP_InputField.CharacterValidation.None;
+            signupPhone.onValidateInput = (text, index, c) => char.IsDigit(c) || c == '+' || c == ' ' ? c : '\0';
+            signupPhone.characterLimit = 20;
+            signupPhone.ForceLabelUpdate();
+        }
+        // the sign-up / login boxes shrink to fit short screens (the form is taller with the phone box)
+        foreach (var f in new[] { signupEmail, loginEmail })
+            if (f != null && f.transform.parent.GetComponent<FitToScreen>() == null)
+            {
+                f.transform.parent.gameObject.AddComponent<FitToScreen>();
+            }
+        // name, email and password must be filled in: star their labels
+        if (signupEmail != null)
+            foreach (var t in signupEmail.transform.parent.GetComponentsInChildren<TMP_Text>(true))
+            {
+                if (t.GetComponentInParent<TMP_InputField>() != null) continue;      // skip typed text / placeholders
+                string n = t.gameObject.name;
+                if ((n.Contains("NameLabel") || n.Contains("EmailLabel")) && !t.text.Contains("*")) t.text = t.text.TrimEnd() + " *";
+            }
+        // the sign-up disclaimer now covers the phone number too
+        if (signupEmail != null)
+            foreach (var t in signupEmail.transform.parent.GetComponentsInChildren<TMP_Text>(true))
+                if (t.text.StartsWith("DISCLAIMER"))
+                    t.text = "DISCLAIMER: your name, email and phone number are collected only for this NYP Open House game (e.g. your e-certificate).";
     }
 
-    static TMP_InputField AddPasswordBelow(TMP_InputField email, string labelText, string placeholder)
+    static TMP_InputField AddPasswordBelow(TMP_InputField email, string labelText, string placeholder, string what = "Password")
     {
         const float D = 140f;
         var er = (RectTransform)email.transform;
@@ -108,12 +140,12 @@ public partial class FrontEndUI : MonoBehaviour
         if (emailLabel != null)
         {
             var l = Instantiate(emailLabel.gameObject, panel).GetComponent<TMP_Text>();
-            l.name = "PasswordLabel"; l.text = labelText;
+            l.name = what + "Label"; l.text = labelText;
             ((RectTransform)l.transform).anchoredPosition = ((RectTransform)emailLabel.transform).anchoredPosition - new Vector2(0, D);
         }
 
         var go = Instantiate(email.gameObject, panel);
-        go.name = "PasswordInput";
+        go.name = what + "Input";
         var rt = (RectTransform)go.transform;
         rt.anchoredPosition = er.anchoredPosition - new Vector2(0, D);
         var f = go.GetComponent<TMP_InputField>();
@@ -216,6 +248,7 @@ public partial class FrontEndUI : MonoBehaviour
         signupError.text = "";
         signupName.text = ""; signupEmail.text = "";
         if (signupPassword) signupPassword.text = "";
+        if (signupPhone) signupPhone.text = "";
         signupName.Select();
     }
 
@@ -285,7 +318,16 @@ public partial class FrontEndUI : MonoBehaviour
 
     public void Play() => StartGame(null);   // already logged in
 
+    // home screen "Log out": ask first (playtesters pressed it by accident)
     public void LogOut()
+    {
+        if (OHPopup.IsOpen) return;
+        string who = AccountManager.LoggedIn ? AccountManager.DisplayName : "this account";
+        OHPopup.Ask("LOG OUT?", "Are you sure you want to log out of " + who + "?\n\nYour progress is saved to your account, so you can log back in anytime.",
+            "Log out", "Cancel", LogOutNow, null);
+    }
+
+    void LogOutNow()
     {
         AccountManager.LogOut();
         ShowHome();
@@ -333,11 +375,12 @@ public partial class FrontEndUI : MonoBehaviour
 #else
         if (!Input.GetKeyDown(KeyCode.Tab)) return;
 #endif
-        var order = new[] { signupName, signupEmail, signupPassword, loginEmail, loginPassword };
+        var order = new[] { signupName, signupEmail, signupPhone, signupPassword, loginEmail, loginPassword };
         for (int i = 0; i < order.Length; i++)
         {
             if (order[i] == null || !order[i].isFocused) continue;
-            var next = i == 0 ? signupEmail : i == 1 ? signupPassword : i == 2 ? signupName : i == 3 ? loginPassword : loginEmail;
+            var next = i == 0 ? signupEmail : i == 1 ? (signupPhone != null ? signupPhone : signupPassword) : i == 2 ? signupPassword
+                     : i == 3 ? signupName : i == 4 ? loginPassword : loginEmail;
             if (next != null) { next.Select(); next.ActivateInputField(); }
             return;
         }

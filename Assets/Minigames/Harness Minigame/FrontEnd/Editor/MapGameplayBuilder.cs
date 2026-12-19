@@ -53,6 +53,73 @@ public static class MapGameplayBuilder
     public static void Build() => Build(SCENE);
 
     // also used by Tools > Map > Build Sector Map on its own scene
+    // Re-applies only Denni's map changes on top of a scene someone else edited by hand (e.g. Wei Li's newmap),
+    // instead of rebuilding the whole "Gameplay (generated)" group (that would undo their hand edits:
+    // pixel billboards, moved quest spawn points, dialogue UI, lighting...).
+    // Rebuilds only: the Hall of Fame contents (posters, booth students, course props) and the roaming visitors,
+    // and tidies stray floor tiles. Everything else in the scene is left exactly as it was.
+    [MenuItem("Tools/Open House/Apply Denni fixes (keep hand edits)")]
+    public static void ApplyOnTop()
+    {
+        var scene = EditorSceneManager.GetActiveScene();
+        if (scene.path != SCENE) scene = EditorSceneManager.OpenScene(SCENE, OpenSceneMode.Single);
+        var gen = scene.GetRootGameObjects().FirstOrDefault(r => r.name == ROOT_NAME);
+        var hallLayout = scene.GetRootGameObjects().Select(r => r.GetComponent<TrophyHallLayout>()).FirstOrDefault(l => l != null);
+        if (gen == null || hallLayout == null) { Debug.LogError("[Gameplay] Patch: no '" + ROOT_NAME + "' or Trophy Hall layout in " + scene.path); return; }
+        PrepareSprites();
+        font = TMP_Settings.defaultFontAsset;
+        var playerGo = gen.GetComponentsInChildren<Transform>(true).Select(t => t.gameObject).FirstOrDefault(g => g.CompareTag("Player"));
+        var psr = playerGo != null ? playerGo.GetComponentInChildren<SpriteRenderer>() : null;
+        if (psr != null) baseOrder = psr.sortingOrder;
+        // every NPC uses the player's sprite size + anchor (the player already uses its sheet here, so copy its import settings)
+        if (psr != null && psr.sprite != null)
+        {
+            charPPU = psr.sprite.pixelsPerUnit;
+            charPivot = new Vector2(psr.sprite.pivot.x / psr.sprite.rect.width, psr.sprite.pivot.y / psr.sprite.rect.height);
+        }
+        foreach (var sheet in System.IO.Directory.GetFiles(CHAR_ART, "*-idle.png"))
+            SheetFrames(System.IO.Path.GetFileName(sheet), 4, 1);       // re-imports any sheet that isn't the player's size
+
+        bodies.Clear();
+        kept.Clear();
+        TidyMap(scene);
+        FloorsUnderShadows(scene);
+        ReadRooms(scene);
+        var lobby = rooms.FirstOrDefault(r => r.id == "sit_lvl3_lobby") ?? Find("lobby") ?? rooms[0];
+        var winner = Find("winnerroom");
+        var guide = gen.transform.Find("NPC - Lobby Guide");
+        if (winner == null || guide == null) { Debug.LogError("[Gameplay] Patch: winner room or lobby guide missing"); return; }
+
+        var rebuild = new System.Text.RegularExpressions.Regex(
+            @"^(NPC - Winner Host|Hall of Fame Banner|Trophy - |Rug \d|Palm [LR]$|Hall Poster - |Plant B[LR]$|Hall of Fame Board|World Map$|Sign - |Course - |Booth - |Pad - Back to Lobby|C\d\d (prop [LR]|plant)$|Roaming Visitor)");
+        // things placed by hand keep their spot
+        Vector3? landing = null;
+        var host = gen.transform.Find("NPC - Winner Host");
+        if (host != null) { kept[host.name] = host.position; var l = host.Find("Winner Room Landing (move me)"); if (l != null) landing = l.position; }
+        var doomed = new List<GameObject>();
+        foreach (Transform c in gen.transform)
+        {
+            if (rebuild.IsMatch(c.name))
+            {
+                if (c.name.StartsWith("Roaming Visitor")) kept[c.name] = c.position;
+                doomed.Add(c.gameObject);
+            }
+            else foreach (var r in rooms) if (r.bounds.Contains(new Vector3(c.position.x, c.position.y, r.bounds.center.z))) r.taken.Add(c.position);
+        }
+        foreach (var d in doomed) Object.DestroyImmediate(d);
+
+        TrophyHall(gen, lobby, winner, hallLayout, guide.position);
+        RoamingVisitors(gen);
+        var newHost = gen.transform.Find("NPC - Winner Host");
+        var newLand = newHost != null ? newHost.Find("Winner Room Landing (move me)") : null;
+        if (newLand != null && landing.HasValue) newLand.position = landing.Value;
+
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        Debug.Log("[Gameplay] Patch applied: rebuilt " + doomed.Count + " hall/visitor objects, kept every other hand edit");
+    }
+
     public static void Build(string scenePath)
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -66,7 +133,8 @@ public static class MapGameplayBuilder
         foreach (var r in scene.GetRootGameObjects())
             if (r.name == ROOT_NAME)
                 foreach (Transform c in r.transform)
-                    if (c.name.StartsWith("NPC") || c.name.StartsWith("Roaming Visitor") || c.GetComponent<DialogueTrigger>() != null)
+                    if ((c.name.StartsWith("NPC") || c.name.StartsWith("Roaming Visitor") || c.GetComponent<DialogueTrigger>() != null)
+                        && !c.name.StartsWith("Booth - "))      // Hall of Fame students: always placed by the builder (the hall is rebuilt too)
                         kept[c.name] = c.position;
         foreach (var r in scene.GetRootGameObjects())
             if (r.name == ROOT_NAME || r.name == "QuestAreas") Object.DestroyImmediate(r);
@@ -75,6 +143,8 @@ public static class MapGameplayBuilder
         // ---------- rooms from the tilemaps ----------
         bodies.Clear();
         MakeWinnerRoom(scene);
+        TidyMap(scene);
+        FloorsUnderShadows(scene);
         ReadRooms(scene);
         if (rooms.Count == 0) { Debug.LogError("[Gameplay] No rooms (Grid objects) found in " + scenePath); return; }
         var lobby = rooms.FirstOrDefault(r => r.id == "sit_lvl3_lobby") ?? Find("lobby") ?? rooms[0];
@@ -218,13 +288,13 @@ public static class MapGameplayBuilder
         var wireNpc = Station(gen, Find("south_west") ?? Find("south") ?? lobby, "Station - Wire Game", "Wire Game", new Color32(255, 96, 96, 255), "Wire Game",
             new[]
             {
-                ("Network Technician", "Uh oh... when the network crashed, the cables in this server rack got yanked out!"),
-                ("Network Technician", "Every server needs the right connection - otherwise data can't travel between the servers and the internet."),
-                ("Network Technician", "Match each cable to the right port and get the data flowing again. Can you rewire it?"),
+                ("Ada", "Uh oh... the Traffic Storm scrambled our course-matching algorithm!"),
+                ("Ada", "It's meant to recommend the right NYP modules and careers for each student - now it suggests Bubble Tea Mixology to cyber students."),
+                ("Ada", "Be the algorithm: RECOMMEND the cards that fit the student and REJECT the rest. Ready to cook?"),
             });
         Story(wireNpc, "Wire Game", null, new[]
         {
-            ("Network Technician", "Power, network and backup all green. Every booth screen in SIT just lit up!"),
+            ("Ada", "Every student is getting the right recommendations again. Algorithm fixed!"),
         });
         var harnessNpc = Station(gen, Find("meeting") ?? Find("staff") ?? lobby, "Station - Harness Game", "Harness Game", new Color32(64, 160, 255, 255), "Harness Game",
             new[]
@@ -285,6 +355,80 @@ public static class MapGameplayBuilder
     }
 
     // ================================================================ rooms
+    // Fixes in the team's room tilemaps (not the generated Trophy Hall):
+    //  1. stray floor tiles painted far away from their room (they float in the big map and stretch the room's size)
+    //  2. furniture / pillar layers without a collider, so the player walked through tables and pillars
+    static void TidyMap(Scene scene)
+    {
+        var dirs = new[] { Vector3Int.up, Vector3Int.down, Vector3Int.left, Vector3Int.right };
+        foreach (var root in scene.GetRootGameObjects().Where(g => g.activeSelf && g.GetComponent<Grid>() != null && g.GetComponent<TrophyHallLayout>() == null))
+            foreach (var tm in root.GetComponentsInChildren<Tilemap>(true))
+            {
+                string n = tm.gameObject.name.ToLower();
+                bool floor = (n.Contains("floor") || n.Contains("carpet")) && !n.Contains("wall");   // e.g. "seatingfloor2wall" is a wall
+                if (floor)
+                {
+                    // groups of touching tiles; tiny groups far from the main floor are mistakes
+                    tm.CompressBounds();
+                    var left = new HashSet<Vector3Int>();
+                    foreach (var c in tm.cellBounds.allPositionsWithin) if (tm.HasTile(c)) left.Add(c);
+                    var groups = new List<List<Vector3Int>>();
+                    while (left.Count > 0)
+                    {
+                        var start = left.First(); left.Remove(start);
+                        var g = new List<Vector3Int> { start }; var q = new Queue<Vector3Int>(); q.Enqueue(start);
+                        while (q.Count > 0) { var c = q.Dequeue(); foreach (var d in dirs) if (left.Remove(c + d)) { g.Add(c + d); q.Enqueue(c + d); } }
+                        groups.Add(g);
+                    }
+                    if (groups.Count < 2) continue;
+                    var main = groups.OrderByDescending(g => g.Count).First();
+                    var mainBox = new BoundsInt(main.Min(c => c.x) - 4, main.Min(c => c.y) - 4, 0, main.Max(c => c.x) - main.Min(c => c.x) + 9, main.Max(c => c.y) - main.Min(c => c.y) + 9, 1);
+                    int removed = 0;
+                    foreach (var g in groups)
+                        if (g != main && g.Count <= 12 && g.All(c => !mainBox.Contains(new Vector3Int(c.x, c.y, 0))))
+                            foreach (var c in g) { tm.SetTile(c, null); removed++; }
+                    if (removed > 0) { tm.CompressBounds(); EditorUtility.SetDirty(tm); Debug.Log("[Gameplay] Removed " + removed + " stray floor tiles from " + root.name + "/" + tm.gameObject.name); }
+                }
+                else if (((n == "random" && tm.transform.parent != null && tm.transform.parent.name == "lobby")
+                          || (n == "misc" && tm.transform.parent != null && tm.transform.parent.name == "decor"))
+                         && tm.GetComponent<TilemapCollider2D>() != null)
+                {
+                    Object.DestroyImmediate(tm.GetComponent<TilemapCollider2D>());     // added by an earlier build; these are floor decor
+                    EditorUtility.SetDirty(tm.gameObject);
+                }
+                else if (Furniture(n) && tm.GetComponent<TilemapCollider2D>() == null && tm.GetUsedTilesCount() > 0)
+                {
+                    tm.gameObject.AddComponent<TilemapCollider2D>();
+                    EditorUtility.SetDirty(tm.gameObject);
+                    Debug.Log("[Gameplay] Added a collider to " + root.name + "/" + tm.gameObject.name + " (players walked through it)");
+                }
+            }
+    }
+
+    // layer names that are clearly solid furniture (not floor decals / mats / wall decor)
+    // Character contact shadows draw at sorting order 1 (CharacterContactShadow). Some floor / carpet tilemaps
+    // were also at order 1, so the shadow vanished on them. Every floor-type tilemap goes 2 lower (0 -> -2,
+    // 1 -> -1): carpets still sit on top of floors, and every floor is now under the shadows. Runs once
+    // (already-lowered floors are negative and skipped).
+    static void FloorsUnderShadows(Scene scene)
+    {
+        int moved = 0;
+        foreach (var root in scene.GetRootGameObjects().Where(g => g.GetComponent<Grid>() != null))
+            foreach (var tr in root.GetComponentsInChildren<TilemapRenderer>(true))
+            {
+                string n = tr.gameObject.name.ToLower();
+                bool floor = (n.Contains("floor") || n.Contains("carpet") || n == "rug") && !n.Contains("wall");
+                if (!floor || tr.sortingOrder < 0 || tr.sortingOrder > 1) continue;
+                tr.sortingOrder -= 2;
+                EditorUtility.SetDirty(tr);
+                moved++;
+            }
+        if (moved > 0) Debug.Log("[Gameplay] Moved " + moved + " floor tilemaps under the character shadows");
+    }
+
+    static bool Furniture(string n) =>
+        !n.Contains("walldecor") && new[] { "table", "chair", "sofa", "seat", "set", "pillar", "furniture", "desk", "bench", "shelf", "cabinet", "server" }.Any(n.Contains);
+
     static void ReadRooms(Scene scene)
     {
         rooms.Clear(); blockers.Clear();
@@ -487,7 +631,7 @@ public static class MapGameplayBuilder
     // Winner Room built by Tools > Open House > Build Trophy Hall: trophy hall + a room per course
     static readonly (string quest, string title, string text)[] Trophies =
     {
-        ("Wire Game", "Wire Game Trophy", "You plugged the server rack back in.\n\nServers need power and network connections, or data can't travel. Data centres keep backups of both."),
+        ("Wire Game", "Algorithm Chef Trophy", "You fixed the course-matching algorithm.\n\nA recommendation algorithm compares a person's profile with the tags on every item and suggests the best matches - on cloud servers, for millions of people at once."),
         ("Download/Upload Game", "File Transfer Trophy", "You sent a file all the way to the cloud.\n\nUpload Screen > Network > Server > Cloud. Once it's in the cloud, any device you sign in on can download it."),
         ("LLM Game", "AI Trophy", "You talked your way past Mr. Tan and got BYTE rebooted.\n\nAI chatbots run on powerful servers in the cloud - your phone only sends the question and shows the answer."),
         ("Harness Game", "Harness Trophy", "You rebuilt the booth website with AI.\n\nA harness is the set of instructions that makes an AI do exactly what you want. Good instructions, good results."),
@@ -549,13 +693,20 @@ public static class MapGameplayBuilder
             Prop(gen.transform, "Rug " + (i + 1), "rug", L.World(new Vector2(L.trophies[i].x, L.trophies[i].y - 1.5f)), PropLayer.Floor);
         Prop(gen.transform, "Palm L", "palm", L.World(new Vector2(L.hall.x + 1f, L.hall.yMax - 2f)), PropLayer.Wall, true);
         Prop(gen.transform, "Palm R", "palm", L.World(new Vector2(L.hall.xMax - 1f, L.hall.yMax - 2f)), PropLayer.Wall, true);
-        Prop(gen.transform, "Plant BL", "plant", L.World(new Vector2(L.hall.x + 7f, L.hall.y)), PropLayer.Front, true);
-        Prop(gen.transform, "Plant BR", "plant", L.World(new Vector2(L.hall.xMax - 4f, L.hall.y)), PropLayer.Front, true);
+        // company posters on stands along the front of the hall (same companies + cards as the lobby billboards);
+        // gaps left for the doorway below (x 11-15) and the pad back to the lobby (x 18)
+        var posterX = new[] { 2.6f, 6.9f, 20.9f, 24.0f };
+        for (int i = 0; i < OHContent.Companies.Length && i < posterX.Length; i++)
+        {
+            var stand = L.World(new Vector2(L.hall.x + posterX[i], L.hall.y + 0.9f));
+            CompanyBoard(gen, OHContent.Companies[i], stand, "Hall Poster - ", 2.0f, 0.82f, true);
+            winner.taken.Add(stand);
+        }
         var fame = Prop(gen.transform, "Hall of Fame Board", "board", L.World(new Vector2(L.hall.x + 7f, L.hall.yMax - 2f)), PropLayer.Wall, true);
         InfoOn(fame, 2f, "Hall of Fame", "Read the Hall of Fame board",
             "Every visitor who brings the NYP Cloud back online earns a place here as a <b>Junior Cloud Engineer</b>.\n\n" +
             "What you did today is what real cloud engineers do every day:\n" +
-            "• kept servers powered and connected (Wire Game)\n• moved files safely to the cloud (File Transfer)\n" +
+            "• fixed a recommendation algorithm (Algorithm Chef)\n• moved files safely to the cloud (File Transfer)\n" +
             "• got an AI running on cloud servers (LLM Game)\n• used AI to rebuild a website (Harness Game)\n\n" +
             "Walk through the doorways to see which School of IT diploma lets you do this for real.", gold, winner);
         var globe = Prop(gen.transform, "World Map", "worldmap", L.World(new Vector2(L.hall.xMax - 7f, L.hall.yMax - 2f)), PropLayer.Wall, true);
@@ -575,7 +726,8 @@ public static class MapGameplayBuilder
                 sign.transform.position = L.World(L.doorSigns[i]);
             }
 
-            // props: the main one (with the info icon) in the middle of the back wall, extras either side
+            // props: the main one (with the info icon) in the middle of the back wall, extras in the corners
+            // (corners, not 1.5 in: a 4-wide main prop and 2-wide side props used to overlap)
             var set = CourseProps(c.code);
             float cx = r.x + r.width / 2f;
             // a room BELOW the hall has its doorway at the top, so its props stand along the bottom wall instead
@@ -584,11 +736,11 @@ public static class MapGameplayBuilder
             float PropY(string key) => below ? r.y : r.yMax - PropH(key);
             var main = Prop(gen.transform, "Course - " + c.code, set.main, L.World(new Vector2(cx, PropY(set.main))), wallLayer, true);
             winner.taken.Add(main.transform.position);
-            if (set.left != null) winner.taken.Add(Prop(gen.transform, c.code + " prop L", set.left, L.World(new Vector2(r.x + 1.5f, PropY(set.left))), wallLayer, true).transform.position);
-            if (set.right != null) winner.taken.Add(Prop(gen.transform, c.code + " prop R", set.right, L.World(new Vector2(r.xMax - 1.5f, PropY(set.right))), wallLayer, true).transform.position);
+            if (set.left != null) winner.taken.Add(Prop(gen.transform, c.code + " prop L", set.left, L.World(new Vector2(r.x + 1f, PropY(set.left))), wallLayer, true).transform.position);
+            if (set.right != null) winner.taken.Add(Prop(gen.transform, c.code + " prop R", set.right, L.World(new Vector2(r.xMax - 1f, PropY(set.right))), wallLayer, true).transform.position);
             // a plant in the corner away from the doorway
             bool doorOnLeft = r.x > L.hall.xMax;
-            float plantX = r.y >= L.hall.yMax ? r.x + 1f : below ? r.xMax - 1f : doorOnLeft ? r.xMax - 1f : r.x + 1f;
+            float plantX = r.y >= L.hall.yMax ? r.xMax - 1f : below ? r.xMax - 1f : doorOnLeft ? r.xMax - 1f : r.x + 1f;
             float plantY = below ? r.yMax - 3f : r.y;
             Prop(gen.transform, c.code + " plant", "plant", L.World(new Vector2(plantX, plantY)), PropLayer.Front, true);
 
@@ -605,7 +757,10 @@ public static class MapGameplayBuilder
             Hook(main, "About " + c.name, mainIp.Open);
 
             // the room's student (each course has its own look)
-            var npcPos = FreeSpot(winner, L.World(new Vector2(cx, below ? r.yMax - 2.5f : r.y + 3f)), 1.5f);
+            // off to one side and well in front of the props (not standing on the desks / servers), away from the doorway
+            bool topOrBelow = r.y >= L.hall.yMax || below;     // doorway in the middle of the bottom / top wall
+            float npcX = topOrBelow ? r.x + 1.5f : doorOnLeft ? cx + 1f : cx - 1f;   // the plant is in the other corner
+            var npcPos = FreeSpot(winner, L.World(new Vector2(npcX, below ? r.y + 3.6f : r.y + 1.8f)), 1.5f);
             string who = c.name + " student";
             string diploma = c.name.Contains("Programme") ? "the " + c.name : "the Diploma in " + c.name;
             var npc = MakeNpc(gen, "Booth - " + c.name, who, c.color, npcPos,
@@ -669,7 +824,7 @@ public static class MapGameplayBuilder
             case "C54": return ("net_rack", "servers", "servers", "Security operations centre");     // network rack you defend + servers
             case "C24": return ("board", "globe", "atm", "Business + IT + Engineering");             // try three schools
             case "C75": return ("servers", "pc", "servers", "Cloud data centre");                     // cloud servers + admin PC
-            case "C31": return ("robot_poster", "servers", "pc", "AI & data engineering lab");        // AI in real machines
+            case "C31": return ("tv_stand", "servers", "pc_white", "AI & data engineering lab");      // data dashboard screen, servers, workstation
             default:    return ("bookshelf", "globe", "worldmap", "Explore every area");              // common ICT: try everything first
         }
     }
@@ -722,7 +877,7 @@ public static class MapGameplayBuilder
         var go = new GameObject(name);
         go.transform.SetParent(parent, false);
         go.transform.position = feet;
-        int order = layer == PropLayer.Floor ? baseOrder - 5 : layer == PropLayer.Wall ? baseOrder - 2 : baseOrder + 3;
+        int order = layer == PropLayer.Floor ? 0 : layer == PropLayer.Wall ? baseOrder - 2 : baseOrder + 3;
         for (int cx = 0; cx < cells.width; cx++)
             for (int cy = 0; cy < cells.height; cy++)
             {
@@ -836,7 +991,16 @@ public static class MapGameplayBuilder
         {
             var co = OHContent.Companies[i];
             var stand = custom != null ? spots[i] : FreeSpot(lobby, spots[i], 1.5f);
-            var go = new GameObject("Billboard - " + co.name);
+            CompanyBoard(gen, co, stand, "Billboard - ", 2.3f, 1f, false);
+            lobby.taken.Add(stand);
+        }
+    }
+
+    // a company board: hangs on the wall (lobby) or stands on a post (Hall of Fame poster). Press E for the company card.
+    static void CompanyBoard(GameObject gen, OHContent.Company co, Vector3 stand, string prefix, float height, float scale, bool post)
+    {
+        {
+            var go = new GameObject(prefix + co.name);
             go.transform.SetParent(gen.transform, false);
             go.transform.position = stand;
             var trig = go.AddComponent<CircleCollider2D>(); trig.isTrigger = true; trig.radius = 2.2f;
@@ -844,7 +1008,14 @@ public static class MapGameplayBuilder
             // the board hangs on the wall just above where you stand
             var board = new GameObject("Board");
             board.transform.SetParent(go.transform, false);
-            board.transform.localPosition = new Vector3(0, 2.3f, 0);
+            board.transform.localPosition = new Vector3(0, height, 0);
+            board.transform.localScale = new Vector3(scale, scale, 1);
+            if (post)
+            {
+                var pole = MakeSprite(go.transform, "Post", box, new Color32(20, 27, 46, 255), baseOrder - 3);
+                pole.transform.localScale = new Vector3(0.14f, height, 1);
+                pole.transform.localPosition = new Vector3(0, height / 2f, 0);
+            }
             var frame = MakeSprite(board.transform, "Frame", box, new Color32(20, 27, 46, 255), baseOrder - 2);
             frame.transform.localScale = new Vector3(3.4f, 1.9f, 1);
             var face = MakeSprite(board.transform, "Face", box, co.color, baseOrder - 1);
@@ -877,12 +1048,28 @@ public static class MapGameplayBuilder
                 t.fontSizeMax = 1.6f;
             }
 
+            // Wei Li's pixel posters (Resources/PixelHUD/poster_*): same art as the lobby billboards
+            var pixel = PixelPoster(co.logo);
+            if (pixel != null)
+            {
+                board.SetActive(false);
+                var ps = MakeSprite(go.transform, "Poster", pixel, Color.white, baseOrder - 2);
+                ps.transform.localPosition = new Vector3(0, height, 0);
+                ps.transform.localScale = new Vector3(0.75f * scale, 0.75f * scale, 1);
+            }
+
             var bb = go.AddComponent<Billboard>();
             bb.companyName = co.name; bb.description = co.blurb; bb.details = co.details; bb.color = co.color; bb.lockSeconds = 3f;
             bb.logo = logo;
             Hook(go, "Read: " + co.name, bb.Open);
-            lobby.taken.Add(stand);
         }
+    }
+
+    // logo key -> Wei Li's pixel poster (Assets/Resources/PixelHUD/poster_<x>.png)
+    static Sprite PixelPoster(string logo)
+    {
+        string key = logo == "aws" ? "aws" : logo == "azure" ? "azure" : logo == "google-cloud" ? "gcp" : logo == "alibaba-cloud" ? "cloud" : null;
+        return key == null ? null : AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Resources/PixelHUD/poster_" + key + ".png");
     }
 
     const string LOGOS = "Assets/OpenHouse/Logos/";
@@ -1501,8 +1688,13 @@ public static class MapGameplayBuilder
     {
         var where = new (string key, int count)[]
         {
-            ("lobby", 6), ("showcase", 2), ("south_west", 2), ("north_east", 2), ("meeting", 2), ("staff", 2), ("winner", 3),
+            ("lobby", 8), ("showcase", 5), ("south_west", 5), ("north_east", 5), ("meeting", 4), ("staff", 4), ("winner", 6),
         };
+        // visitors + students in different outfits (existing character sheets only)
+        // girls and boys take turns; the name always matches the look (girl art gets a girl's name)
+        string[] boyLooks = { "visitor-1", "visitor-2", "visitor-3", "visitor-4", "visitor-5", "visitor-6", "student-cap", "student-headphones" };
+        string[] girlLooks = { "visitor-girl-1", "visitor-girl-2", "visitor-girl-3", "visitor-girl-4", "visitor-girl-5", "visitor-girl-6" };
+        int boys = 0, girls = 0;
         var rnd = new System.Random(7);
         int n = 0;
         foreach (var (key, count) in where)
@@ -1514,7 +1706,11 @@ public static class MapGameplayBuilder
                 var near = room.cells[rnd.Next(room.cells.Count)];
                 var pos = FreeSpot(room, near, 2.2f);
                 room.taken.Add(pos);
-                var fr = SheetFrames("visitor-" + (n % 6 + 1) + "-idle.png", 4, 1);
+                bool girl = n % 2 == 1;
+                string look = girl ? girlLooks[girls % girlLooks.Length] : boyLooks[boys % boyLooks.Length];
+                string who = girl ? GirlNames[girls % GirlNames.Length] : BoyNames[boys % BoyNames.Length];
+                if (girl) girls++; else boys++;
+                var fr = SheetFrames(look + "-idle.png", 4, 1);
                 n++;
                 if (fr == null || fr[0] == null) continue;
                 var go = new GameObject("Roaming Visitor " + n);
@@ -1529,12 +1725,11 @@ public static class MapGameplayBuilder
                 anim.target = body; anim.frames = fr; anim.framesPerSecond = 5f;
                 var r = go.AddComponent<NpcRoamer>();
                 r.body = body;
-                r.radius = key == "lobby" ? 6f : 3.5f;
+                r.radius = key == "lobby" ? 6f : key == "winner" ? 4.5f : 3.5f;
 
                 // press E for a quick fun fact (the visitor stops walking while you're close)
                 var rb = go.AddComponent<Rigidbody2D>(); rb.bodyType = RigidbodyType2D.Kinematic;
                 var trig = go.AddComponent<CircleCollider2D>(); trig.isTrigger = true; trig.radius = 1.6f;
-                string who = VisitorNames[(n - 1) % VisitorNames.Length];
                 var f1 = FunFacts[rnd.Next(FunFacts.Length)];
                 var f2 = FunFacts[rnd.Next(FunFacts.Length)];
                 if (f2 == f1) f2 = FunFacts[(System.Array.IndexOf(FunFacts, f1) + 7) % FunFacts.Length];
@@ -1569,10 +1764,16 @@ public static class MapGameplayBuilder
         EditorUtility.SetDirty(trigger);
     }
 
-    static readonly string[] VisitorNames =
+    static readonly string[] BoyNames =
     {
-        "Aisha", "Wei Jie", "Priya", "Marcus", "Hui Min", "Daniel", "Siti", "Ethan", "Mei Ling", "Arjun",
-        "Chloe", "Hafiz", "Jun Hao", "Nurul", "Ryan", "Kai", "Grace", "Irfan", "Zoe", "Ben",
+        "Wei Jie", "Marcus", "Daniel", "Ethan", "Arjun", "Hafiz", "Jun Hao", "Ryan", "Kai", "Irfan", "Ben",
+        "Ravi", "Shawn", "Joel", "Dinesh", "Faris", "Kumar", "Hakim", "Darren", "Vincent", "Elijah",
+    };
+
+    static readonly string[] GirlNames =
+    {
+        "Aisha", "Priya", "Hui Min", "Siti", "Mei Ling", "Chloe", "Nurul", "Grace", "Zoe", "Farah",
+        "Jia Hui", "Amirah", "Xin Yi", "Rachel", "Yi Xuan", "Natalie", "Aqilah", "Sophia", "Kavya",
     };
 
     static readonly string[] VisitorHellos =
@@ -1647,3 +1848,17 @@ public static class MapGameplayBuilder
     }
 }
 #endif
+
+// drop a file called MapPatch.request in the project folder to run "Apply Denni fixes (keep hand edits)"
+[InitializeOnLoad]
+static class MapPatchTrigger
+{
+    static MapPatchTrigger() { EditorApplication.update += Poll; }
+    static void Poll()
+    {
+        string req = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.dataPath), "MapPatch.request");
+        if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || !System.IO.File.Exists(req)) return;
+        System.IO.File.Delete(req);
+        MapGameplayBuilder.ApplyOnTop();
+    }
+}

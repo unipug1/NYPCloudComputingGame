@@ -46,7 +46,9 @@ public class QuestPanelUI : MonoBehaviour
 
     readonly List<Row> rows = new List<Row>();
     readonly List<GameObject> courseRows = new List<GameObject>();
+    readonly List<TMP_Text> courseLabels = new List<TMP_Text>();
     bool courseMode;
+    const float PhoneScale = 1.2f;
     bool isCollapsed;
     public bool IsCollapsed => isCollapsed;
     float targetX, shownX;
@@ -61,7 +63,16 @@ public class QuestPanelUI : MonoBehaviour
         shownX = 0f;
         targetX = shownX;
         rowTemplate.SetActive(false);
+        // phones: the whole list a bit bigger so it can be read on a small screen
+        if (BuildFlavor.PhoneControls)
+        {
+            slider.localScale = new Vector3(PhoneScale, PhoneScale, 1);   // (the slide offsets already allow for this scale)
+        }
         Build();
+        Refresh();                                   // real quest names first, then measure them
+        var questLabels = new List<TMP_Text>();
+        foreach (var r in rows) if (r.label) questLabels.Add(r.label);
+        MatchSize(questLabels, 18f, 30f);
         SetCollapsed(!InMap() || !CampusStoryDirector.IsQuestHudUnlocked, true);
         if (QuestManager.Instance != null) QuestManager.Instance.OnQuestsChanged += Refresh;
         if (QuestNavigator.Instance != null) QuestNavigator.Instance.OnTrackChanged += Refresh;
@@ -168,7 +179,7 @@ public class QuestPanelUI : MonoBehaviour
             rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, -i * rowSpacing);
             var img = go.GetComponent<Image>(); if (img) { img.sprite = rowNormal; img.color = Color.white; }
             var label = go.GetComponentInChildren<TMP_Text>(true);
-            if (label) { label.text = c.name + " <b>(" + c.code + ")</b>"; label.color = new Color32(20, 24, 40, 255); label.enableAutoSizing = true; label.fontSizeMin = 14; }
+            if (label) { label.text = c.name + " <b>(" + c.code + ")</b>"; label.color = new Color32(20, 24, 40, 255); }
             var cursorT = go.transform.Find("Cursor");
             var cursor = cursorT ? cursorT.gameObject : null;
             if (cursor) cursor.SetActive(false);
@@ -178,6 +189,7 @@ public class QuestPanelUI : MonoBehaviour
             go.GetComponent<Button>().onClick.AddListener(() => GoToCourse(index));
             go.SetActive(false);
             courseRows.Add(go);
+            if (label) courseLabels.Add(label);
         }
     }
 
@@ -193,9 +205,33 @@ public class QuestPanelUI : MonoBehaviour
         if (on)
         {
             SetCollapsed(false, false);
+            MatchSize(courseLabels, 20f, 28f);
             if (QuestNavigator.Instance != null) QuestNavigator.Instance.ShowBanner("Pick a course on the left to visit its room!");
         }
         else Refresh();
+    }
+
+    // one text size for every row in a list: the biggest size at which the longest name still fits
+    // (names may wrap onto 2 lines). Autosize per row made each row a different size.
+    static void MatchSize(List<TMP_Text> labels, float min, float max)
+    {
+        float size = max;
+        foreach (var l in labels)
+        {
+            if (l == null) continue;
+            l.textWrappingMode = TextWrappingModes.Normal;
+            l.overflowMode = TextOverflowModes.Overflow;
+            l.lineSpacing = -18f;
+            l.enableAutoSizing = true; l.fontSizeMin = min; l.fontSizeMax = max;
+            l.ForceMeshUpdate();
+            size = Mathf.Min(size, l.fontSize);
+        }
+        size = Mathf.Max(min, size - 2f);           // a little room for the bold (followed) and crossed-out versions
+        foreach (var l in labels)
+        {
+            if (l == null) continue;
+            l.enableAutoSizing = false; l.fontSize = size;
+        }
     }
 
     // jump next to the course's student in its room, then open the course card
@@ -266,6 +302,9 @@ public class QuestPanelUI : MonoBehaviour
         Refresh();
     }
 
+    // shorter names on the list so the text can be bigger (the quest keeps its real name everywhere else)
+    static string Shown(string questName) => QuestManager.Shown(questName);
+
     public void Refresh()
     {
         var qm = QuestManager.Instance;
@@ -278,7 +317,7 @@ public class QuestPanelUI : MonoBehaviour
             r.img.color = locked ? lockedTint : Color.white;
             bool tracked = IsTracked(r);
             if (r.cursor) r.cursor.SetActive(tracked);      // arrow stays on the quest you're following
-            string name = r.quest.questName + (QuestManager.IsOptional(r.quest) ? " <size=75%>(BONUS)</size>" : "");
+            string name = Shown(r.quest.questName) + (QuestManager.IsOptional(r.quest) ? " <size=70%>BONUS</size>" : "");
             if (r.flash == null)
                 r.label.text = done ? "<s>" + name + "</s>"
                              : tracked ? "<b>" + name + "</b>"

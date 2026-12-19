@@ -37,10 +37,16 @@ public class QuestManager : MonoBehaviour
     // The CloudNetworkMeter (progress bar)
     public CloudNetworkMeter meter;
 
-    // harness is now a required main quest so all four main quests count for twenty five percent each
-    public static readonly string[] OptionalQuests = new string[0];
-    public static bool IsOptional(Quest q) => q != null && q.optional && q.questName != "Harness Game" && System.Array.IndexOf(OptionalQuests, q.questName) >= 0;
+    // bonus quests by name (also tick "optional" on the quest). Not needed for 100% or to finish the game.
+    // The Harness Game is a bonus again: the first 3 quests = 100%, Nimbus offers Harness at the end.
+    public static readonly string[] OptionalQuests = { "Harness Game" };
+    public static bool IsOptional(Quest q) => q != null && (q.optional || System.Array.IndexOf(OptionalQuests, q.questName) >= 0);
     public bool IsOptional(string questName) => IsOptional(quests.Find(x => x.questName == questName));
+
+    // What players see for a quest id. "Wire Game" is still the id (saves, map, story) but the minigame is now Algorithm Chef.
+    public static string Shown(string questName) =>
+        questName == "Download/Upload Game" ? "File Transfer" : questName == "Wire Game" ? "Algorithm Chef" : questName;
+    public static string ShownText(string text) => string.IsNullOrEmpty(text) ? text : text.Replace("Wire Game", "Algorithm Chef");
 
     // Fired whenever a quest is completed or progress is loaded (quest panel listens to this)
     public event Action OnQuestsChanged;
@@ -51,6 +57,10 @@ public class QuestManager : MonoBehaviour
     {
         if (Instance != null && Instance != this) { enabled = false; return; }   // duplicate copy is removed by PersistentRoot
         Instance = this;
+
+        // the Wire Game quest now opens the Algorithm Chef minigame (even if a scene copy still says WireGame)
+        foreach (Quest q in quests)
+            if (q.questName == "Wire Game" && (string.IsNullOrEmpty(q.sceneName) || q.sceneName == "WireGame")) q.sceneName = "AlgorithmChef";
 
         foreach (Quest q in quests)
             foreach (QuestCompleteTrigger t in q.triggers)

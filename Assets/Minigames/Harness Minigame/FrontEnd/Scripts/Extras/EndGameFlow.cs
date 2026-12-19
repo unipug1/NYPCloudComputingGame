@@ -94,7 +94,39 @@ public class EndGameFlow : MonoBehaviour
     IEnumerator AskChoice()
     {
         yield return new WaitForSecondsRealtime(0.3f);
-        AskCourses();
+        if (BonusLeft()) AskBonus(); else AskCourses();
+    }
+
+    static bool BonusLeft()
+    {
+        var qm = QuestManager.Instance;
+        return qm != null && qm.quests.Exists(q => QuestManager.IsOptional(q) && !q.completed && qm.IsUnlocked(q));
+    }
+
+    // 1. the optional Harness Game
+    void AskBonus()
+    {
+        // teleport player to the harness room instead of launching the minigame directly
+        OHPopup.Ask("BONUS GAME?",
+            "Thanks for saving the Open House!\n\n" +
+            "Want to visit Pixel for the bonus <b>Harness Game</b>? You brief an AI to rebuild the booth website - it's optional.",
+            "Go to Harness Room", "No thanks",
+            () =>
+            {
+                BonusAccepted = true;
+                var nav = QuestNavigator.Instance;
+                var area = MapArea.ForQuest("Harness Game");
+                if (area != null)
+                {
+                    PlayerTeleport.To(area.SpawnPosition, area.areaName, true);
+                    if (nav != null) nav.Track("Harness Game");
+                }
+                else if (nav != null)
+                {
+                    nav.GoToQuest("Harness Game");
+                }
+            },
+            () => StartCoroutine(AfterPopup(AskCourses)));
     }
 
     // show hall of fame or end game choice after nimbus ending talk
@@ -107,9 +139,12 @@ public class EndGameFlow : MonoBehaviour
             "Go to Hall of Fame", "End / Log Out", StartHall, () => EndGame("Thanks for playing!"));
     }
 
-    // kept for compatibility since harness is now a required main quest
+    // QuestNavigator: back on the map after the bonus game (finished or not) -> ask about the Hall of Fame
     public static void AfterBonus()
     {
+        if (!BonusAccepted || Instance == null || HallLocked) return;
+        BonusAccepted = false;
+        Instance.StartCoroutine(Instance.AfterPopup(Instance.AskCourses, 1.2f));
     }
 
     // waits until no card / home screen is showing, then runs the next question

@@ -30,6 +30,7 @@ public class GuidedTutorial : MonoBehaviour
     Button helpButton;
     TextMeshProUGUI helpLabel;
     RectTransform edgeArrow, highlight;
+    CanvasGroup boxGroup;                   // objective box: hidden while a chat is on screen (the chat box is at the bottom too)
     CanvasGroup highlightGroup;
     GameObject worldArrow;
     Sprite triangle;
@@ -231,11 +232,16 @@ public class GuidedTutorial : MonoBehaviour
     void LateUpdate()
     {
         if (!Running || ui == null) return;
+        if (boxGroup != null)
+        {
+            bool chatting = DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning;
+            boxGroup.alpha = chatting ? 0f : 1f; boxGroup.blocksRaycasts = !chatting;
+        }
 
         // world arrow bobbing above Nimbus + screen-edge arrow when he's off screen
         if (step == Step.Talk && nimbus != null)
         {
-            worldArrow.transform.position = nimbus.position + new Vector3(0, 1.9f + Mathf.Sin(Time.time * 4f) * 0.2f, 0);
+            worldArrow.transform.position = nimbus.position + new Vector3(0, 2.4f + Mathf.Sin(Time.time * 4f) * 0.2f, 0);
             var cam = Camera.main;
             if (cam != null)
             {
@@ -247,10 +253,19 @@ public class GuidedTutorial : MonoBehaviour
                     var centre = new Vector2(Screen.width / 2f, Screen.height / 2f);
                     var dir = ((Vector2)sp - centre); if (sp.z < 0) dir = -dir;
                     dir.Normalize();
-                    float m = 70f;
+                    float m = 110f;
                     float sx = (Screen.width / 2f - m) / Mathf.Max(0.0001f, Mathf.Abs(dir.x));
                     float sy = (Screen.height / 2f - m) / Mathf.Max(0.0001f, Mathf.Abs(dir.y));
                     var pos = centre + dir * Mathf.Min(sx, sy);
+                    // never on top of the instruction box at the bottom: slide it up above the box
+                    if (boxGroup != null && boxGroup.alpha > 0.5f)
+                    {
+                        var corners = new Vector3[4];
+                        ((RectTransform)boxGroup.transform).GetWorldCorners(corners);
+                        float sf = ui.GetComponent<Canvas>().scaleFactor, pad = 80f * sf;
+                        if (pos.x > corners[0].x - pad && pos.x < corners[2].x + pad && pos.y < corners[1].y + pad)
+                            pos.y = corners[1].y + pad;
+                    }
                     edgeArrow.position = pos;
                     edgeArrow.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f);
                 }
@@ -291,8 +306,9 @@ public class GuidedTutorial : MonoBehaviour
         sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.referenceResolution = new Vector2(1920, 1080); sc.matchWidthOrHeight = 0.5f;
         OHPopup.EnsureEventSystem();
 
-        // objective box (top middle, under the Cloud Network bar)
-        var box = OHPopup.Rect("Objective", ui.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -170), new Vector2(1100, 120));
+        // objective box (bottom middle, easier to read; the skip / help buttons sit under it)
+        var box = OHPopup.Rect("Objective", ui.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 190), new Vector2(1100, 120));
+        boxGroup = box.gameObject.AddComponent<CanvasGroup>();
         var bi = box.gameObject.AddComponent<Image>(); bi.color = Navy; bi.raycastTarget = false;
         var ol = box.gameObject.AddComponent<Outline>(); ol.effectColor = Amber; ol.effectDistance = new Vector2(4, 4);
         stepLabel = OHPopup.Text("Step", box, "", 22, Muted, TextAlignmentOptions.TopLeft);
@@ -308,7 +324,7 @@ public class GuidedTutorial : MonoBehaviour
         helpButton.gameObject.SetActive(false);
 
         // screen-edge arrow
-        edgeArrow = OHPopup.Rect("Edge Arrow", ui.transform, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(70, 70));
+        edgeArrow = OHPopup.Rect("Edge Arrow", ui.transform, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(130, 130));
         var ea = edgeArrow.gameObject.AddComponent<Image>(); ea.sprite = triangle; ea.color = Amber; ea.raycastTarget = false;
         edgeArrow.gameObject.SetActive(false);
 
@@ -335,7 +351,7 @@ public class GuidedTutorial : MonoBehaviour
         worldArrow = new GameObject("Tutorial Arrow");
         var sr = worldArrow.AddComponent<SpriteRenderer>();
         sr.sprite = triangle; sr.color = Amber; sr.sortingOrder = 95;
-        worldArrow.transform.localScale = new Vector3(0.8f, 0.8f, 1);
+        worldArrow.transform.localScale = new Vector3(1.5f, 1.5f, 1);
         worldArrow.transform.rotation = Quaternion.Euler(0, 0, 180);   // point down
         worldArrow.SetActive(false);
     }

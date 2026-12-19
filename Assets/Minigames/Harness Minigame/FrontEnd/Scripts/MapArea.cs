@@ -18,7 +18,7 @@ public class MapArea : MonoBehaviour
 
     public Vector3 SpawnPosition => spawnPoint ? spawnPoint.position : transform.position;
 
-    void OnEnable() => All.Add(this);
+    void OnEnable() { areaName = QuestManager.ShownText(areaName); All.Add(this); }
     void OnDisable() => All.Remove(this);
 
     public static MapArea ForQuest(string quest) => All.Find(a => a.questName == quest);
