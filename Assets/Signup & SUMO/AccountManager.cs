@@ -10,7 +10,7 @@ using UnityEngine;
 // Passwords are never stored as typed: only a salted PBKDF2 hash (HashPassword below).
 public static class AccountManager
 {
-    [Serializable] public class Account { public string name; public string email; public string salt; public string hash; }
+    [Serializable] public class Account { public string name; public string email; public string salt; public string hash; public string phone; }
     [Serializable] class AccountList { public List<Account> accounts = new List<Account>(); }
 
     // v2 = accounts with passwords. Changing the key wipes the old (email-only) accounts on every device.
@@ -37,6 +37,17 @@ public static class AccountManager
 
     public static bool ValidEmail(string email) =>
         !string.IsNullOrWhiteSpace(email) && Regex.IsMatch(email.Trim(), @"^[^@\s]+@[^@\s]+\.[^@\s]+$");
+
+    // phone: 8 to 15 digits, may start with + (e.g. 9123 4567 or +65 9123 4567). Returns digits only (+ kept), or null if invalid.
+    public static string CleanPhone(string phone)
+    {
+        if (string.IsNullOrWhiteSpace(phone)) return null;
+        string p = phone.Trim();
+        bool plus = p.StartsWith("+");
+        string digits = Regex.Replace(p, @"[^0-9]", "");
+        if (digits.Length < 8 || digits.Length > 15) return null;
+        return (plus ? "+" : "") + digits;
+    }
 
     // null if OK, otherwise the message to show
     public static string CheckPassword(string password) =>
@@ -68,7 +79,7 @@ public static class AccountManager
     }
 
     // ---------------- device-only accounts (used when Firebase isn't set up) ----------------
-    public static string SignUp(string name, string email, string password)
+    public static string SignUp(string name, string email, string password, string phone = null)
     {
         name = (name ?? "").Trim(); email = (email ?? "").Trim().ToLower();
         if (name.Length == 0) return "Please enter your name.";
@@ -77,7 +88,7 @@ public static class AccountManager
         var list = Load();
         if (list.accounts.Exists(a => a.email == email)) return "That email already has an account. Log in instead.";
         var salt = NewSalt();
-        var acc = new Account { name = name, email = email, salt = salt, hash = HashPassword(password, salt) };
+        var acc = new Account { name = name, email = email, salt = salt, hash = HashPassword(password, salt), phone = phone };
         list.accounts.Add(acc);
         Save(list);
         SetCurrent(acc);

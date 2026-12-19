@@ -9659,10 +9659,11 @@ MonoBehaviour:
   quests:
   - questName: Wire Game
     type: 0
-    description: Connect the wires
+    description: 'Algorithm Chef: match modules & careers to each student''s course'
     completed: 0
-    sceneName: WireGame
+    sceneName: AlgorithmChef
     unlockAfterOthers: 0
+    optional: 0
     triggers: []
   - questName: Download/Upload Game
     type: 0
@@ -9670,6 +9671,7 @@ MonoBehaviour:
     completed: 0
     sceneName: FileTransferGame
     unlockAfterOthers: 0
+    optional: 0
     triggers: []
   - questName: LLM Game
     type: 0
@@ -9677,6 +9679,7 @@ MonoBehaviour:
     completed: 0
     sceneName: LLM_Minigame
     unlockAfterOthers: 0
+    optional: 0
     triggers: []
   - questName: Harness Game
     type: 0
@@ -9684,6 +9687,7 @@ MonoBehaviour:
     completed: 0
     sceneName: Harness_Minigame
     unlockAfterOthers: 1
+    optional: 0
     triggers: []
   meter: {fileID: 4537694512806448621}
 --- !u!114 &662357938654845423
@@ -9708,9 +9712,12 @@ MonoBehaviour:
   loggedInButtons: {fileID: 2174453008051784431}
   welcomeText: {fileID: 5167325336990851346}
   loginEmail: {fileID: 3423247832339553765}
+  loginPassword: {fileID: 0}
   loginError: {fileID: 2762239106954229662}
   signupName: {fileID: 3459731547738894061}
   signupEmail: {fileID: 7887104571008659499}
+  signupPassword: {fileID: 0}
+  signupPhone: {fileID: 0}
   signupError: {fileID: 418615471646278665}
   playerNameText: {fileID: 1258709196348739943}
   homeBackground: {fileID: 6564103803830470750}
@@ -9774,6 +9781,8 @@ MonoBehaviour:
   musicFadeSeconds: 0.8
   musicOffInScenes:
   - LLM_Minigame
+  quietMusicInScenes: []
+  quietMusicScale: 0.6
   clickOffInScenes:
   - LLM_Minigame
 --- !u!114 &3722466399324968957
@@ -10427,7 +10436,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'DISCLAIMER: your name and email are collected only to generate your end-of-game e-certificate.'
+  m_text: 'DISCLAIMER: your name and email are collected only to generate your end-of-game
+    e-certificate.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: d2052c60b26419c409d40fd04ea53e5b, type: 2}
   m_sharedMaterial: {fileID: 9091196028018381889, guid: d2052c60b26419c409d40fd04ea53e5b, type: 2}

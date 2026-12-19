@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Re-skins the big map (M) at runtime: dark backdrop, framed panel with a title, friendly room names
-// in the dropdown, a legend, a close button, an undistorted map view, and "Teleport here" for the picked room.
+// as buttons down the side (no dropdown), a legend, a close button, an undistorted map view, and "Teleport here" for the picked room.
 // The map draws above the game HUD (progress bar, quest list, controls bar, pause button).
 // Works on top of the team's MinimapManager (nothing in it changes). Added by Build Map Gameplay.
 [RequireComponent(typeof(MinimapManager))]
@@ -12,9 +12,14 @@ public class MapPanelStyle : MonoBehaviour
 {
     static readonly Color Navy = new Color32(20, 27, 46, 250), Ink = new Color32(11, 15, 28, 255), Cream = new Color32(251, 246, 233, 255),
         Amber = new Color32(245, 192, 74, 255), Muted = new Color32(174, 184, 218, 255);
+    const float SideW = 300f;                     // left column with the room buttons
 
     MinimapManager mm;
     GameObject backdrop;
+    readonly System.Collections.Generic.List<Image> roomButtons = new System.Collections.Generic.List<Image>();
+    readonly System.Collections.Generic.List<TextMeshProUGUI> roomLabels = new System.Collections.Generic.List<TextMeshProUGUI>();
+    TextMeshProUGUI teleportLabel;
+    Sprite roomSlate, roomAmber;
 
     IEnumerator Start()
     {
@@ -91,7 +96,8 @@ public class MapPanelStyle : MonoBehaviour
             area.transform.SetParent(panel, false);
             var art = (RectTransform)area.transform;
             // Generous top (156) & bottom (106) clearance so map + squiggly frame NEVER touches title, dropdown, legend, or zoom!
-            Stretch(art, 64, 106, 64, 156);
+            // left column for the room buttons; generous top/bottom so the squiggly frame never touches title, legend or zoom
+            Stretch(art, SideW + 72, 106, 56, 120);
             area.transform.SetSiblingIndex(0);
 
             view.SetParent(art, false);
@@ -126,33 +132,54 @@ public class MapPanelStyle : MonoBehaviour
             }
         }
 
-        // room dropdown: pixel cream style, top left
-        if (mm.roomDropdown != null)
+        // room buttons down the left side (easier than a dropdown), then "Teleport to <room>"
+        roomSlate = btnSlate; roomAmber = btnAmber;
+        if (mm.allRooms != null && mm.allRooms.Count > 0)
         {
-            var d = (RectTransform)mm.roomDropdown.transform;
-            d.anchorMin = d.anchorMax = new Vector2(0, 1); d.pivot = new Vector2(0, 1);
-            d.anchoredPosition = new Vector2(36, -82); d.sizeDelta = new Vector2(380, 50);
-            var dImg = d.GetComponent<Image>();
-            if (dImg != null && btnCream != null) { dImg.sprite = btnCream; dImg.type = Image.Type.Sliced; dImg.pixelsPerUnitMultiplier = 0.25f; dImg.color = Color.white; }
-            for (int i = 0; i < mm.roomDropdown.options.Count && i < mm.allRooms.Count; i++)
-                if (mm.allRooms[i] != null && !string.IsNullOrEmpty(mm.allRooms[i].roomName))
-                    mm.roomDropdown.options[i].text = mm.allRooms[i].roomName;
-            mm.roomDropdown.RefreshShownValue();
+            if (mm.roomDropdown != null) mm.roomDropdown.gameObject.SetActive(false);
+            var head = OHPopup.Text("Rooms Label", panel, "ROOMS  -  tap one to look", 22, Muted, TextAlignmentOptions.MidlineLeft);
+            OHPopup.Place(head.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -118), new Vector2(40 + SideW, -84));
+            float y = -124;
+            roomButtons.Clear(); roomLabels.Clear();
+            for (int i = 0; i < mm.allRooms.Count; i++)
+            {
+                var room = mm.allRooms[i];
+                if (room == null) { roomButtons.Add(null); roomLabels.Add(null); continue; }
+                string name = string.IsNullOrEmpty(room.roomName) ? room.name : room.roomName;
+                var r = OHPopup.Rect("Room " + name, panel, new Vector2(0, 1), new Vector2(0, 1), new Vector2(36 + SideW / 2f, y - 25), new Vector2(SideW, 50));
+                var bi = r.gameObject.AddComponent<Image>(); Skin(bi, btnSlate, Ink);
+                var b = r.gameObject.AddComponent<Button>(); b.targetGraphic = bi;
+                int idx = i;
+                b.onClick.AddListener(() => mm.ShowRoom(idx));
+                var l = OHPopup.Text("Label", r, name, 24, Cream, TextAlignmentOptions.MidlineLeft);
+                OHPopup.Place(l.rectTransform, Vector2.zero, Vector2.one, new Vector2(16, 0), new Vector2(-10, 0));
+                l.textWrappingMode = TextWrappingModes.NoWrap; l.enableAutoSizing = true; l.fontSizeMin = 16; l.fontSizeMax = 24;
+                roomButtons.Add(bi); roomLabels.Add(l);
+                y -= 58;
+            }
+            var tpb = OHPopup.Rect("Teleport Button", panel, new Vector2(0, 1), new Vector2(0, 1), new Vector2(36 + SideW / 2f, y - 40), new Vector2(SideW, 64));
+            var timg = tpb.gameObject.AddComponent<Image>(); Skin(timg, btnAmber, Amber);
+            var tbtn = tpb.gameObject.AddComponent<Button>(); tbtn.targetGraphic = timg; tbtn.onClick.AddListener(TeleportToPicked);
+            teleportLabel = OHPopup.Text("Label", tpb, "Teleport here", 26, Ink, TextAlignmentOptions.Center);
+            OHPopup.Place(teleportLabel.rectTransform, Vector2.zero, Vector2.one, new Vector2(8, 0), new Vector2(-8, 0));
+            teleportLabel.fontStyle = FontStyles.Bold; teleportLabel.enableAutoSizing = true; teleportLabel.fontSizeMin = 16; teleportLabel.fontSizeMax = 26;
         }
 
-        // zoom buttons, bottom right (fixed so Zoom Out & Zoom In fit with generous padding!)
+        // zoom buttons: right under the map, centred on it (not in the panel's corner)
         if (view != null)
         {
             var zoom = panel.Find("ButtonContainer") as RectTransform;
             if (zoom != null)
             {
-                zoom.anchorMin = zoom.anchorMax = new Vector2(1, 0); zoom.pivot = new Vector2(1, 0);
-                zoom.sizeDelta = new Vector2(360f, 52f);
-                zoom.anchoredPosition = new Vector2(-36f, 22f);
+                var mapBox = view.parent as RectTransform;
+                if (mapBox != null) zoom.SetParent(mapBox, false);
+                zoom.anchorMin = zoom.anchorMax = new Vector2(0.5f, 0); zoom.pivot = new Vector2(0.5f, 1);
+                zoom.sizeDelta = new Vector2(300f, 52f);
+                zoom.anchoredPosition = new Vector2(0f, -22f);
                 var hlg = zoom.GetComponent<HorizontalLayoutGroup>();
                 if (hlg == null) hlg = zoom.gameObject.AddComponent<HorizontalLayoutGroup>();
                 hlg.spacing = 14f;
-                hlg.childAlignment = TextAnchor.MiddleRight;
+                hlg.childAlignment = TextAnchor.MiddleCenter;
                 hlg.childControlWidth = true; hlg.childControlHeight = true;
                 hlg.childForceExpandWidth = true; hlg.childForceExpandHeight = true;
                 foreach (var b in zoom.GetComponentsInChildren<Button>(true))
@@ -168,7 +195,7 @@ public class MapPanelStyle : MonoBehaviour
         // legend, bottom left: coloured squares + words
         float lx = 28;
         foreach (var (col, words) in new[] { (new Color32(255, 70, 70, 255), "You"), (new Color32(255, 220, 60, 255), "People & quests"),
-                                             (new Color32(90, 200, 255, 255), "Teleport pads"), (new Color32(0, 0, 0, 0), "Drag to look around") })
+                                             (new Color32(90, 200, 255, 255), "Teleport pads"), (new Color32(0, 0, 0, 0), "Drag to move, scroll to zoom") })
         {
             if (col.a > 0)
             {
@@ -197,6 +224,56 @@ public class MapPanelStyle : MonoBehaviour
         else mki.color = Ink;
         var mkt = OHPopup.Text("M", mkc, "M  CLOSE", 18, Amber, TextAlignmentOptions.Center);
         OHPopup.Place(mkt.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero); mkt.fontStyle = FontStyles.Bold;
+    }
+
+    static void Skin(Image img, Sprite spr, Color fallback)
+    {
+        if (spr != null) { img.sprite = spr; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 0.25f; img.color = Color.white; }
+        else img.color = fallback;
+    }
+
+    // highlight the room you're looking at, and name it on the teleport button
+    void LateUpdate()
+    {
+        if (mm == null || roomButtons.Count == 0 || !mm.MapOpen) return;
+        int s = mm.ShownRoom;
+        for (int i = 0; i < roomButtons.Count; i++)
+        {
+            if (roomButtons[i] == null) continue;
+            bool on = i == s;
+            Skin(roomButtons[i], on ? roomAmber : roomSlate, on ? Amber : (Color)Ink);
+            roomLabels[i].color = on ? Ink : Cream;
+        }
+        if (teleportLabel != null && s >= 0 && s < mm.allRooms.Count && mm.allRooms[s] != null)
+        {
+            string n = string.IsNullOrEmpty(mm.allRooms[s].roomName) ? mm.allRooms[s].name : mm.allRooms[s].roomName;
+            teleportLabel.text = "Teleport to " + n;
+        }
+    }
+
+    // sends the player to the room shown on the map, then closes the map
+    void TeleportToPicked()
+    {
+        if (mm == null) return;
+        if (EndGameFlow.BlockTeleport()) { Close(); return; }   // final minutes in the Hall of Fame
+        if (ScreenFader.IsTransitioning || CampusStoryDirector.IsOpeningCutsceneRunning) return;
+        if (!CampusStoryDirector.IsFullTeleportUnlocked)      // story: meet Nimbus in the lobby before teleporting around
+        {
+            OHPopup.Show("Locked", "Talk to Nimbus in the lobby first!", null, 0f, 0f, "OK", null, Amber);
+            return;
+        }
+        int i = mm.ShownRoom;
+        if (i < 0 || i >= mm.allRooms.Count || mm.allRooms[i] == null) return;
+        string room = mm.allRooms[i].roomName;
+        if (room == WinnerRoom.AreaName && !WinnerRoom.Unlocked)
+        {
+            OHPopup.Show("Locked", "The Winner Room opens when every quest is done. Keep going!", null, 0f, 0f, "OK", null, Amber);
+            return;
+        }
+        var tp = MapTeleportPoint.For(room);
+        if (tp == null) return;
+        Close();
+        PlayerTeleport.To(tp.Position, "Teleporting to " + room + "...");
     }
 
     // its own canvas sorting, so the map covers the HUD canvases

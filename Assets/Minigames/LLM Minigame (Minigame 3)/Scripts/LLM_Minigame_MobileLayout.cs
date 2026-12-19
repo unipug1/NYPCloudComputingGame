@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 // keeps the llm minigame layout identical to pc on mobile while hiding keyboard hotkey badges
 public class LLM_Minigame_MobileLayout : MonoBehaviour
@@ -27,6 +29,52 @@ public class LLM_Minigame_MobileLayout : MonoBehaviour
     {
         ResolveReferences();
         ApplyLayout(true);
+    }
+
+    // the Phone (TAB) and History (CAPS) buttons: bigger, with a name on the key badge so it's clear what they do;
+    // on phones the badge stays (name only, no key) instead of hiding
+    const float SideButtonScale = 1.25f;
+
+    private void LateUpdate()
+    {
+        bool mobile = IsMobileMode;
+        PolishSideButton("Phone_Button", "TAB", mobile);
+        PolishSideButton("Chat_Button", "CAPS", mobile);
+    }
+
+    private readonly Dictionary<string, GameObject> sideButtons = new Dictionary<string, GameObject>();
+
+    private void PolishSideButton(string objName, string key, bool mobile)
+    {
+        if (!sideButtons.TryGetValue(objName, out var go) || go == null)
+        {
+            go = GameObject.Find(objName);
+            if (go == null) return;
+            sideButtons[objName] = go;
+        }
+        var t = go.transform;
+        if (t.localScale.x != SideButtonScale) t.localScale = new Vector3(SideButtonScale, SideButtonScale, 1f);
+
+        var badge = t.Find("Hotkey") as RectTransform;
+        if (badge == null) return;
+        // show only the key text on pc and hide the key badge on mobile
+        if (mobile)
+        {
+            if (badge.gameObject.activeSelf) badge.gameObject.SetActive(false);
+            return;
+        }
+        if (!badge.gameObject.activeSelf) badge.gameObject.SetActive(true);
+        var label = badge.GetComponentInChildren<TextMeshProUGUI>(true);
+        if (label == null) return;
+
+        if (label.text != key)
+        {
+            label.text = key;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            if (label.fontSize < 17f) { label.enableAutoSizing = false; label.fontSize = 17f; }
+            label.ForceMeshUpdate();
+            badge.sizeDelta = new Vector2(Mathf.Max(64f, label.preferredWidth + 20f), badge.sizeDelta.y);
+        }
     }
 
     private void Update()
@@ -83,7 +131,10 @@ public class LLM_Minigame_MobileLayout : MonoBehaviour
 
         for (int i = 0; i < hotkeyBadges.Count; i++)
         {
-            if (hotkeyBadges[i] != null) hotkeyBadges[i].SetActive(!mobile);
+            if (hotkeyBadges[i] == null) continue;
+            string owner = hotkeyBadges[i].transform.parent != null ? hotkeyBadges[i].transform.parent.name : "";
+            if (owner == "Phone_Button" || owner == "Chat_Button") continue;     // these keep a name badge (LateUpdate)
+            hotkeyBadges[i].SetActive(!mobile);
         }
     }
 }

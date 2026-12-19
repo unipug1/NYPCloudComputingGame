@@ -91,7 +91,7 @@ public class QuestNavigator : MonoBehaviour
             var player = GameObject.FindWithTag("Player");
             if (player != null) returnPositions[questName] = player.transform.position;
         }
-        LoadScene(q.sceneName, "Loading " + questName);
+        LoadScene(q.sceneName, "Loading " + QuestManager.Shown(questName));
     }
 
     // ---------------- from a minigame ----------------
@@ -193,6 +193,7 @@ public class QuestNavigator : MonoBehaviour
 
     public void ShowBanner(string text)
     {
+        text = QuestManager.ShownText(text);
         if (banner == null || bannerText == null) { Debug.Log("[Navigator] " + text); return; }
         if (bannerRoutine != null) StopCoroutine(bannerRoutine);
         bannerRoutine = StartCoroutine(BannerRoutine(text));

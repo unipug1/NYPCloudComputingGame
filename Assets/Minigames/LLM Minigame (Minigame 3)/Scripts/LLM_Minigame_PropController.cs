@@ -454,7 +454,10 @@ public class LLM_Minigame_PropController : MonoBehaviour
         }
 
         inputField.interactable = true;
-        inputField.ActivateInputField();
+        if (!LLM_Minigame_MobileLayout.IsMobileMode)
+        {
+            inputField.ActivateInputField();
+        }
         onFinished?.Invoke();
     }
 

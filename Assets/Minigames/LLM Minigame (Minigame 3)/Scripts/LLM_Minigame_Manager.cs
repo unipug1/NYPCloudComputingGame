@@ -42,12 +42,12 @@ public class LLM_Minigame_Manager : MonoBehaviour
     [Header("settings")]
     [SerializeField] private int maxAttempts = 5;
 
-    [Header("easy mode (Open House: first-time players)")]
+    [Header("difficulty (Open House: slightly harder than the first easy mode)")]
     [Tooltip("Trust gains are multiplied by this, and are at least Min Gain")]
-    [SerializeField] private float gainMultiplier = 1.5f;
-    [SerializeField] private float minGain = 15f;
+    [SerializeField] private float gainMultiplier = 1.2f;
+    [SerializeField] private float minGain = 10f;
     [Tooltip("Trust losses are multiplied by this (0.5 = half)")]
-    [SerializeField] private float lossMultiplier = 0.5f;
+    [SerializeField] private float lossMultiplier = 0.75f;
     [Tooltip("No dead end before this many answers")]
     [SerializeField] private int noDeadEndBeforeTurn = 4;
     private int turnCount;
@@ -259,7 +259,7 @@ public class LLM_Minigame_Manager : MonoBehaviour
         turnCount++;
         if (response.trustChange > 0f) response.trustChange = Mathf.Max(minGain, response.trustChange * gainMultiplier);
         else if (response.trustChange < 0f) response.trustChange *= lossMultiplier;
-        if (turnCount >= 6 && response.trustChange >= 0f) response.trustChange += 15f;     // still going after 6 answers: help them over the line
+        if (turnCount >= 8 && response.trustChange >= 0f) response.trustChange += 10f;     // still going after 8 answers: help them over the line
         if (response.isDeadEnd && turnCount < noDeadEndBeforeTurn) response.isDeadEnd = false;
         trustMeter.ChangeTrust(response.trustChange);
 

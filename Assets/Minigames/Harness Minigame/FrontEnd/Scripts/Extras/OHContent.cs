@@ -47,6 +47,105 @@ public static class OHContent
             "Your file lives in the cloud, so you can download it on any device by signing in."),
     };
 
+    // File Transfer: a pool per stop (the original question + new ones); each play picks one per stop at random
+    public static readonly Question[][] UploadQuestionPools =
+    {
+        new[] {   // 1. Upload Screen
+            UploadQuestions[0],
+            new Question("Your video is too big to send in one go. What does your device do?",
+                new[] { "Splits it into small pieces called packets", "Deletes half of it", "Prints it out" }, 0,
+                "Read the info card above - it says what happens to your file.",
+                "Big files are split into packets that travel separately and are joined back together at the end."),
+            new Question("Which of these is UPLOADING?",
+                new[] { "Watching a video someone else posted", "Sending a video from your phone to the cloud", "Turning your phone off" }, 1,
+                "Up-loading: your file goes UP from your device.",
+                "Uploading sends a file from your device to a server. Downloading brings a file back to you."),
+        },
+        new[] {   // 2. Network
+            UploadQuestions[1],
+            new Question("What does a router do?",
+                new[] { "Stores all your photos", "Makes your screen brighter", "Sends data along a path towards where it needs to go" }, 2,
+                "It 'routes' data - a bit like a GPS for packets.",
+                "Routers pass packets from network to network until they reach the right server."),
+            new Question("Your upload is really slow. What's the most likely reason?",
+                new[] { "A weak or busy internet connection", "The video is the wrong colour", "The cloud is full of rain" }, 0,
+                "What does your file travel through to get to the cloud?",
+                "Upload speed depends on your connection - weak Wi-Fi or a busy network slows it down."),
+        },
+        new[] {   // 3. Server
+            UploadQuestions[2],
+            new Question("Where are lots of servers kept together?",
+                new[] { "In a library", "In a data centre", "In your pencil case" }, 1,
+                "It's a whole building full of servers, like the one at this stop.",
+                "Data centres are buildings full of servers, with backup power, cooling and security."),
+            new Question("Why does your cloud account need a password?",
+                new[] { "To make your files bigger", "Servers don't need security", "So only you can get into your files" }, 2,
+                "Who should be able to see your photos?",
+                "Passwords and other security keep other people out of your files."),
+        },
+        new[] {   // 4. Cloud
+            UploadQuestions[3],
+            new Question("Your phone falls into the sea. What happens to the photos you saved to the cloud?",
+                new[] { "They're still safe online - sign in on a new phone to get them", "They're gone forever", "They turn into fish" }, 0,
+                "Where do those photos live - on the phone, or on servers?",
+                "Cloud files live on servers, so losing your device doesn't mean losing your files."),
+        },
+    };
+
+    // Wire game: the final question is picked at random from these (and not the same one twice in a row)
+    public static readonly Question[] WireQuestions =
+    {
+        new Question("A cable comes loose between two servers. What happens?",
+            new[] { "Nothing at all", "Data can't travel between them until it's reconnected", "The servers get faster" }, 1,
+            "Data needs a path to travel on.",
+            "Servers talk through network connections - no connection, no data."),
+        new Question("What does a network switch do?",
+            new[] { "Switches the lights on and off", "Charges phones", "Connects devices so they can send data to each other" }, 2,
+            "It sits in the middle and links lots of cables together.",
+            "A switch connects the computers and servers on a network so data reaches the right one."),
+        new Question("Why does a server rack have a BACKUP power supply?",
+            new[] { "To keep the servers running if the main power fails", "To make the servers faster", "Just for decoration" }, 0,
+            "What happens to a computer when the power suddenly goes out?",
+            "Backup power keeps servers online during a power cut, so websites and apps don't go down."),
+        new Question("Which cable carries internet data around a data centre?",
+            new[] { "A headphone cable", "A network cable (Ethernet or fibre-optic)", "A garden hose" }, 1,
+            "It's the kind of cable you plug into a router.",
+            "Network cables - copper Ethernet or glass fibre-optic - carry data between servers and the internet."),
+        new Question("Why are the cables colour-coded in a server room?",
+            new[] { "So technicians can quickly see which cable goes where", "Colours make data travel faster", "It's only to look nice" }, 0,
+            "Think about what you used the colours for just now.",
+            "Colour coding lets technicians trace and fix connections quickly."),
+        new Question("What does it mean when people say \"the server is down\"?",
+            new[] { "The server fell on the floor", "The server is downloading something", "It isn't working, so its website or app can't be reached" }, 2,
+            "Remember the booth page that wouldn't load?",
+            "'Down' means offline - nobody can reach what that server runs until it's fixed."),
+        new Question("Fibre-optic cables send data using...",
+            new[] { "Light", "Water", "Sound" }, 0,
+            "They're made of very thin strands of glass.",
+            "Fibre-optic cables send data as flashes of light, which makes them very fast."),
+        new Question("Why do data centres keep their servers cool?",
+            new[] { "So staff can wear jackets", "Busy servers get hot and can slow down or break if they overheat", "Cold air makes Wi-Fi stronger" }, 1,
+            "Your laptop gets warm when it works hard.",
+            "Thousands of busy servers make a lot of heat, so data centres use cooling to keep them running."),
+    };
+
+    static int lastWire = -1;
+    public static Question RandomWireQuestion()
+    {
+        int i = Random.Range(0, WireQuestions.Length);
+        if (WireQuestions.Length > 1 && i == lastWire) i = (i + 1 + Random.Range(0, WireQuestions.Length - 1)) % WireQuestions.Length;
+        lastWire = i;
+        return WireQuestions[i];
+    }
+
+    // one random question per File Transfer stop
+    public static Question[] PickUploadQuestions()
+    {
+        var q = new Question[UploadQuestionPools.Length];
+        for (int s = 0; s < q.Length; s++) q[s] = UploadQuestionPools[s][Random.Range(0, UploadQuestionPools[s].Length)];
+        return q;
+    }
+
     // Extra Level 1 questions other minigames can reuse (same format)
     public static readonly Question[] MoreLevel1Questions =
     {
@@ -136,7 +235,7 @@ public static class OHContent
             details = "You'll learn: programming, web and mobile apps, databases, networking and cloud computing.\nGood for you if: you want a broad IT foundation and like building things.\nWhere it leads: software developer, cloud engineer, IT consultant.",
             more =
                 Sec("What you'll learn",
-                    "• Programming (several languages)\n• Web and mobile app development\n• Databases\n• Networking - like the cables in our Wire Game\n• Cloud computing - like the File Transfer quest") +
+                    "• Programming (several languages)\n• Web and mobile app development\n• Databases\n• Networking - the links that carry data between servers\n• Cloud computing - like the File Transfer quest") +
                 Sec("Projects you might do",
                     "Your own website and mobile app, a game, an app that saves data to the cloud, a small company network.") +
                 Sec("Certificates you can work towards",
@@ -285,7 +384,7 @@ public static class OHContent
                 Sec("You've probably used it",
                     "Microsoft 365 apps like Outlook and Teams run on Microsoft's cloud. Xbox online services also use Azure.") +
                 Sec("Link to this game",
-                    "In the <b>Wire Game</b> you plugged in power, network and backup. Azure data centres do the same at huge scale: every rack has backup power and more than one network link, so one fault doesn't stop the service.") +
+                    "In <b>Algorithm Chef</b> you matched courses to students. Azure runs AI and recommendation services like that for millions of people, with backup power and more than one network link in every data centre so one fault doesn't stop the service.") +
                 Sec("Careers + where to start",
                     "Cloud administrator, security engineer, AI engineer.\n" +
                     "Beginner certificate: <b>Microsoft Azure Fundamentals (AZ-900)</b>.\n" +
@@ -343,7 +442,7 @@ public static class OHContent
     // ------------------------------------------------------------------ controls / goal
     public const string GoalTitle = "WELCOME TO THE NYP CLOUD!";
     public const string Controls =
-        "<b>Your goal:</b> the NYP Cloud has crashed! Finish the 4 quests to fill the <b>Cloud Network</b> bar and unlock your e-certificate.\n\n" +
+        "<b>Your goal:</b> the NYP Cloud has crashed! Finish the 3 quests to fill the <b>Cloud Network</b> bar and unlock your e-certificate. The Harness Game is a bonus.\n\n" +
         "<color=#F5C04A>WASD / Arrow keys</color>   walk\n" +
         "<color=#F5C04A>E</color>   talk to people, read boards, use doors\n" +
         "<color=#F5C04A>Space / E / click</color>   next line of a chat\n" +

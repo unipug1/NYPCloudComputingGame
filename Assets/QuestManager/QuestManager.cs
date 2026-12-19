@@ -37,10 +37,19 @@ public class QuestManager : MonoBehaviour
     // The CloudNetworkMeter (progress bar)
     public CloudNetworkMeter meter;
 
-    // harness is now a required main quest so all four main quests count for twenty five percent each
-    public static readonly string[] OptionalQuests = new string[0];
-    public static bool IsOptional(Quest q) => q != null && q.optional && q.questName != "Harness Game" && System.Array.IndexOf(OptionalQuests, q.questName) >= 0;
+    // all four quests including harness game are required to reach 100 percent and unlock hall of fame
+    public static readonly string[] OptionalQuests = { };
+    public static bool IsOptional(Quest q) => q != null && (q.optional || System.Array.IndexOf(OptionalQuests, q.questName) >= 0);
     public bool IsOptional(string questName) => IsOptional(quests.Find(x => x.questName == questName));
+
+    // display names shown to players while keeping internal quest ids unchanged
+    public static string Shown(string questName) =>
+        questName == "Download/Upload Game" ? "VPC Firewall" : questName == "Wire Game" ? "Algorithm Chef" : questName;
+    public static string ShownText(string text) => string.IsNullOrEmpty(text)
+        ? text
+        : text.Replace("Wire Game", "Algorithm Chef")
+              .Replace("Download/Upload Game", "VPC Firewall")
+              .Replace("File Transfer", "VPC Firewall");
 
     // Fired whenever a quest is completed or progress is loaded (quest panel listens to this)
     public event Action OnQuestsChanged;
@@ -51,6 +60,17 @@ public class QuestManager : MonoBehaviour
     {
         if (Instance != null && Instance != this) { enabled = false; return; }   // duplicate copy is removed by PersistentRoot
         Instance = this;
+
+        // wire game opens algorithm chef and harness game is required as the final 25 percent quest
+        foreach (Quest q in quests)
+        {
+            if (q.questName == "Wire Game" && (string.IsNullOrEmpty(q.sceneName) || q.sceneName == "WireGame")) q.sceneName = "AlgorithmChef";
+            if (q.questName == "Harness Game")
+            {
+                q.optional = false;
+                q.unlockAfterOthers = true;
+            }
+        }
 
         foreach (Quest q in quests)
             foreach (QuestCompleteTrigger t in q.triggers)

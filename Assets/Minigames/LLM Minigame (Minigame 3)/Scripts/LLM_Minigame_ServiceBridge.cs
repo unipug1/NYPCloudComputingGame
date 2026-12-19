@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -269,8 +269,8 @@ public class LLM_Minigame_ServiceBridge : MonoBehaviour
         {
             list.Add(new LLM_Minigame_PresetOption
             {
-                summaryText = "Clue: Ray Note",
-                fullDialogue = "I found Ray's Server Pass Note showing he accidentally locked himself out while rushing. He sent me to reboot BYTE inside."
+                summaryText = "Clue: Wei Li Note",
+                fullDialogue = "I found Wei Li's Server Pass Note showing he accidentally locked himself out while rushing. He sent me to reboot BYTE inside."
             });
         }
         if (CampusClueSystem.HasClue(CampusClueSystem.ClueTrafficChart))
@@ -295,7 +295,7 @@ public class LLM_Minigame_ServiceBridge : MonoBehaviour
 
         LLM_Minigame_PresetOption[] fallback =
         {
-            new LLM_Minigame_PresetOption { summaryText = "Help BYTE", fullDialogue = "Ray the Server Admin sent me, BYTE crashed in the Traffic Storm and needs a reboot." },
+            new LLM_Minigame_PresetOption { summaryText = "Help BYTE", fullDialogue = "Wei Li the Server Admin sent me, BYTE crashed in the Traffic Storm and needs a reboot." },
             new LLM_Minigame_PresetOption { summaryText = "Tour Guide", fullDialogue = "Yes, our tour guide said we could ask you for a quick look inside!" },
             new LLM_Minigame_PresetOption { summaryText = "Looks Cool", fullDialogue = "Neither, Sir, the glowing servers just look really cool and I wanted to see them." }
         };

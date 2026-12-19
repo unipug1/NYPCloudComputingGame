@@ -27,7 +27,7 @@ public class FirebaseService : MonoBehaviour
 
     public const string Refused = "Server refused the request (check Firestore rules).";
 
-    public bool IsConfigured => !string.IsNullOrWhiteSpace(projectId) && !string.IsNullOrWhiteSpace(webApiKey);
+    public bool IsConfigured => !SiteLock.Blocked && !string.IsNullOrWhiteSpace(projectId) && !string.IsNullOrWhiteSpace(webApiKey);   // copies on other sites get no database
 
     void Awake()
     {
@@ -36,6 +36,7 @@ public class FirebaseService : MonoBehaviour
     }
 
     string Base => $"https://firestore.googleapis.com/v1/projects/{projectId.Trim()}/databases/(default)/documents/{collection}";
+    string BaseFor(string coll) => $"https://firestore.googleapis.com/v1/projects/{projectId.Trim()}/databases/(default)/documents/{coll}";
 
     public static string DocId(string email)
     {
@@ -50,7 +51,33 @@ public class FirebaseService : MonoBehaviour
 
     // ------------------------------------------------------------ sign up
     // callback(error) - error is null on success
-    public void SignUp(string name, string email, string salt, string hash, Action<string> callback) => StartCoroutine(SignUpRoutine(name, email, salt, hash, callback));
+    public void SignUp(string name, string email, string salt, string hash, Action<string> callback) => SignUp(name, email, salt, hash, null, callback);
+    public void SignUp(string name, string email, string salt, string hash, string phone, Action<string> callback)
+    {
+        if (SiteLock.Blocked) { callback?.Invoke("Not available on this site."); return; }
+        StartCoroutine(SignUpRoutine(name, email, salt, hash, err =>
+        {
+            if (err == null && !string.IsNullOrEmpty(phone)) StartCoroutine(SaveContact(email, phone));
+            callback(err);
+        }));
+    }
+
+    // the phone number goes in its own record (contacts/<email hash>) that only QC admins can read:
+    // the player record has to be readable for logging in, the phone number doesn't
+    IEnumerator SaveContact(string email, string phone)
+    {
+        string url = $"{BaseFor("contacts")}?documentId={DocId(email)}&key={webApiKey.Trim()}";
+        string body = "{\"fields\":{" +
+                      "\"phone\":{\"stringValue\":" + Json(phone) + "}," +
+                      "\"updatedAt\":{\"timestampValue\":\"" + DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ") + "\"}" +
+                      "}}";
+        using (var req = Request(url, "POST", body))
+        {
+            yield return req.SendWebRequest();
+            if (req.result != UnityWebRequest.Result.Success && req.responseCode != 409)
+                Debug.LogWarning("[Firebase] Couldn't save the phone number (publish the new Firestore rules: contacts): " + NetError(req));
+        }
+    }
 
     IEnumerator SignUpRoutine(string name, string email, string salt, string hash, Action<string> callback)
     {
@@ -91,7 +118,11 @@ public class FirebaseService : MonoBehaviour
 
     // ------------------------------------------------------------ login
     // checks the password against the saved hash. callback(error, name, completedQuests, salt, hash)
-    public void Login(string email, string password, Action<string, string, List<string>, string, string> callback) => StartCoroutine(LoginRoutine(email, password, callback));
+    public void Login(string email, string password, Action<string, string, List<string>, string, string> callback)
+    {
+        if (SiteLock.Blocked) { callback?.Invoke("Not available on this site.", null, null, null, null); return; }
+        StartCoroutine(LoginRoutine(email, password, callback));
+    }
 
     const string WRONG = "Wrong email or password.";
 
@@ -116,7 +147,7 @@ public class FirebaseService : MonoBehaviour
 
     // ------------------------------------------------------------ login record (QC)
     // lastLogin = server time, loginCount + 1. Called after every successful login / sign-up. Best effort.
-    public void RecordLogin(string email) => StartCoroutine(RecordLoginRoutine(email));
+    public void RecordLogin(string email) { if (!SiteLock.Blocked) StartCoroutine(RecordLoginRoutine(email)); }
 
     IEnumerator RecordLoginRoutine(string email)
     {
@@ -134,7 +165,28 @@ public class FirebaseService : MonoBehaviour
     }
 
     // ------------------------------------------------------------ progress
-    public void SaveProgress(string email, List<string> done) => StartCoroutine(SaveRoutine(email, done));
+    // One save at a time, newest list wins: saves sent together could arrive out of order and an older
+    // list overwrote a newer one (e.g. two quests finished at once).
+    string queuedEmail; List<string> queuedDone; bool saving;
+
+    public void SaveProgress(string email, List<string> done)
+    {
+        if (SiteLock.Blocked) return;
+        queuedEmail = email; queuedDone = new List<string>(done);
+        if (!saving) StartCoroutine(SaveQueue());
+    }
+
+    IEnumerator SaveQueue()
+    {
+        saving = true;
+        while (queuedDone != null)
+        {
+            var email = queuedEmail; var done = queuedDone;
+            queuedEmail = null; queuedDone = null;
+            yield return SaveRoutine(email, done);
+        }
+        saving = false;
+    }
 
     IEnumerator SaveRoutine(string email, List<string> done)
     {
@@ -145,11 +197,38 @@ public class FirebaseService : MonoBehaviour
                       "\"done\":{\"arrayValue\":{\"values\":[" + vals + "]}}," +
                       "\"updatedAt\":{\"timestampValue\":\"" + DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ") + "\"}" +
                       "}}";
+        bool ok = false; long code = 0;
         using (var req = Request(url, "PATCH", body))
         {
             yield return req.SendWebRequest();
-            if (req.result != UnityWebRequest.Result.Success)
-                Debug.LogWarning("[Firebase] Couldn't save progress: " + NetError(req));
+            ok = req.result == UnityWebRequest.Result.Success;
+            code = req.responseCode;
+            if (!ok) Debug.LogWarning("[Firebase] Couldn't save progress (" + code + "): " + req.downloadHandler?.text);
+        }
+        if (ok || code == 0) yield break;     // saved, or offline (the device copy is kept)
+
+        // The account's record is missing online (the database was reset, or the account was made while
+        // Firebase refused it): saving progress can't create a record, so rebuild it from this device's copy
+        // of the account (name, email, salt + hash - never the password) and save again.
+        var acc = AccountManager.Current;
+        if (acc == null || string.IsNullOrEmpty(acc.hash) || !string.Equals(acc.email, email.Trim().ToLowerInvariant())) yield break;
+        bool missing;
+        using (var get = Request($"{Base}/{DocId(email)}?key={webApiKey.Trim()}", "GET", null))
+        {
+            yield return get.SendWebRequest();
+            missing = get.responseCode == 404;
+        }
+        if (!missing) yield break;
+        string err = "x";
+        yield return SignUpRoutine(acc.name, acc.email, acc.salt, acc.hash, e => err = e);
+        if (err != null) { Debug.LogWarning("[Firebase] Couldn't recreate the account record: " + err); yield break; }
+        Debug.Log("[Firebase] Recreated the missing account record for " + acc.email + " - saving progress again");
+        RecordLogin(acc.email);
+        using (var again = Request(url, "PATCH", body))
+        {
+            yield return again.SendWebRequest();
+            if (again.result != UnityWebRequest.Result.Success)
+                Debug.LogWarning("[Firebase] Still couldn't save progress: " + NetError(again));
         }
     }
 

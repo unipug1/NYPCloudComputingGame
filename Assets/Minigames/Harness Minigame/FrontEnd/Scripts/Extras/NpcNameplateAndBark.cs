@@ -73,13 +73,13 @@ public class NpcNameplateAndBark : MonoBehaviour
 
     static string CleanNpcDisplayName(string parentObjName, string rawText)
     {
-        if (parentObjName == "Station - Wire Game") return "Network Technician";
-        if (parentObjName == "Station - File Transfer") return "Archie";
+        if (parentObjName == "Station - Wire Game") return "Ada";
+        if (parentObjName == "Station - File Transfer") return "Denni";
         if (parentObjName == "Station - Harness Game") return "Pixel";
-        if (parentObjName == "NPC 1 - Server Admin") return "Ray";
+        if (parentObjName == "NPC 1 - Server Admin") return "Wei Li";
         if (parentObjName == "NPC 2 - AI Assistant") return "BYTE";
         if (parentObjName == "NPC 3 - Mr. Tan") return "Mr. Tan";
-        if (parentObjName == "NPC - Lobby Guide") return "Nimbus";
+        if (parentObjName == "NPC - Lobby Guide") return "Bez";
 
         if (string.IsNullOrEmpty(rawText)) return "";
         int paren = rawText.IndexOf('(');

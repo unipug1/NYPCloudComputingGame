@@ -26,6 +26,13 @@ public class MinimapManager : MonoBehaviour
     private int activeRoomIndex = 0;
     private bool isDragging = false;
 
+    // the room shown on the big map: the camera fits it and can't drift into empty space or zoom out past it
+    Bounds view;
+    bool hasView;
+    float fitSize, minSize = 3f;
+    float lastPinch = -1f;
+    static readonly Color EmptyColor = new Color32(20, 27, 46, 255);   // outside the map = panel navy, not grey
+
     private void Start()
     {
         mapUIPanel.SetActive(false); // hide map by default
@@ -43,8 +50,58 @@ public class MinimapManager : MonoBehaviour
         // Only process map movement if the map is open
         if (mapUIPanel.activeSelf && minimapRect != null)
         {
-            HandleMapDragging();
+            if (!HandlePinch()) HandleMapDragging();
+            HandleWheel();
         }
+    }
+
+    // mouse wheel over the map: zoom in/out around the room
+    void HandleWheel()
+    {
+        var m = Mouse.current;
+        if (m == null || minimapCamera == null) return;
+        float s = m.scroll.ReadValue().y;
+        if (Mathf.Abs(s) < 0.01f) return;
+        if (!RectTransformUtility.RectangleContainsScreenPoint(minimapRect, m.position.ReadValue(), null)) return;
+        SetZoom(minimapCamera.orthographicSize * (s > 0 ? 0.88f : 1.0f / 0.88f));
+    }
+
+    // phones: two fingers pinch to zoom, one finger drags
+    bool HandlePinch()
+    {
+        var ts = Touchscreen.current;
+        if (ts == null || minimapCamera == null) return false;
+        int down = 0; Vector2 a = default, b = default;
+        foreach (var t in ts.touches)
+        {
+            if (!t.press.isPressed) continue;
+            if (down == 0) a = t.position.ReadValue(); else if (down == 1) b = t.position.ReadValue();
+            down++;
+        }
+        if (down < 2) { lastPinch = -1f; return false; }
+        float d = Vector2.Distance(a, b);
+        if (lastPinch > 0f && d > 1f) SetZoom(minimapCamera.orthographicSize * lastPinch / d);
+        lastPinch = d;
+        isDragging = false;
+        return true;
+    }
+
+    void SetZoom(float size)
+    {
+        float max = hasView ? fitSize : (allRooms.Count > 0 && allRooms[activeRoomIndex] != null ? allRooms[activeRoomIndex].maxZoom : 30f);
+        minimapCamera.orthographicSize = Mathf.Clamp(size, minSize, Mathf.Max(minSize, max));
+        ClampToView();
+    }
+
+    // keep the camera inside the room (at full zoom-out the whole room is centred)
+    void ClampToView()
+    {
+        if (!hasView || minimapCamera == null) return;
+        float h = minimapCamera.orthographicSize, w = h * minimapCamera.aspect;
+        var p = minimapCamera.transform.position;
+        p.x = view.size.x * 0.5f <= w ? view.center.x : Mathf.Clamp(p.x, view.min.x + w, view.max.x - w);
+        p.y = view.size.y * 0.5f <= h ? view.center.y : Mathf.Clamp(p.y, view.min.y + h, view.max.y - h);
+        minimapCamera.transform.position = p;
     }
 
     // M key and the phone MAP button
@@ -61,8 +118,17 @@ public class MinimapManager : MonoBehaviour
 
     public bool MapOpen => mapUIPanel != null && mapUIPanel.activeSelf;
 
+    // room buttons on the big map (MapPanelStyle)
+    public int ShownRoom => activeRoomIndex;
+    public void ShowRoom(int index)
+    {
+        FocusCameraOnRoom(index);
+        if (roomDropdown != null && index >= 0 && index < allRooms.Count) roomDropdown.SetValueWithoutNotify(index);
+    }
+
     private void HandleMapDragging()
     {
+        if (Mouse.current == null) return;
         Vector2 mousePosition = Mouse.current.position.ReadValue();
 
         // check if mouse is inside rect transform boundaries
@@ -108,6 +174,7 @@ public class MinimapManager : MonoBehaviour
         newPos.y = Mathf.Clamp(newPos.y, worldMin.y, worldMax.y);
 
         minimapCamera.transform.position = newPos;
+        ClampToView();
     }
 
     void SetupDropdown()
@@ -157,7 +224,28 @@ public class MinimapManager : MonoBehaviour
         RoomData targetRoom = allRooms[index];
 
         if (targetRoom == null || minimapCamera == null) return;
+        activeRoomIndex = index;
+        minimapCamera.backgroundColor = EmptyColor;
 
+        // fit the camera to the room's floor (MapZone bounds), so only that room fills the map
+        MapZone zone = null;
+        foreach (var z in MapZone.All)
+            if (z != null && (z.minimapRoom == targetRoom || z.gameObject == targetRoom.gameObject)) { zone = z; break; }
+        if (zone != null && zone.bounds.size.sqrMagnitude > 0.01f)
+        {
+            view = zone.bounds;
+            view.Expand(new Vector3(2f, 2f, 0f));                       // a little margin around the walls
+            float aspect = Mathf.Max(0.1f, minimapCamera.aspect);
+            fitSize = Mathf.Max(view.extents.y, view.extents.x / aspect);
+            minSize = Mathf.Max(2.5f, fitSize * 0.25f);
+            hasView = true;
+            var c = view.center; c.z = minimapCamera.transform.position.z;
+            minimapCamera.transform.position = c;
+            minimapCamera.orthographicSize = fitSize;
+            return;
+        }
+
+        hasView = false;
         Vector3 targetPosition = targetRoom.cameraPosition;
 
         // Preserve the camera's current Z position.
@@ -174,21 +262,7 @@ public class MinimapManager : MonoBehaviour
     }
 
 
-    // zoom in button
-    public void ZoomIn()
-    {
-        RoomData activeRoom = allRooms[activeRoomIndex];
-        minimapCamera.orthographicSize =
-            Mathf.Max(minimapCamera.orthographicSize - zoomStep,
-            activeRoom.minZoom);
-    }
-
-    // zoom out button
-    public void ZoomOut()
-    {
-        RoomData activeRoom = allRooms[activeRoomIndex];
-        minimapCamera.orthographicSize =
-            Mathf.Min(minimapCamera.orthographicSize + zoomStep,
-            activeRoom.maxZoom);
-    }
+    // zoom in / out buttons (also mouse wheel and pinch) - never further out than the whole room
+    public void ZoomIn() { if (minimapCamera != null) SetZoom(minimapCamera.orthographicSize * 0.8f); }
+    public void ZoomOut() { if (minimapCamera != null) SetZoom(minimapCamera.orthographicSize / 0.8f); }
 }

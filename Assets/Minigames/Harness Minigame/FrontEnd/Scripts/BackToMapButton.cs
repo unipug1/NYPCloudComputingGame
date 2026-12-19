@@ -19,5 +19,16 @@ public class BackToMapButton : MonoBehaviour
         if (button != null) button.SetActive(nav != null && scene != nav.mapSceneName && System.Array.IndexOf(hideInScenes, scene) < 0);
     }
 
-    public void Click() => QuestNavigator.ExitToMap();
+    // ask the player to confirm before leaving any minigame back to the map
+    public void Click()
+    {
+        if (OHPopup.IsOpen) return;
+        OHPopup.Ask(
+            "ARE YOU SURE?",
+            "Leave this minigame and head back to the map?\n\nAny unfinished progress in here won't be saved.",
+            "Yes, go back",
+            "Stay",
+            () => QuestNavigator.ExitToMap(),
+            null);
+    }
 }

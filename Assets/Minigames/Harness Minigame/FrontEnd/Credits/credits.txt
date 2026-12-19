@@ -17,11 +17,14 @@ Designed and developed the Harness Game</size>
 <size=85%>Conceived the LLM minigame and designed its UI and artwork
 Programmed the AI conversation system, API integration and UI animations
 Wrote the AI system prompt and behaviour rules
-Designed and programmed the NPC dialogue system</size>
+Designed and programmed the NPC dialogue system
+Story cutscenes, clues and the pixel-art HUD overhaul
+Audio mixer, mobile layout polish and LLM minigame UI revamp</size>
 
 <color=#FFD25A><b>Pushkal</b></color>
-<color=#9DB4E0>API Developer</color>
-<size=85%>Built the API connection behind the LLM minigame</size>
+<color=#9DB4E0>API Developer & SUMO Creator</color>
+<size=85%>Built the API connection behind the LLM minigame
+With his team, created SUMO, the AI website builder used in the Harness Game</size>
 
 <color=#FFD25A><b>Zongrong</b></color>
 <color=#9DB4E0>Gameplay Programmer</color>
@@ -47,7 +50,7 @@ Designed the credits screen</size>
 <color=#9DB4E0>UI & Character Artist</color>
 <size=85%>Created the UI assets, home screen and credits screen
 Created the NPC character assets
-Co-designed the map layout</size>
+Designed the map layout</size>
 
 <color=#FFD25A><b>Bez</b></color>
 <color=#9DB4E0>Map Designer</color>

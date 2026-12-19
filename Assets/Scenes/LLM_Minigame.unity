@@ -13163,9 +13163,9 @@ MonoBehaviour:
   screenFader: {fileID: 1172009921}
   telemetry: {fileID: 1986164219}
   maxAttempts: 5
-  gainMultiplier: 1.5
-  minGain: 15
-  lossMultiplier: 0.5
+  gainMultiplier: 1.2
+  minGain: 10
+  lossMultiplier: 0.75
   noDeadEndBeforeTurn: 4
 --- !u!4 &1986164215
 Transform:

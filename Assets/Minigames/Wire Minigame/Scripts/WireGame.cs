@@ -7,7 +7,7 @@ using UnityEngine.UI;
 // Wire Game (same pixel look as File Transfer).
 // The Traffic Storm yanked 4 cables out of the server rack. Drag each loose cable to the port with the same colour
 // (or tap a cable, then tap a port). Every cable you plug in explains in 1 sentence what that connection does.
-// Then one Level 1 question (wrong -> hint, try again) and the quest is done.
+// Then one Level 1 question, picked at random from OHContent.WireQuestions (wrong -> hint, try again), and the quest is done.
 // Scene + setup: Tools > Wire Game > Build Wire Game Scene.
 public class WireGame : MonoBehaviour
 {
@@ -187,7 +187,7 @@ public class WireGame : MonoBehaviour
         infoTitle.text = "SERVER BACK ONLINE!";
         infoText.text = "All 4 cables are in - data can flow again.";
         yield return new WaitForSeconds(1.2f);
-        Quiz(OHContent.MoreLevel1Questions[3]);
+        Quiz(OHContent.RandomWireQuestion());       // random from OHContent.WireQuestions
     }
 
     // ================================================================ final question

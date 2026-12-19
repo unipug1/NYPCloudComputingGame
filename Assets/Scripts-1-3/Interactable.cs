@@ -15,7 +15,17 @@ public class Interactable : MonoBehaviour
 
     private bool hasInteracted;
 
-    public string Prompt => prompt;
+    public string Prompt
+    {
+        get
+        {
+            // show plain talk prompt for key quest npcs instead of start minigame labels
+            if (GetComponent<QuestNpcState>() != null || GetComponent<MinigameLauncher>() != null
+                || (dialogueTrigger != null && !string.IsNullOrEmpty(prompt) && prompt.StartsWith("Start ", System.StringComparison.OrdinalIgnoreCase)))
+                return "Talk";
+            return prompt;
+        }
+    }
     public Collider2D InteractionArea => interactionArea;
     public UnityEvent OnInteract => onInteract;
     public void ClearDialogueTrigger() { dialogueTrigger = null; }

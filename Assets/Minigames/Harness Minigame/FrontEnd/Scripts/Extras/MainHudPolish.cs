@@ -448,10 +448,14 @@ public class MainHudPolish : MonoBehaviour
         goToNimbusLabel = go.GetComponentInChildren<TMP_Text>(true);
         if (goToNimbusLabel == null)
         {
-            goToNimbusLabel = OHPopup.Text("Label", goToNimbusBtn, "GO TO NIMBUS", 28, new Color32(255, 224, 110, 255), TextAlignmentOptions.Center);
+            goToNimbusLabel = OHPopup.Text("Label", goToNimbusBtn, "GO TO BEZ", 28, new Color32(255, 224, 110, 255), TextAlignmentOptions.Center);
             OHPopup.Place(goToNimbusLabel.rectTransform, Vector2.zero, Vector2.one, new Vector2(12f, 6f), new Vector2(-12f, -6f));
             goToNimbusLabel.fontStyle = FontStyles.Bold;
             goToNimbusLabel.raycastTarget = false;
+        }
+        else
+        {
+            goToNimbusLabel.text = "GO TO BEZ";
         }
 
         go.SetActive(false);
@@ -551,8 +555,9 @@ public class MainHudPolish : MonoBehaviour
         bool dialogueOpen = DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning;
         bool mapOpen = PauseMenu.MapOpen;
         bool popupOpen = OHPopup.IsOpen;
+        bool transitioning = ScreenFader.IsTransitioning;
 
-        bool hideAllHud = homeOpen || dialogueOpen || mapOpen || popupOpen;
+        bool hideAllHud = homeOpen || dialogueOpen || mapOpen || popupOpen || transitioning;
         bool mobile = MobileControls.IsMobileActive;
         Vector4 safePad = GetSafeAreaPadding(mobile);
 

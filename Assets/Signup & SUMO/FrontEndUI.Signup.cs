@@ -21,9 +21,14 @@ public partial class FrontEndUI
         CheckSignupPrompt();
     }
 
+    // Guests used to get "SAVE YOUR PROGRESS" after a quest and "CLAIM YOUR REWARD" at the end. Turned off
+    // (playtest feedback): the official game has no guests, and the demo shouldn't interrupt the story.
+    const bool PromptGuestsToSignUp = false;
+
     // guests only, only on the map, once per milestone
     void CheckSignupPrompt()
     {
+        if (!PromptGuestsToSignUp) return;
         if (AccountManager.LoggedIn || !startedThisSession || frontEndRoot.activeSelf || !InMap()) return;
         var qm = QuestManager.Instance;
         if (qm == null || askToSignUpAfter == null || askToSignUpAfter.Length == 0) return;
@@ -54,7 +59,7 @@ public partial class FrontEndUI
     {
         inGamePopup = true;
         signupRequired = required;
-        SetSkipButtons(!required);
+        SetSkipButtons(!required && BuildFlavor.Demo);   // official release: no "Maybe later"
         frontEndRoot.SetActive(true);
         if (homeBackground) homeBackground.SetActive(false);   // show the game behind the dimmed pop-up
         if (signupTitle) signupTitle.text = title;
@@ -118,14 +123,19 @@ public partial class FrontEndUI
         if (busy) return;
         string name = signupName.text.Trim(), email = signupEmail.text.Trim();
         string password = signupPassword != null ? signupPassword.text : "";
-        if (name.Length == 0) { signupError.text = "Please enter your name."; return; }
-        if (!AccountManager.ValidEmail(email)) { signupError.text = "Please enter a valid email."; return; }
+        string phone = signupPhone != null ? AccountManager.CleanPhone(signupPhone.text) : "";
+        if (name.Length == 0 && email.Length == 0 && string.IsNullOrEmpty(password))
+        { signupError.text = "Please fill in your name, email and password (*)."; Focus(signupName); return; }
+        if (name.Length == 0) { signupError.text = "Please enter your name."; Focus(signupName); return; }
+        if (email.Length == 0) { signupError.text = "Please enter your email."; Focus(signupEmail); return; }
+        if (!AccountManager.ValidEmail(email)) { signupError.text = "Please enter a valid email."; Focus(signupEmail); return; }
         var pwErr = AccountManager.CheckPassword(password);
-        if (pwErr != null) { signupError.text = pwErr; return; }
+        if (pwErr != null) { signupError.text = pwErr; Focus(signupPassword); return; }
+        if (phone == null) { signupError.text = "That phone number doesn't look right (e.g. 9123 4567) - or leave it empty."; Focus(signupPhone); return; }
 
         if (Fb == null)                         // no Firebase set up yet: device only
         {
-            var err = AccountManager.SignUp(name, email, password);
+            var err = AccountManager.SignUp(name, email, password, phone);
             if (err != null) { signupError.text = err; return; }
             SignedUp();
             return;
@@ -133,14 +143,14 @@ public partial class FrontEndUI
 
         busy = true; signupError.text = "Creating your account...";
         string salt = AccountManager.NewSalt(), hash = AccountManager.HashPassword(password, salt);
-        Fb.SignUp(name, email, salt, hash, err =>
+        Fb.SignUp(name, email, salt, hash, phone, err =>
         {
             busy = false;
             if (err == FirebaseService.Refused)
             {
                 // Firestore rules don't accept the password fields yet: keep the account on this device for now
                 Debug.LogWarning("[Signup] Firebase refused the new account (update the Firestore rules - see Assets/Signup & SUMO/README.md). Saved on this device only.");
-                var localErr = AccountManager.SignUp(name, email, password);
+                var localErr = AccountManager.SignUp(name, email, password, phone);
                 if (localErr != null) { signupError.text = localErr; return; }
                 SignedUp();
                 return;
@@ -151,6 +161,8 @@ public partial class FrontEndUI
             SignedUp();
         });
     }
+
+    static void Focus(TMP_InputField f) { if (f != null) { f.Select(); f.ActivateInputField(); } }
 
     // ---------------- after signing up: keep playing, or hand the game to the next visitor ----------------
     void SignedUp()

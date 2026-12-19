@@ -6,100 +6,210 @@ using UnityEngine.EventSystems;
 using UnityEditor;
 using UnityEditor.Events;
 using UnityEditor.SceneManagement;
+using UnityEngine.SceneManagement;
 using TMPro;
 
-// Builds the whole "Rebuild the Booth Page" mini-game UI, with every button already wired.
-//   Tools > Harness > Rebuild Harness scene (all buttons wired)   <- use this one
-// The pack folder is found automatically (wherever HarnessMinigame.cs lives).
+// builds the revamped pixel art harness minigame scene with centered pivots and cloned dialogue manager
 public static class HarnessUIBuilder
 {
     const string SCENE = "Assets/Scenes/Harness_Minigame.unity";
+    const string MAIN_SCENE = "Assets/Scenes/newmap.unity";
     const string OLD_PREFIX = "OLD ";
 
-    // folder that holds Scenes/, Buttons/, Resources/ ... (parent of Scripts/)
-    static string root;
-    static string ROOT
-    {
-        get
-        {
-            if (root != null) return root;
-            foreach (var g in AssetDatabase.FindAssets("HarnessMinigame t:MonoScript"))
-            {
-                var p = AssetDatabase.GUIDToAssetPath(g);
-                if (!p.EndsWith("/HarnessMinigame.cs")) continue;
-                var scripts = System.IO.Path.GetDirectoryName(p).Replace('\\', '/');      // .../HarnessMinigame/Scripts
-                root = System.IO.Path.GetDirectoryName(scripts).Replace('\\', '/') + "/";  // .../HarnessMinigame/
-                return root;
-            }
-            root = "Assets/HarnessMinigame/";
-            return root;
-        }
-    }
+    static readonly Color Navy = Hex("#141B2E");
+    static readonly Color Cream = Hex("#FBF6E9");
+    static readonly Color Ink = Hex("#1A2238");
+    static readonly Color Amber = Hex("#F5C04A");
+    static readonly Color Emerald = Hex("#3DDC97");
+    static readonly Color Red = Hex("#E8505B");
+    static readonly Color Cyan = Hex("#7AD0FF");
+    static readonly Color Muted = Hex("#AEB8DA");
 
-    // ---------------------------------------------------------------- import settings
+    static TMP_FontAsset headFont;
+    static TMP_FontAsset bodyFont;
+
     [MenuItem("Tools/Harness/1. Fix Import Settings")]
     public static void FixImportSettings()
     {
+        string folder = "Assets/Resources/HarnessUI";
+        if (!AssetDatabase.IsValidFolder(folder)) return;
+
         int changed = 0;
-        foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { ROOT.TrimEnd('/') }))
+        foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { folder }))
         {
-            var path = AssetDatabase.GUIDToAssetPath(guid);
+            string path = AssetDatabase.GUIDToAssetPath(guid);
             var ti = AssetImporter.GetAtPath(path) as TextureImporter;
             if (ti == null) continue;
-            // full-screen backgrounds must be ONE sprite (if they get sliced, the panel shows only a strip)
-            bool background = path.Contains("/Scenes/") || path.Contains("/Scenes_NoText/");
-            bool modeOk = !background || ti.spriteImportMode == SpriteImportMode.Single;
-            if (modeOk && ti.textureType == TextureImporterType.Sprite && ti.filterMode == FilterMode.Point &&
-                ti.textureCompression == TextureImporterCompression.Uncompressed && !ti.mipmapEnabled) continue;
+
             ti.textureType = TextureImporterType.Sprite;
-            if (background || ti.spriteImportMode == SpriteImportMode.None) ti.spriteImportMode = SpriteImportMode.Single;
+            ti.spriteImportMode = SpriteImportMode.Single;
             ti.filterMode = FilterMode.Point;
             ti.textureCompression = TextureImporterCompression.Uncompressed;
             ti.mipmapEnabled = false;
-            ti.maxTextureSize = 2048;
+            ti.spritePixelsPerUnit = 16;
+
+            // configure crisp 9 slice borders matching our aseprite sprite frames
+            string fn = System.IO.Path.GetFileNameWithoutExtension(path);
+            if (fn == "harness_browser_frame") ti.spriteBorder = new Vector4(12, 10, 12, 16);
+            else if (fn == "harness_phone_bezel") ti.spriteBorder = new Vector4(10, 16, 10, 16);
+            else if (fn == "harness_panel_dark") ti.spriteBorder = new Vector4(10, 10, 10, 10);
+            else if (fn.StartsWith("harness_card_")) ti.spriteBorder = new Vector4(8, 8, 8, 8);
+            else if (fn.StartsWith("harness_btn_") || fn == "harness_pill_header") ti.spriteBorder = new Vector4(8, 6, 8, 6);
+
             ti.SaveAndReimport();
             changed++;
         }
-        Debug.Log("[Harness] Import settings checked (" + changed + " fixed). Folder: " + ROOT);
+        Debug.Log("[Harness] Imported " + changed + " custom HarnessUI pixel sprites.");
     }
 
-    // ---------------------------------------------------------------- rebuild the Harness scene
     [MenuItem("Tools/Harness/Rebuild Harness scene (all buttons wired)")]
     public static void RebuildScene()
     {
-        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-        EditorSceneManager.OpenScene(SCENE);
+        if (EditorApplication.isPlaying) EditorApplication.isPlaying = false;
+        EditorSceneManager.OpenScene(SCENE, OpenSceneMode.Single);
         FixImportSettings();
 
-        // keep the website link if one was already typed in
         string url = null;
         foreach (var old in Object.FindObjectsByType<HarnessMinigame>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
             if (!string.IsNullOrEmpty(old.websiteUrl) && !old.websiteUrl.Contains("your-friends-site")) url = old.websiteUrl;
             var top = old.transform.root.gameObject;
-            if (top.name == "HarnessCanvas") { Object.DestroyImmediate(top); continue; }   // our previous build: replace it
+            if (top.name == "HarnessCanvas") { Object.DestroyImmediate(top); continue; }
             if (!top.name.StartsWith(OLD_PREFIX)) top.name = OLD_PREFIX + top.name + " (safe to delete)";
-            top.SetActive(false);                                                            // your hand-made one: kept, but switched off
+            top.SetActive(false);
         }
+
+        // remove any previous dialogue canvas or manager before cloning a fresh copy from newmap
+        var oldDlg = GameObject.Find("DialogueCanvas");
+        if (oldDlg != null) Object.DestroyImmediate(oldDlg);
+        foreach (var oldDm in Object.FindObjectsByType<DialogueManager>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            Object.DestroyImmediate(oldDm.gameObject);
 
         var hm = Build();
         if (url != null) hm.websiteUrl = url;
+        var scene = EditorSceneManager.GetActiveScene();
+        CloneOriginalDialogueFromMainScene(scene);
         EditorUtility.SetDirty(hm);
 
-        var scene = EditorSceneManager.GetActiveScene();
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
         Selection.activeGameObject = hm.gameObject;
-        Debug.Log("[Harness] Harness scene rebuilt and saved. Press Play to test.");
+        Debug.Log("[Harness] Revamped Harness scene rebuilt and saved with original DialogueManager.");
     }
 
-    // ---------------------------------------------------------------- build
+    // clones the exact original dialoguemanager and ui root from newmap and remaps all ui references
+    static void CloneOriginalDialogueFromMainScene(Scene targetScene)
+    {
+        Scene mainScene = EditorSceneManager.OpenScene(MAIN_SCENE, OpenSceneMode.Additive);
+        try
+        {
+            DialogueManager srcDm = null;
+            foreach (var root in mainScene.GetRootGameObjects())
+            {
+                srcDm = root.GetComponentInChildren<DialogueManager>(true);
+                if (srcDm != null) break;
+            }
+            if (srcDm == null)
+            {
+                Debug.LogWarning("[Harness] Could not find DialogueManager in newmap.unity.");
+                return;
+            }
+
+            var srcSo = new SerializedObject(srcDm);
+            var srcCinComp = srcSo.FindProperty("cinematicRootRect").objectReferenceValue as Component;
+            if (srcCinComp == null) return;
+            Transform srcUiRoot = srcCinComp.transform;
+
+            var dlgCanvasGo = new GameObject("DialogueCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            SceneManager.MoveGameObjectToScene(dlgCanvasGo, targetScene);
+            var c = dlgCanvasGo.GetComponent<Canvas>();
+            c.renderMode = RenderMode.ScreenSpaceOverlay;
+            c.sortingOrder = 50;
+            var sc = dlgCanvasGo.GetComponent<CanvasScaler>();
+            sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            sc.referenceResolution = new Vector2(1920f, 1080f);
+            sc.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            sc.matchWidthOrHeight = 0.5f;
+
+            var clonedUiGo = Object.Instantiate(srcUiRoot.gameObject, dlgCanvasGo.transform, false);
+            clonedUiGo.name = srcUiRoot.name;
+
+            var clonedDmGo = Object.Instantiate(srcDm.gameObject);
+            clonedDmGo.name = "DialogueManager";
+            SceneManager.MoveGameObjectToScene(clonedDmGo, targetScene);
+            var clonedDm = clonedDmGo.GetComponent<DialogueManager>();
+
+            var dstSo = new SerializedObject(clonedDm);
+            var iter = dstSo.GetIterator();
+            bool enter = true;
+            while (iter.NextVisible(enter))
+            {
+                enter = false;
+                if (iter.propertyType != SerializedPropertyType.ObjectReference) continue;
+                var val = iter.objectReferenceValue;
+                if (val == null) continue;
+
+                Transform srcT = null;
+                if (val is GameObject go) srcT = go.transform;
+                else if (val is Component comp) srcT = comp.transform;
+                if (srcT == null) continue;
+
+                if (srcT == srcUiRoot || srcT.IsChildOf(srcUiRoot))
+                {
+                    string rel = GetRelativePath(srcUiRoot, srcT);
+                    Transform mapped = string.IsNullOrEmpty(rel) ? clonedUiGo.transform : clonedUiGo.transform.Find(rel);
+                    if (mapped != null)
+                    {
+                        if (val is GameObject) iter.objectReferenceValue = mapped.gameObject;
+                        else iter.objectReferenceValue = mapped.GetComponent(val.GetType());
+                    }
+                }
+            }
+            var hudProp = dstSo.FindProperty("hudElementsToHide");
+            if (hudProp != null) hudProp.ClearArray();
+            dstSo.ApplyModifiedPropertiesWithoutUndo();
+        }
+        finally
+        {
+            EditorSceneManager.CloseScene(mainScene, true);
+        }
+    }
+
+    static string GetRelativePath(Transform root, Transform target)
+    {
+        if (root == target) return "";
+        var parts = new System.Collections.Generic.List<string>();
+        Transform cur = target;
+        while (cur != null && cur != root)
+        {
+            parts.Add(cur.name);
+            cur = cur.parent;
+        }
+        parts.Reverse();
+        return string.Join("/", parts);
+    }
+
     [MenuItem("Tools/Harness/2. Build Minigame UI (into open scene)")]
     public static void BuildMenu() { Build(); }
 
     public static HarnessMinigame Build()
     {
-        // Canvas (below the shared progress bar, which is sort order 10)
+        headFont = Resources.Load<TMP_FontAsset>("OHFont SDF");
+        bodyFont = Resources.Load<TMP_FontAsset>("PixelSkin/PixelifySans SDF");
+        if (bodyFont == null) bodyFont = headFont;
+
+        var sprBrowser = Resources.Load<Sprite>("HarnessUI/harness_browser_frame");
+        var sprBadge503 = Resources.Load<Sprite>("HarnessUI/harness_503_badge");
+        var sprCardNorm = Resources.Load<Sprite>("HarnessUI/harness_card_normal");
+        var sprPhoneBezel = Resources.Load<Sprite>("HarnessUI/harness_phone_bezel");
+        var sprPanelDark = Resources.Load<Sprite>("HarnessUI/harness_panel_dark");
+        var sprPill = Resources.Load<Sprite>("HarnessUI/harness_pill_header");
+        var sprBtnAmber = Resources.Load<Sprite>("HarnessUI/harness_btn_amber");
+        var sprBtnEm = Resources.Load<Sprite>("HarnessUI/harness_btn_emerald");
+        var sprBtnBlue = Resources.Load<Sprite>("HarnessUI/harness_btn_blue");
+        var bgGridTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Minigames/File Transfer Minigame/Sprites/ft_bg_tile.png");
+        var sprScreenEmpty = Resources.Load<Sprite>("Harness/Phone/screen_empty");
+
         var canvasGO = new GameObject("HarnessCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         var canvas = canvasGO.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -116,7 +226,21 @@ public static class HarnessUIBuilder
             if (t != null) es.AddComponent(t); else es.AddComponent<StandaloneInputModule>();
         }
 
-        // Root (keeps a 1920x1080 frame centred on any screen)
+        // open blueprint tiled grid matching vpc firewall and the pixel theme
+        var bgGo = new GameObject("TiledBg", typeof(RectTransform), typeof(RawImage));
+        bgGo.transform.SetParent(canvasGO.transform, false);
+        Fill((RectTransform)bgGo.transform, 0, 0, 0, 0);
+        var bgRaw = bgGo.GetComponent<RawImage>();
+        if (bgGridTex != null)
+        {
+            bgGridTex.wrapMode = TextureWrapMode.Repeat;
+            bgRaw.texture = bgGridTex;
+            bgRaw.uvRect = new Rect(0, 0, 22, 13);
+            bgRaw.color = new Color32(185, 200, 235, 255);
+        }
+        else bgRaw.color = Navy;
+        bgRaw.raycastTarget = false;
+
         var rootRT = Rect("HarnessMinigame", canvasGO.transform, 0, 0, 1920, 1080);
         rootRT.anchorMin = rootRT.anchorMax = new Vector2(0.5f, 0.5f);
         rootRT.pivot = new Vector2(0.5f, 0.5f);
@@ -125,187 +249,317 @@ public static class HarnessUIBuilder
         hm.startHidden = false;
         hm.questName = "Harness Game";
 
-        // ===================== 1. STORY =====================
-        var story = Panel("StoryPanel", rootRT, "Scenes/S1_Story_bg.png");
-        Placeholder("NPC_Portrait (put your character here)", story, 96, 832, 144, 144);
-        Text("StoryText", story, 300, 796, 1100, 230, 32, Color.white,
-            "Too many visitors crashed the Open House website, and our booth page went down with it! We open in 10 minutes. The AI website builder can make a new page in seconds, but nobody set up its harness. Can you help?");
-        Btn("Btn_LetsFixIt", story, "Buttons/btn_lets_fix_it", 1440, 928, hm.GoToBuilder);
+        // ===================== 1. STORY SCREEN (503 BROWSER + PIXEL DIALOGUE) =====================
+        var story = EmptyPanel("StoryPanel", rootRT);
+        var browser = SlicedBox("BrowserWindow", story, sprBrowser, 260, 168, 1400, 624, Color.white);
+        hm.storyBrowserRect = browser;
 
-        // ===================== 2-4. BUILDER =====================
-        var builder = Panel("BuilderPanel", rootRT, "Scenes/S2_Builder_bg.png");
-        // x position of card index 0,1,2 (correct card = index 0, shuffled on screen)
-        float[] roleX = { 80, 466, 852 }, briefX = { 466, 80, 852 }, rulesX = { 852, 80, 466 };
-        hm.roleCards = CardRow(builder, "Role", "Builder/role", roleX, 308, hm.SelectRole);
-        hm.briefCards = CardRow(builder, "Brief", "Builder/brief", briefX, 540, hm.SelectBrief);
-        hm.rulesCards = CardRow(builder, "Rules", "Builder/rules", rulesX, 772, hm.SelectRules);
-        hm.generateButton = Btn("Btn_Generate", builder, "Buttons/btn_generate", 80, 940, hm.Generate).gameObject;
-        hm.builderContinueButton = Btn("Btn_ContinueWide", builder, "Buttons/btn_continue_wide", 80, 940, hm.GoToRecap).gameObject;
-        hm.builderContinueButton.SetActive(false);
-        hm.phoneScreen = Img("PhoneScreen", builder, "Resources/Harness/Phone/screen_empty.png", 1476, 184);
-        hm.phoneScreen.raycastTarget = false;
-        var frame = Img("PhoneFrame", builder, "Resources/Harness/Phone/phone_frame.png", 1440, 136);
-        frame.raycastTarget = false;
-        hm.checklistText = Text("Checklist", builder, 1440, 744, 440, 110, 26, Color.white, "");
-        Placeholder("NPC_Portrait (put your character here)", builder, 1352, 922, 64, 64);
-        hm.meiText = Text("NpcText", builder, 1440, 884, 420, 150, 24, Color.white, "");
+        Txt("UrlText", browser, 435, 30, 760, 44, 24, Muted, "openhouse.nyp.edu.sg/sit-booth", bodyFont, TextAlignmentOptions.Left);
 
-        // ===================== 5. RECAP =====================
-        var recap = Panel("RecapPanel", rootRT, "Scenes/S5_Recap_bg.png");
-        Btn("Btn_Continue", recap, "Buttons/btn_continue", 1480, 930, hm.GoToQuiz);
+        var badgeGo = new GameObject("Badge503", typeof(RectTransform), typeof(Image));
+        badgeGo.transform.SetParent(browser, false);
+        var badgeRt = (RectTransform)badgeGo.transform;
+        badgeRt.anchorMin = badgeRt.anchorMax = new Vector2(0.5f, 1f);
+        badgeRt.pivot = new Vector2(0.5f, 0.5f);
+        badgeRt.anchoredPosition = new Vector2(0f, -214f);
+        badgeRt.sizeDelta = new Vector2(168f, 126f);
+        var badgeImg = badgeGo.GetComponent<Image>();
+        badgeImg.sprite = sprBadge503;
+        badgeImg.preserveAspect = true;
+        badgeImg.raycastTarget = false;
+        hm.storyBadgeRect = badgeRt;
 
-        // ===================== 6. QUIZ =====================
-        var quiz = Panel("QuizPanel", rootRT, "Scenes/S6_Quiz_bg.png");
-        hm.answerCards = new Image[3];
-        float[] ansY = { 380, 504, 628 };
-        for (int i = 0; i < 3; i++)
+        Txt("Code503", browser, 100, 294, 1200, 100, 74, Red, "503", headFont, TextAlignmentOptions.Center);
+        Txt("Title503", browser, 100, 408, 1200, 56, 36, Ink, "Service Unavailable", headFont, TextAlignmentOptions.Center);
+        Txt("Sub503", browser, 140, 480, 1120, 96, 30, Hex("#4A5578"),
+            "Traffic Storm overloaded the NYP Open House booth page right before doors open!", bodyFont, TextAlignmentOptions.Center);
+
+        var fixBtn = PixelBtn("Btn_LetsFixIt", story, sprBtnAmber, 710, 845, 500, 92, "LET'S FIX IT  >", 30, Ink, headFont, hm.GoToBuilder);
+        hm.storyFixButtonRect = fixBtn.GetComponent<RectTransform>();
+
+        // ===================== 2. BUILDER SCREEN =====================
+        var builder = EmptyPanel("BuilderPanel", rootRT);
+        var buildBox = SlicedBox("BuilderBoard", builder, sprPanelDark, 64, 142, 1210, 880, Color.white);
+        Txt("BuilderTitle", buildBox, 40, 24, 1130, 52, 28, Amber, "AI WEBSITE BUILDER  -  HARNESS", headFont, TextAlignmentOptions.Center);
+
+        var pRole = SlicedBox("PillRole", buildBox, sprPill, 38, 92, 470, 52, Color.white);
+        Txt("Lbl", pRole, 18, 8, 434, 36, 22, Cream, "1. ROLE: who should the AI be?", bodyFont, TextAlignmentOptions.Left);
+        string[] roleLabels =
         {
-            var b = CardBtn("Answer_" + "ABC"[i], quiz, "Quiz/answer_" + "ABC"[i] + "_normal", 288, ansY[i]);
-            UnityEventTools.AddIntPersistentListener(b.onClick, hm.Answer, i);
-            hm.answerCards[i] = b.image;
-        }
-        hm.explanationText = Text("Explanation", quiz, 288, 760, 960, 100, 28, Hex("#1F2A36"), "");
-        hm.quizContinueButton = Btn("Btn_Continue", quiz, "Buttons/btn_continue", 1272, 856, hm.GoToYourTurn).gameObject;
-        hm.quizContinueButton.SetActive(false);
+            "Web designer for NYP Open House.\nShort, friendly text.",
+            "A dramatic poet",
+            "No role (blank)"
+        };
+        hm.roleCards = MakeTextCardRow(buildBox, "Role", sprCardNorm, new float[] { 38, 422, 806 }, 156, 364, 152, roleLabels, hm.SelectRole);
 
-        // ===================== 7. YOUR TURN =====================
-        var yt = Panel("YourTurnPanel", rootRT, "Scenes/S7_YourTurn_bg.png");
-        float[] fourX = { 80, 340, 600, 860 }, threeX = { 80, 426, 772 };
-        hm.topicCards = CardRow(yt, "Topic", "YourTurn/topic", fourX, 308, hm.SelectTopic);
-        hm.vibeCards = CardRow(yt, "Vibe", "YourTurn/vibe", threeX, 664, hm.SelectVibe);
-        hm.mustCards = CardRow(yt, "Must", "YourTurn/must", fourX, 842, hm.ToggleMust);
-        string[] sw = { "blue", "purple", "red", "green" };
-        float[] swX = { 92, 220, 348, 476 };
+        var pBrief = SlicedBox("PillBrief", buildBox, sprPill, 38, 330, 490, 52, Color.white);
+        Txt("Lbl", pBrief, 18, 8, 454, 36, 22, Cream, "2. BRIEF: what should it make?", bodyFont, TextAlignmentOptions.Left);
+        string[] briefLabels =
+        {
+            "Cloud Club booth page:\nLevel 3, 10am-4pm,\na Find Us button",
+            "\"Make a website\"",
+            "\"Make an online shop\""
+        };
+        hm.briefCards = MakeTextCardRow(buildBox, "Brief", sprCardNorm, new float[] { 422, 38, 806 }, 394, 364, 152, briefLabels, hm.SelectBrief);
+
+        var pRules = SlicedBox("PillRules", buildBox, sprPill, 38, 568, 470, 52, Color.white);
+        Txt("Lbl", pRules, 18, 8, 434, 36, 22, Cream, "3. RULES: style and limits", bodyFont, TextAlignmentOptions.Left);
+        string[] rulesLabels =
+        {
+            "Phone-friendly, NYP blue,\nbig headline, one button",
+            "No rules",
+            "\"As flashy as possible\""
+        };
+        hm.rulesCards = MakeTextCardRow(buildBox, "Rules", sprCardNorm, new float[] { 806, 38, 422 }, 632, 364, 152, rulesLabels, hm.SelectRules);
+
+        hm.generateButton = PixelBtn("Btn_Generate", buildBox, sprBtnAmber, 38, 798, 1132, 66, "GENERATE PREVIEW", 26, Ink, headFont, hm.Generate).gameObject;
+        hm.builderContinueButton = PixelBtn("Btn_ContinueWide", buildBox, sprBtnEm, 38, 798, 1132, 66, "CONTINUE  >", 26, Ink, headFont, hm.GoToRecap).gameObject;
+        hm.builderContinueButton.SetActive(false);
+
+        // crisp pixel phone preview centered pivot with compact status line and dedicated bottom right hint button
+        var phoneHost = CenteredRect("PhoneHost", builder, 1378, 146, 404, 706);
+        hm.phoneFrameRect = phoneHost;
+        var screenGo = new GameObject("PhoneScreen", typeof(RectTransform), typeof(Image));
+        screenGo.transform.SetParent(phoneHost, false);
+        var sRt = (RectTransform)screenGo.transform;
+        sRt.anchorMin = Vector2.zero; sRt.anchorMax = Vector2.one;
+        sRt.offsetMin = new Vector2(40f, 76f); sRt.offsetMax = new Vector2(-40f, -72f);
+        hm.phoneScreen = screenGo.GetComponent<Image>();
+        hm.phoneScreen.sprite = sprScreenEmpty;
+        hm.phoneScreen.preserveAspect = false;
+        hm.phoneScreen.raycastTarget = false;
+
+        var bezelGo = new GameObject("PhoneBezel", typeof(RectTransform), typeof(Image));
+        bezelGo.transform.SetParent(phoneHost, false);
+        Fill((RectTransform)bezelGo.transform, 0, 0, 0, 0);
+        var bezelImg = bezelGo.GetComponent<Image>();
+        bezelImg.sprite = sprPhoneBezel;
+        bezelImg.type = Image.Type.Simple;
+        bezelImg.preserveAspect = false;
+        bezelImg.raycastTarget = false;
+
+        hm.checklistText = Txt("Checklist", builder, 1320, 864, 520, 40, 22, Cream, "", bodyFont, TextAlignmentOptions.Center);
+        var hintBtn = PixelBtn("Btn_BuilderHint", builder, sprBtnAmber, 1430, 922, 300, 76, "?  HINT", 26, Ink, headFont, hm.OnBuilderHintClicked);
+        hm.builderHintButtonRect = hintBtn.GetComponent<RectTransform>();
+
+        // ===================== 3. RECAP SCREEN (LEADS STRAIGHT TO YOUR TURN) =====================
+        var recap = EmptyPanel("RecapPanel", rootRT);
+        var recapBox = SlicedBox("RecapBoard", recap, sprPanelDark, 180, 175, 1560, 720, Color.white);
+        Txt("RecapTitle", recapBox, 60, 44, 1440, 64, 34, Amber, "YOU JUST BUILT AN AI HARNESS!", headFont, TextAlignmentOptions.Center);
+        Txt("RecapSub", recapBox, 100, 118, 1360, 60, 28, Muted, "A good harness gives the AI three clear ingredients:", bodyFont, TextAlignmentOptions.Center);
+
+        MakeRecapCard(recapBox, sprCardNorm, 70, 210, 440, 340, "1. ROLE", "Who the AI should act like\n(e.g. friendly NYP designer).", Cyan);
+        MakeRecapCard(recapBox, sprCardNorm, 560, 210, 440, 340, "2. BRIEF", "Exact facts & goal\n(booth time, location, button).", Amber);
+        MakeRecapCard(recapBox, sprCardNorm, 1050, 210, 440, 340, "3. RULES", "Style & constraints\n(phone-friendly, NYP blue).", Emerald);
+
+        PixelBtn("Btn_RecapContinue", recapBox, sprBtnEm, 560, 596, 440, 82, "YOUR TURN  >", 26, Ink, headFont, hm.GoToYourTurn);
+
+        // ===================== 4. YOUR TURN SCREEN (NO HINT BUTTON) =====================
+        var yt = EmptyPanel("YourTurnPanel", rootRT);
+        var ytLeft = SlicedBox("YourTurnLeft", yt, sprPanelDark, 64, 146, 1090, 870, Color.white);
+        Txt("YTTitle", ytLeft, 36, 22, 1018, 46, 26, Amber, "YOUR TURN  -  DESIGN YOUR OWN HARNESS", headFont, TextAlignmentOptions.Left);
+
+        Txt("T1", ytLeft, 36, 82, 600, 34, 22, Cyan, "1. What is your page about?", bodyFont, TextAlignmentOptions.Left);
+        hm.topicCards = MakeTextCardRow(ytLeft, "Topic", sprCardNorm, new float[] { 36, 294, 552, 810 }, 122, 242, 110,
+            new[] { "My CCA", "My Hobby", "Dream Business", "An Event" }, hm.SelectTopic);
+
+        Txt("T2", ytLeft, 36, 252, 600, 34, 22, Cyan, "2. Pick a colour theme", bodyFont, TextAlignmentOptions.Left);
+        Color[] swCols = { Hex("#3B82F6"), Hex("#A855F7"), Hex("#EF4444"), Hex("#22C55E") };
+        string[] swNames = { "Blue", "Purple", "Red", "Green" };
         hm.swatchRings = new GameObject[4];
         for (int i = 0; i < 4; i++)
         {
-            var ring = Img("SwatchRing_" + sw[i], yt, "Swatches/swatch_selected_ring.png", swX[i] - 12, 476);
-            ring.raycastTarget = false; ring.gameObject.SetActive(false);
+            float sx = 36 + i * 164;
+            var ring = CenteredSlicedBox("SwatchRing_" + swNames[i], ytLeft, sprBtnAmber, sx - 8, 294, 144, 88, Color.white);
+            ring.GetComponent<Image>().raycastTarget = false;
+            ring.gameObject.SetActive(false);
             hm.swatchRings[i] = ring.gameObject;
-            var s = Img("Swatch_" + sw[i], yt, "Swatches/swatch_" + sw[i] + ".png", swX[i], 488);
-            var b = s.gameObject.AddComponent<Button>(); b.targetGraphic = s;
-            UnityEventTools.AddIntPersistentListener(b.onClick, hm.SelectColour, i);
+
+            var swRt = CenteredRect("Swatch_" + swNames[i], ytLeft, sx, 302, 128, 72);
+            var swImg = swRt.gameObject.AddComponent<Image>();
+            swImg.color = swCols[i];
+            var swBtn = swRt.gameObject.AddComponent<Button>();
+            swBtn.targetGraphic = swImg;
+            UnityEventTools.AddIntPersistentListener(swBtn.onClick, hm.SelectColour, i);
+            var swLbl = Txt("Lbl", swRt, 0, 0, 128, 72, 22, Cream, swNames[i], bodyFont, TextAlignmentOptions.Center);
+            swLbl.fontStyle = FontStyles.Bold;
+            Fill(swLbl.rectTransform, 6, 4, -6, -4);
         }
-        hm.templateText = Text("TemplateText", yt, 1224, 412, 632, 340, 28, Hex("#D5DEE9"), "");
-        Btn("Btn_BuildIt", yt, "Buttons/btn_build_it", 1192, 808, hm.BuildItForReal);
-        hm.yourTurnError = Text("ErrorText", yt, 1192, 956, 696, 40, 22, Hex("#E24C46"), "");
-        hm.yourTurnError.alignment = TextAlignmentOptions.Center;
 
-        // ===================== 8. HANDOFF =====================
-        var ho = Panel("HandoffPanel", rootRT, "Scenes/S8_Handoff_bg.png");
-        hm.handoffPromptText = Text("PromptText", ho, 272, 432, 976, 240, 26, Hex("#D5DEE9"), "");
-        // COPY button inside the prompt box (bottom-right)
-        var copyRT = Rect("Btn_CopyPrompt", ho, 1072, 626, 168, 52);
-        var copyImg = copyRT.gameObject.AddComponent<Image>();
-        copyImg.color = Hex("#2E6FD8");
-        var copyBtn = copyRT.gameObject.AddComponent<Button>();
-        copyBtn.targetGraphic = copyImg;
-        var cc = copyBtn.colors; cc.highlightedColor = Hex("#5B93EE"); cc.pressedColor = Hex("#1F4FA0"); copyBtn.colors = cc;
-        UnityEventTools.AddPersistentListener(copyBtn.onClick, hm.CopyPrompt);
-        hm.copyLabel = Text("Label", copyRT, 0, 0, 168, 52, 24, Color.white, "COPY");
-        hm.copyLabel.alignment = TextAlignmentOptions.Center;
-        Btn("Btn_OpenBuilder", ho, "Buttons/btn_open_builder", 240, 730, hm.OpenWebsite);
-        Btn("Btn_BackToGame", ho, "Buttons/btn_back_to_game", 240, 860, hm.Close);
+        Txt("T3", ytLeft, 36, 412, 600, 34, 22, Cyan, "3. Pick a vibe", bodyFont, TextAlignmentOptions.Left);
+        hm.vibeCards = MakeTextCardRow(ytLeft, "Vibe", sprCardNorm, new float[] { 36, 376, 716 }, 452, 326, 108,
+            new[] { "Clear & Simple", "Fun & Playful", "Bold & Exciting" }, hm.SelectVibe);
 
-        // (no old meter HUD: the shared NYP Cloud Network bar from GameSystems sits on top)
+        Txt("T4", ytLeft, 36, 582, 700, 34, 22, Cyan, "4. Must-have sections (pick up to 2)", bodyFont, TextAlignmentOptions.Left);
+        hm.mustCards = MakeTextCardRow(ytLeft, "Must", sprCardNorm, new float[] { 36, 294, 552, 810 }, 622, 242, 112,
+            new[] { "Big Button", "Photo Section", "Contact Info", "Schedule" }, hm.ToggleMust);
+
+        hm.yourTurnError = Txt("ErrorText", ytLeft, 36, 764, 1018, 44, 24, Red, "", bodyFont, TextAlignmentOptions.Center);
+
+        var ytRight = SlicedBox("YourTurnRight", yt, sprPanelDark, 1184, 146, 672, 870, Color.white);
+        Txt("PreviewLbl", ytRight, 34, 28, 604, 44, 24, Amber, "YOUR LIVE HARNESS PROMPT", headFont, TextAlignmentOptions.Center);
+        var promptBg = SlicedBox("PromptInner", ytRight, sprPill, 32, 92, 608, 570, Color.white);
+        hm.templateText = Txt("TemplateText", promptBg, 28, 28, 552, 514, 28, Cream, "", bodyFont, TextAlignmentOptions.TopLeft);
+        PixelBtn("Btn_BuildIt", ytRight, sprBtnEm, 32, 706, 608, 96, "BUILD IT FOR REAL  >", 24, Ink, headFont, hm.BuildItForReal);
+
+        // ===================== 5. HANDOFF SCREEN =====================
+        var ho = EmptyPanel("HandoffPanel", rootRT);
+        var hoBox = SlicedBox("HandoffBoard", ho, sprPanelDark, 230, 165, 1460, 810, Color.white);
+        Txt("HoTitle", hoBox, 60, 38, 1340, 56, 32, Emerald, "HARNESS READY TO PUBLISH!", headFont, TextAlignmentOptions.Center);
+        Txt("HoSub", hoBox, 80, 104, 1300, 46, 26, Muted, "Copy your prompt, launch a simulated/SUMO publish, or head back to the map.", bodyFont, TextAlignmentOptions.Center);
+
+        var hoPrompt = SlicedBox("HoPromptBox", hoBox, sprPill, 90, 174, 1280, 340, Color.white);
+        hm.handoffPromptText = Txt("PromptText", hoPrompt, 32, 26, 1020, 288, 28, Cream, "", bodyFont, TextAlignmentOptions.TopLeft);
+        var copyBtn = PixelBtn("Btn_CopyPrompt", hoPrompt, sprBtnBlue, 1076, 256, 176, 58, "COPY", 22, Cream, headFont, hm.CopyPrompt);
+        hm.copyLabel = copyBtn.GetComponentInChildren<TMP_Text>();
+
+        PixelBtn("Btn_OpenBuilder", hoBox, sprBtnAmber, 90, 554, 1280, 96, "PUBLISH MY PAGE (SIMULATED OR SUMO)", 24, Ink, headFont, hm.OpenWebsite);
+        PixelBtn("Btn_BackToGame", hoBox, sprBtnEm, 90, 676, 1280, 92, "FINISH & RETURN TO CAMPUS  >", 24, Ink, headFont, hm.Close);
+
         hm.hud = null;
-
-        // assign panels
-        hm.storyPanel = story.gameObject; hm.builderPanel = builder.gameObject; hm.recapPanel = recap.gameObject;
-        hm.quizPanel = quiz.gameObject; hm.yourTurnPanel = yt.gameObject; hm.handoffPanel = ho.gameObject;
-        foreach (var p in new[] { builder, recap, quiz, yt, ho }) p.gameObject.SetActive(false);  // story shows first
+        hm.storyPanel = story.gameObject;
+        hm.builderPanel = builder.gameObject;
+        hm.recapPanel = recap.gameObject;
+        hm.quizPanel = null;
+        hm.yourTurnPanel = yt.gameObject;
+        hm.handoffPanel = ho.gameObject;
+        foreach (var p in new[] { builder, recap, yt, ho }) p.gameObject.SetActive(false);
 
         EditorUtility.SetDirty(hm);
         Selection.activeGameObject = rootRT.gameObject;
-        Debug.Log("[Harness] Mini-game UI built. Set 'Website Url' on HarnessMinigame, and drop your NPC portraits into the placeholders.");
         return hm;
     }
 
-    // ---------------------------------------------------------------- helpers
+    static void MakeRecapCard(RectTransform parent, Sprite cardSpr, float x, float y, float w, float h, string title, string body, Color accent)
+    {
+        var box = SlicedBox("Recap_" + title, parent, cardSpr, x, y, w, h, Color.white);
+        var hdr = Rect("Header", box, 18, 18, w - 36, 58);
+        var hImg = hdr.gameObject.AddComponent<Image>();
+        hImg.color = Navy;
+        hImg.raycastTarget = false;
+        Txt("T", hdr, 12, 8, w - 60, 42, 24, accent, title, headFont, TextAlignmentOptions.Center);
+        Txt("B", box, 26, 102, w - 52, h - 124, 28, Ink, body, bodyFont, TextAlignmentOptions.Center);
+    }
+
+    static Image[] MakeTextCardRow(RectTransform parent, string prefix, Sprite spr, float[] xs, float y, float w, float h, string[] labels, UnityAction<int> onPick)
+    {
+        var imgs = new Image[xs.Length];
+        for (int i = 0; i < xs.Length; i++)
+        {
+            var b = MakeSingleTextCard(parent, prefix + "_" + i, spr, xs[i], y, w, h, labels[i], 23, TextAlignmentOptions.Center);
+            UnityEventTools.AddIntPersistentListener(b.onClick, onPick, i);
+            imgs[i] = b.image;
+        }
+        return imgs;
+    }
+
+    // uses centered pivot so card scale animations always pop from the middle
+    static Button MakeSingleTextCard(RectTransform parent, string name, Sprite spr, float x, float y, float w, float h, string text, float fontSize, TextAlignmentOptions align)
+    {
+        var rt = CenteredSlicedBox(name, parent, spr, x, y, w, h, Color.white);
+        var img = rt.GetComponent<Image>();
+        img.raycastTarget = true;
+        var btn = rt.gameObject.AddComponent<Button>();
+        btn.targetGraphic = img;
+        btn.transition = Selectable.Transition.None;
+        var lbl = Txt("Label", rt, 0, 0, w, h, fontSize, Ink, text, bodyFont, align);
+        lbl.fontStyle = FontStyles.Bold;
+        Fill(lbl.rectTransform, 18, 14, -18, -14);
+        return btn;
+    }
+
+    // uses centered pivot so button scale pulses always expand from the exact middle
+    static Button PixelBtn(string name, RectTransform parent, Sprite spr, float x, float y, float w, float h, string label, float size, Color textCol, TMP_FontAsset font, UnityAction onClick)
+    {
+        var rt = CenteredSlicedBox(name, parent, spr, x, y, w, h, Color.white);
+        var img = rt.GetComponent<Image>();
+        img.raycastTarget = true;
+        var btn = rt.gameObject.AddComponent<Button>();
+        btn.targetGraphic = img;
+        var cols = btn.colors;
+        cols.highlightedColor = new Color(1.06f, 1.06f, 1.06f, 1f);
+        cols.pressedColor = new Color(0.86f, 0.86f, 0.86f, 1f);
+        btn.colors = cols;
+        UnityEventTools.AddPersistentListener(btn.onClick, onClick);
+        var lbl = Txt("Label", rt, 0, 0, w, h, size, textCol, label, font, TextAlignmentOptions.Center);
+        Fill(lbl.rectTransform, 16, 8, -16, -8);
+        return btn;
+    }
+
+    static RectTransform EmptyPanel(string name, Transform parent)
+    {
+        var rt = Rect(name, parent, 0, 0, 1920, 1080);
+        Fill(rt, 0, 0, 0, 0);
+        return rt;
+    }
+
+    static RectTransform SlicedBox(string name, Transform parent, Sprite spr, float x, float y, float w, float h, Color col)
+    {
+        var rt = Rect(name, parent, x, y, w, h);
+        var img = rt.gameObject.AddComponent<Image>();
+        img.sprite = spr;
+        img.type = spr != null ? Image.Type.Sliced : Image.Type.Simple;
+        img.color = col;
+        img.raycastTarget = false;
+        return rt;
+    }
+
+    static RectTransform CenteredSlicedBox(string name, Transform parent, Sprite spr, float x, float y, float w, float h, Color col)
+    {
+        var rt = CenteredRect(name, parent, x, y, w, h);
+        var img = rt.gameObject.AddComponent<Image>();
+        img.sprite = spr;
+        img.type = spr != null ? Image.Type.Sliced : Image.Type.Simple;
+        img.color = col;
+        img.raycastTarget = false;
+        return rt;
+    }
+
+    static TMP_Text Txt(string name, Transform parent, float x, float y, float w, float h, float size, Color col, string content, TMP_FontAsset font, TextAlignmentOptions align)
+    {
+        var rt = Rect(name, parent, x, y, w, h);
+        var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
+        t.text = content;
+        t.fontSize = size;
+        t.color = col;
+        t.textWrappingMode = TextWrappingModes.Normal;
+        t.richText = true;
+        t.raycastTarget = false;
+        t.alignment = align;
+        if (font != null) t.font = font;
+        return t;
+    }
+
     static RectTransform Rect(string name, Transform parent, float x, float y, float w, float h)
     {
         var go = new GameObject(name, typeof(RectTransform));
         go.transform.SetParent(parent, false);
-        var rt = go.GetComponent<RectTransform>();
-        rt.anchorMin = rt.anchorMax = new Vector2(0, 1);   // top-left
+        var rt = (RectTransform)go.transform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0, 1);
         rt.pivot = new Vector2(0, 1);
         rt.anchoredPosition = new Vector2(x, -y);
         rt.sizeDelta = new Vector2(w, h);
         return rt;
     }
 
-    static Sprite Load(string rel)
+    static RectTransform CenteredRect(string name, Transform parent, float x, float y, float w, float h)
     {
-        var s = AssetDatabase.LoadAssetAtPath<Sprite>(ROOT + rel);
-        if (s == null) Debug.LogWarning("[Harness] Sprite not found: " + ROOT + rel);
-        return s;
-    }
-
-    static RectTransform Panel(string name, RectTransform parent, string bg)
-    {
-        var rt = Rect(name, parent, 0, 0, 1920, 1080);
-        var img = rt.gameObject.AddComponent<Image>();
-        img.sprite = Load(bg);
-        img.raycastTarget = true;   // blocks clicks reaching the game behind
+        var go = new GameObject(name, typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        var rt = (RectTransform)go.transform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0, 1);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = new Vector2(x + w * 0.5f, -(y + h * 0.5f));
+        rt.sizeDelta = new Vector2(w, h);
         return rt;
     }
 
-    static Image Img(string name, RectTransform parent, string rel, float x, float y, bool native = true)
+    static void Fill(RectTransform rt, float l, float b, float r, float t)
     {
-        var rt = Rect(name, parent, x, y, 100, 100);
-        var img = rt.gameObject.AddComponent<Image>();
-        img.sprite = Load(rel);
-        if (native && img.sprite != null) img.SetNativeSize();
-        return img;
-    }
-
-    static void Placeholder(string name, RectTransform parent, float x, float y, float w, float h)
-    {
-        var rt = Rect(name, parent, x, y, w, h);
-        var img = rt.gameObject.AddComponent<Image>();
-        img.color = new Color(1, 1, 1, 0.25f); img.raycastTarget = false; img.preserveAspect = true;
-    }
-
-    static Button Btn(string name, RectTransform parent, string baseRel, float x, float y, UnityAction call)
-    {
-        var img = Img(name, parent, baseRel + "_normal.png", x, y);
-        var b = img.gameObject.AddComponent<Button>();
-        b.targetGraphic = img;
-        b.transition = Selectable.Transition.SpriteSwap;
-        b.spriteState = new SpriteState { pressedSprite = Load(baseRel + "_pressed.png"), highlightedSprite = null };
-        UnityEventTools.AddPersistentListener(b.onClick, call);
-        return b;
-    }
-
-    static Button CardBtn(string name, RectTransform parent, string cardRel, float x, float y)
-    {
-        var img = Img(name, parent, "Resources/Harness/Cards/" + cardRel + ".png", x, y);
-        var b = img.gameObject.AddComponent<Button>();
-        b.targetGraphic = img;
-        b.transition = Selectable.Transition.None;   // the script swaps sprites itself
-        return b;
-    }
-
-    static Image[] CardRow(RectTransform parent, string label, string baseRel, float[] xs, float y, UnityAction<int> call)
-    {
-        var imgs = new Image[xs.Length];
-        for (int i = 0; i < xs.Length; i++)
-        {
-            var b = CardBtn(label + "_" + i, parent, baseRel + "_" + i + "_normal", xs[i], y);
-            UnityEventTools.AddIntPersistentListener(b.onClick, call, i);
-            imgs[i] = b.image;
-        }
-        return imgs;
-    }
-
-    static TMP_Text Text(string name, RectTransform parent, float x, float y, float w, float h, float size, Color col, string content)
-    {
-        var rt = Rect(name, parent, x, y, w, h);
-        var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
-        t.text = content; t.fontSize = size; t.color = col;
-        t.textWrappingMode = TextWrappingModes.Normal; t.richText = true; t.raycastTarget = false;
-        t.alignment = TextAlignmentOptions.TopLeft;
-        return t;
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = new Vector2(l, b);
+        rt.offsetMax = new Vector2(r, t);
     }
 
     static Color Hex(string h) { ColorUtility.TryParseHtmlString(h, out var c); return c; }
