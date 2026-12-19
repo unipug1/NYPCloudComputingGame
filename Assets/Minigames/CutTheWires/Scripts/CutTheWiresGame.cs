@@ -630,13 +630,13 @@ public class CutTheWiresGame : MonoBehaviour
         var go = new GameObject(name, typeof(RectTransform));
         go.transform.SetParent(parent, false);
         var t = go.AddComponent<TextMeshProUGUI>();
-        t.text = text;
+        if (font != null) t.font = font;
         t.fontSize = size;
         t.color = color;
         t.alignment = align;
         t.textWrappingMode = TextWrappingModes.Normal;
         t.raycastTarget = false;
-        if (font != null) t.font = font;
+        t.text = text;
         return t;
     }
 
@@ -778,6 +778,7 @@ public class CutTheWiresGame : MonoBehaviour
 
         var txt = CreateText("TutText", bRt, prompt, 24f, Cream, TextAlignmentOptions.Center, bodyFont);
         Fill(txt.rectTransform, 16f, 10f, -16f, -10f);
+        txt.ForceMeshUpdate(true, true);
     }
 
     // animated pointing hand showing how to tap the plus add button on level 3
@@ -826,8 +827,8 @@ public class CutTheWiresGame : MonoBehaviour
         var bRt = (RectTransform)boxGo.transform;
         bRt.anchorMin = new Vector2(0.5f, 0.5f);
         bRt.anchorMax = new Vector2(0.5f, 0.5f);
-        bRt.pivot = new Vector2(0.5f, 1f);
-        bRt.anchoredPosition = badgePos + new Vector2(0f, -110f);
+        bRt.pivot = new Vector2(0.5f, 0f);
+        bRt.anchoredPosition = badgePos + new Vector2(0f, 46f);
         bRt.sizeDelta = new Vector2(360f, 94f);
         var bImg = boxGo.GetComponent<Image>();
         Sprite s = sprPixelModalNavy != null ? sprPixelModalNavy : panelSprite;
@@ -837,6 +838,7 @@ public class CutTheWiresGame : MonoBehaviour
 
         var txt = CreateText("TutAddText", bRt, prompt, 24f, Cream, TextAlignmentOptions.Center, bodyFont);
         Fill(txt.rectTransform, 16f, 10f, -16f, -10f);
+        txt.ForceMeshUpdate(true, true);
     }
 
     void ClearTutorial()
