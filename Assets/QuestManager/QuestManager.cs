@@ -37,9 +37,8 @@ public class QuestManager : MonoBehaviour
     // The CloudNetworkMeter (progress bar)
     public CloudNetworkMeter meter;
 
-    // bonus quests by name (also tick "optional" on the quest). Not needed for 100% or to finish the game.
-    // The Harness Game is a bonus again: the first 3 quests = 100%, Nimbus offers Harness at the end.
-    public static readonly string[] OptionalQuests = { "Harness Game" };
+    // all four quests including harness game are required to reach 100 percent and unlock hall of fame
+    public static readonly string[] OptionalQuests = { };
     public static bool IsOptional(Quest q) => q != null && (q.optional || System.Array.IndexOf(OptionalQuests, q.questName) >= 0);
     public bool IsOptional(string questName) => IsOptional(quests.Find(x => x.questName == questName));
 
@@ -62,9 +61,16 @@ public class QuestManager : MonoBehaviour
         if (Instance != null && Instance != this) { enabled = false; return; }   // duplicate copy is removed by PersistentRoot
         Instance = this;
 
-        // the Wire Game quest now opens the Algorithm Chef minigame (even if a scene copy still says WireGame)
+        // wire game opens algorithm chef and harness game is required as the final 25 percent quest
         foreach (Quest q in quests)
+        {
             if (q.questName == "Wire Game" && (string.IsNullOrEmpty(q.sceneName) || q.sceneName == "WireGame")) q.sceneName = "AlgorithmChef";
+            if (q.questName == "Harness Game")
+            {
+                q.optional = false;
+                q.unlockAfterOthers = true;
+            }
+        }
 
         foreach (Quest q in quests)
             foreach (QuestCompleteTrigger t in q.triggers)

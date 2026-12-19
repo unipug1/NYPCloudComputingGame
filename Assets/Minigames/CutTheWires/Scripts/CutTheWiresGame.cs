@@ -334,11 +334,11 @@ public class CutTheWiresGame : MonoBehaviour
         return clip;
     }
 
-    void PlaySfx(AudioClip clip, float vol = 0.65f)
+    void PlaySfx(AudioClip clip, float vol = 0.45f)
     {
         if (audioSource == null || clip == null) return;
         audioSource.pitch = 1f;
-        audioSource.PlayOneShot(clip, vol);
+        audioSource.PlayOneShot(clip, vol * 0.72f);
     }
 
     void SetBackToMapVisible(bool visible)

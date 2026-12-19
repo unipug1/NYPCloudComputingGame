@@ -146,6 +146,7 @@ public class ScreenFader : MonoBehaviour
         queuedScene = null;
         queuedSceneText = null;
         Show(skyStyle: false, null);
+        GameAudio.PlayTransitionIn();
         yield return Fade(0, 1, Mathf.Max(0.30f, teleportOut));
         whileCovered?.Invoke();
         yield return null;
@@ -162,6 +163,7 @@ public class ScreenFader : MonoBehaviour
             yield break;
         }
 
+        GameAudio.PlayTransitionOut();
         yield return Fade(1, 0, Mathf.Max(0.45f, sceneIn));
         Hide();
         Busy = false;
@@ -211,6 +213,7 @@ public class ScreenFader : MonoBehaviour
             yield return null;
         }
 
+        GameAudio.PlayTransitionOut();
         yield return Fade(1, 0, Mathf.Max(0.50f, sceneIn));
         Hide();
         Busy = false;
@@ -220,6 +223,7 @@ public class ScreenFader : MonoBehaviour
     {
         Busy = true;
         Show(skyStyle: true, text);
+        GameAudio.PlayTransitionIn();
         // 1. Pixel diamond wipe IN (covering the current scene)
         yield return Fade(0, 1, Mathf.Max(0.45f, sceneOut));
 
@@ -242,6 +246,7 @@ public class ScreenFader : MonoBehaviour
         }
 
         // 5. Pixel diamond wipe OUT (revealing the new scene smoothly!)
+        GameAudio.PlayTransitionOut();
         yield return Fade(1, 0, Mathf.Max(0.50f, sceneIn));
         Hide();
         Busy = false;

@@ -117,7 +117,7 @@ public class LLM_Minigame_AudioManager : MonoBehaviour
         if (voiceBlipCounter % 2 == 0)
         {
             voiceSource.pitch = Random.Range(0.95f, 1.05f);
-            voiceSource.PlayOneShot(aiVoiceBlip, 1f);
+            voiceSource.PlayOneShot(aiVoiceBlip, 0.95f);
         }
     }
 
@@ -155,8 +155,8 @@ public class LLM_Minigame_AudioManager : MonoBehaviour
         bgmSource.volume = startVol;
     }
 
-    // rate-limited keystroke prevents audio summing and ear-bleeding volume spikes
-    public void PlayKeystroke(float volume = 0.35f)
+    // rate-limited keystroke prevents audio summing and boosts quiet keystroke recording
+    public void PlayKeystroke(float volume = 0.95f)
     {
         if (playerKeystroke == null || typingSource == null) return;
 
@@ -168,33 +168,32 @@ public class LLM_Minigame_AudioManager : MonoBehaviour
 
         lastKeystrokeTime = Time.unscaledTime;
         typingSource.pitch = Random.Range(0.93f, 1.07f);
-        typingSource.PlayOneShot(playerKeystroke, volume);
+        typingSource.PlayOneShot(playerKeystroke, Mathf.Max(volume, 0.95f));
     }
 
-    // --- sound effect triggers ---
+    // balanced volumes per clip based on measured loudness audit
+    public void PlayClipboardSwapIn() => PlayOneShot(clipboardSwapIn, 1.15f);
+    public void PlayClipboardSwapOut() => PlayOneShot(clipboardSwapOut, 0.85f);
+    public void PlayPhoneSwapIn() => PlayOneShot(phoneSwapIn, 1.85f);
+    public void PlayPhoneSwapOut() => PlayOneShot(phoneSwapOut, 1.60f);
 
-    public void PlayClipboardSwapIn() => PlayOneShot(clipboardSwapIn);
-    public void PlayClipboardSwapOut() => PlayOneShot(clipboardSwapOut);
-    public void PlayPhoneSwapIn() => PlayOneShot(phoneSwapIn);
-    public void PlayPhoneSwapOut() => PlayOneShot(phoneSwapOut);
+    public void PlayPlayerBubbleOpen() => PlayOneShot(playerBubbleOpen, 0.55f);
+    public void PlayPlayerBubbleClose() => PlayOneShot(playerBubbleClose, 1.50f);
 
-    public void PlayPlayerBubbleOpen() => PlayOneShot(playerBubbleOpen);
-    public void PlayPlayerBubbleClose() => PlayOneShot(playerBubbleClose);
-
-    public void PlayPlayerTurnStart() => PlayOneShot(playerTurnStart);
-    public void PlayTrustGoUp() => PlayOneShot(trustGoUp, resultVolume);
-    public void PlayTrustGoDown() => PlayOneShot(trustGoDown, resultVolume);
-    public void PlayDeadEnd() => PlayOneShot(deadEnd, resultVolume);
-    public void PlayWarningBar() => PlayOneShot(warningBar, resultVolume);
-    public void PlayGameWin() => PlayOneShot(gameWin, resultVolume);
-    public void PlayButtonClick() => PlayOneShot(uiButtonClick);
+    public void PlayPlayerTurnStart() => PlayOneShot(playerTurnStart, 0.65f);
+    public void PlayTrustGoUp() => PlayOneShot(trustGoUp, 0.42f);
+    public void PlayTrustGoDown() => PlayOneShot(trustGoDown, 0.60f);
+    public void PlayDeadEnd() => PlayOneShot(deadEnd, 0.50f);
+    public void PlayWarningBar() => PlayOneShot(warningBar, 0.65f);
+    public void PlayGameWin() => PlayOneShot(gameWin, 0.50f);
+    public void PlayButtonClick() => PlayOneShot(uiButtonClick, 1.0f);
 
     // subtle pitch modulation prevents repetitive typing fatigue
     public void PlayKeystroke()
     {
         if (playerKeystroke == null) return;
         typingSource.pitch = Random.Range(0.92f, 1.08f);
-        typingSource.PlayOneShot(playerKeystroke, 0.45f);
+        typingSource.PlayOneShot(playerKeystroke, 0.95f);
     }
 
     private void PlayOneShot(AudioClip clip, float volume = 1f)

@@ -77,6 +77,8 @@ public class HarnessMinigame : MonoBehaviour
     // custom pixel art card sprites created in aseprite
     Sprite sprCardNormal, sprCardSelected, sprCardCorrect, sprCardWrong;
     GameObject activePanel;
+    AudioSource sfxSource;
+    AudioClip sfxScan, sfxSuccess, sfxWrong;
 
     readonly string[] topicText =
     {
@@ -123,6 +125,63 @@ public class HarnessMinigame : MonoBehaviour
         sprCardSelected = Resources.Load<Sprite>("HarnessUI/harness_card_selected");
         sprCardCorrect = Resources.Load<Sprite>("HarnessUI/harness_card_correct");
         sprCardWrong = Resources.Load<Sprite>("HarnessUI/harness_card_wrong");
+        SetupAudio();
+    }
+
+    void SetupAudio()
+    {
+        sfxSource = GetComponent<AudioSource>();
+        if (sfxSource == null) sfxSource = gameObject.AddComponent<AudioSource>();
+        sfxSource.playOnAwake = false;
+        sfxSource.loop = false;
+        sfxSource.spatialBlend = 0f;
+        AudioMixerRouter.RouteAsSFX(sfxSource);
+        sfxScan = MakeTone("h_scan", 0.14f, 420f, 680f);
+        sfxSuccess = MakeChime("h_ok");
+        sfxWrong = MakeTone("h_bad", 0.18f, 220f, 150f);
+    }
+
+    void PlayHarnessSfx(AudioClip clip, float vol)
+    {
+        if (sfxSource != null && clip != null) sfxSource.PlayOneShot(clip, vol);
+    }
+
+    static AudioClip MakeTone(string name, float dur, float f0, float f1)
+    {
+        int rate = 22050;
+        int n = Mathf.Max(64, Mathf.RoundToInt(rate * dur));
+        float[] d = new float[n];
+        float ph = 0f;
+        for (int i = 0; i < n; i++)
+        {
+            float t = i / (float)n;
+            float env = Mathf.Sin(Mathf.Clamp01(t * 12f) * Mathf.PI * 0.5f) * (1f - t);
+            ph += 2f * Mathf.PI * Mathf.Lerp(f0, f1, t) / rate;
+            d[i] = Mathf.Sin(ph) * env * 0.35f;
+        }
+        var c = AudioClip.Create(name, n, 1, rate, false);
+        c.SetData(d, 0);
+        return c;
+    }
+
+    static AudioClip MakeChime(string name)
+    {
+        int rate = 22050;
+        int n = Mathf.RoundToInt(rate * 0.32f);
+        float[] d = new float[n];
+        float[] notes = { 523.25f, 659.25f, 783.99f, 1046.5f };
+        float ph = 0f;
+        for (int i = 0; i < n; i++)
+        {
+            float t = i / (float)n;
+            int idx = Mathf.Min(notes.Length - 1, Mathf.FloorToInt(t * notes.Length));
+            float env = (1f - t * 0.6f);
+            ph += 2f * Mathf.PI * notes[idx] / rate;
+            d[i] = Mathf.Sin(ph) * env * 0.32f;
+        }
+        var c = AudioClip.Create(name, n, 1, rate, false);
+        c.SetData(d, 0);
+        return c;
     }
 
     void Start()
@@ -348,6 +407,7 @@ public class HarnessMinigame : MonoBehaviour
         if (checklistText) checklistText.text = "";
         if (generateButton) generateButton.SetActive(true);
         if (builderContinueButton) builderContinueButton.SetActive(false);
+        if (builderHintButtonRect != null) builderHintButtonRect.gameObject.SetActive(true);
 
         TransitionToPanel(builderPanel, () =>
         {
@@ -491,6 +551,7 @@ public class HarnessMinigame : MonoBehaviour
 
     IEnumerator GenerateRoutine()
     {
+        PlayHarnessSfx(sfxScan, 0.38f);
         if (phoneScreen) phoneScreen.sprite = screenLoading;
         if (checklistText) checklistText.text = "<color=#F5C04A>Generating preview...</color>";
 
@@ -528,7 +589,9 @@ public class HarnessMinigame : MonoBehaviour
 
         if (roleOk && briefOk && rulesOk)
         {
+            PlayHarnessSfx(sfxSuccess, 0.42f);
             if (generateButton) generateButton.SetActive(false);
+            if (builderHintButtonRect != null) builderHintButtonRect.gameObject.SetActive(false);
             if (builderContinueButton)
             {
                 builderContinueButton.SetActive(true);
@@ -539,19 +602,23 @@ public class HarnessMinigame : MonoBehaviour
                 null,
                 "Pixel confirms your booth page looks great and tells you to press Continue.");
         }
-        else if (!playedWrongFeedbackOnce)
+        else
         {
-            // show wrong row dialogue only once so repeated retries stay snappy
-            playedWrongFeedbackOnce = true;
-            var bad = new List<string>();
-            if (!roleOk) bad.Add("ROLE");
-            if (!briefOk) bad.Add("BRIEF");
-            if (!rulesOk) bad.Add("RULES");
-            string badJoin = string.Join(" and ", bad);
-            PlayPixelDialogue(
-                new[] { "Hmm, not quite! Check the " + badJoin + " row, then hit Generate again." },
-                null,
-                "Pixel points out which rows need adjusting before generating again.");
+            PlayHarnessSfx(sfxWrong, 0.36f);
+            if (!playedWrongFeedbackOnce)
+            {
+                // show wrong row dialogue only once so repeated retries stay snappy
+                playedWrongFeedbackOnce = true;
+                var bad = new List<string>();
+                if (!roleOk) bad.Add("ROLE");
+                if (!briefOk) bad.Add("BRIEF");
+                if (!rulesOk) bad.Add("RULES");
+                string badJoin = string.Join(" and ", bad);
+                PlayPixelDialogue(
+                    new[] { "Hmm, not quite! Check the " + badJoin + " row, then hit Generate again." },
+                    null,
+                    "Pixel points out which rows need adjusting before generating again.");
+            }
         }
     }
 

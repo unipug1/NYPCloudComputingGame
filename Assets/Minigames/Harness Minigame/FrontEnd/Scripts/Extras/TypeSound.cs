@@ -6,7 +6,7 @@ using UnityEngine;
 public static class TypeSound
 {
     public static AudioClip CustomClip;
-    public static float Volume = 0.35f;
+    public static float Volume = 0.26f;
     public static bool Enabled = true;
 
     static AudioSource source;
