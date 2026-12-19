@@ -299,8 +299,8 @@ public class LLM_Minigame_UIController : MonoBehaviour
                 }
             }
 
-            // clipboard active: maintain focus
-            if (playerInputField != null && !playerInputField.isFocused)
+            // keep clipboard auto focused only on desktop so mobile keyboard only opens when tapping the input field directly
+            if (!LLM_Minigame_MobileLayout.IsMobileMode && playerInputField != null && !playerInputField.isFocused)
             {
                 playerInputField.ActivateInputField();
             }
@@ -330,9 +330,12 @@ public class LLM_Minigame_UIController : MonoBehaviour
             suppressTypingAudio = false;
 
             playerInputField.interactable = true;
-            playerInputField.ActivateInputField();
-            playerInputField.Select();
-            playerInputField.caretPosition = playerInputField.text.Length;
+            if (!LLM_Minigame_MobileLayout.IsMobileMode)
+            {
+                playerInputField.ActivateInputField();
+                playerInputField.Select();
+                playerInputField.caretPosition = playerInputField.text.Length;
+            }
         }
     }
 

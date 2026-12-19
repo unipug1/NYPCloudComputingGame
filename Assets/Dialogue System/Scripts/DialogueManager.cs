@@ -114,6 +114,9 @@ public class DialogueManager : MonoBehaviour
     private CanvasGroup portraitContainerGroup;
     private Image portraitPixelShadowImage;
     private RectTransform portraitPixelShadowRect;
+    private Image portraitEyesImage;
+    private Image portraitMouthImage;
+    private GameObject skipButtonObject;
     private RectTransform nameTextRect;
     private RectTransform sentenceTextRect;
 
@@ -206,6 +209,7 @@ public class DialogueManager : MonoBehaviour
             // disable unity blurry shadow and build crisp dark grey pixel silhouette behind portrait
             if (portraitShadow != null) portraitShadow.enabled = false;
             EnsurePortraitPixelShadow();
+            EnsurePortraitFaceOverlays();
 
             if (portraitContainerGroup == null)
                 portraitContainerGroup = portraitContainerRect.gameObject.AddComponent<CanvasGroup>();
@@ -476,6 +480,7 @@ public class DialogueManager : MonoBehaviour
         if (choiceContainer != null) choiceContainer.SetActive(false);
         if (portraitShadow != null) portraitShadow.effectDistance = Vector2.zero;
         SetContinuePromptActive(false);
+        SetSkipButtonVisible(false);
     }
 
     private void Update()
@@ -483,8 +488,8 @@ public class DialogueManager : MonoBehaviour
         if (isDialogueRunning)
             ApplyResponsiveBounds(force: false);
 
-        // lock skip and advance input while any timed cutscene event is running
-        if (!isDialogueRunning || isRunningCutsceneEvent) return;
+        // ignore advance input while skip confirmation popup is open or timed cutscene event runs
+        if (!isDialogueRunning || isRunningCutsceneEvent || OHPopup.IsOpen) return;
 
         bool advancePressed = false;
         if (Keyboard.current != null)
@@ -497,12 +502,14 @@ public class DialogueManager : MonoBehaviour
 
         if (!advancePressed && !pointerInputHandledByButtons && Mouse.current != null)
         {
-            advancePressed = Mouse.current.leftButton.wasPressedThisFrame;
+            if (Mouse.current.leftButton.wasPressedThisFrame && !IsPointerOverSkipButton(Mouse.current.position.ReadValue()))
+                advancePressed = true;
         }
 
         if (!advancePressed && !pointerInputHandledByButtons && Touchscreen.current != null)
         {
-            advancePressed = Touchscreen.current.primaryTouch.press.wasPressedThisFrame;
+            if (Touchscreen.current.primaryTouch.press.wasPressedThisFrame && !IsPointerOverSkipButton(Touchscreen.current.position.ReadValue()))
+                advancePressed = true;
         }
 
         if (advancePressed)
@@ -549,6 +556,8 @@ public class DialogueManager : MonoBehaviour
 
         onDialogueStateChanged?.Invoke(true);
         SetHUDVisibility(false);
+        EnsureSkipButton();
+        SetSkipButtonVisible(true);
 
         if (choiceContainer != null) choiceContainer.SetActive(false);
         // keep box hidden until before line cutscene events finish and first line starts
@@ -724,13 +733,15 @@ public class DialogueManager : MonoBehaviour
     private Sprite[] ResolveBlinkingFrames(string speakerName)
     {
         if (string.IsNullOrWhiteSpace(speakerName)) return null;
-        string s = speakerName.Trim().ToLowerInvariant();
+        string raw = speakerName.Trim();
+        string s = raw.ToLowerInvariant();
         if (s == "narrator" || s == "system") return null;
 
         string key = null;
-        if (s == "nimbus" || s.StartsWith("nimbus ")) key = "nimbus";
-        else if (s == "bez" || s.StartsWith("bez ") || s == "ray" || s.StartsWith("ray ") || s.Contains("server admin")) key = "ray";
-        else if (s == "byte" || s.StartsWith("byte ") || s.Contains("ai assistant")) key = "byte";
+        // distinguish all caps WEI LI ai bot from Wei Li server admin student
+        if (raw == "WEI LI" || s == "byte" || s.StartsWith("byte ") || s.Contains("ai assistant")) key = "byte";
+        else if (s == "wei li" || s.StartsWith("wei li ") || s == "ray" || s.StartsWith("ray ") || s.Contains("server admin")) key = "ray";
+        else if (s == "bez" || s.StartsWith("bez ") || s == "nimbus" || s.StartsWith("nimbus ")) key = "nimbus";
         else if (s.Contains("mr. tan") || s.Contains("mr tan") || s == "tan") key = "mr_tan";
         else if (s == "denni" || s.StartsWith("denni ") || s == "archie" || s.StartsWith("archie ") || s.Contains("file transfer") || s.Contains("vpc firewall")) key = "file_transfer";
         else if (s == "ada" || s.StartsWith("ada ") || s.Contains("course advisor") || s.Contains("network technician") || s.Contains("wire game")) key = "wire_game_girl";
@@ -740,6 +751,28 @@ public class DialogueManager : MonoBehaviour
 
         if (portraitBlinkCache.TryGetValue(key, out Sprite[] cached))
             return cached;
+
+        // prefer layered base eyes and mouth sprites so blinking and talking run together
+        Sprite lBase = Resources.Load<Sprite>("DialoguePortraits/Layered/" + key + "_base");
+        Sprite lEye0 = Resources.Load<Sprite>("DialoguePortraits/Layered/" + key + "_eyes_0");
+        Sprite lEye1 = Resources.Load<Sprite>("DialoguePortraits/Layered/" + key + "_eyes_1");
+        Sprite lEye2 = Resources.Load<Sprite>("DialoguePortraits/Layered/" + key + "_eyes_2");
+        Sprite lMouth0 = Resources.Load<Sprite>("DialoguePortraits/Layered/" + key + "_mouth_0");
+        Sprite lMouth1 = Resources.Load<Sprite>("DialoguePortraits/Layered/" + key + "_mouth_1");
+        if (lBase != null && lEye0 != null && lMouth0 != null)
+        {
+            Sprite[] layered = new Sprite[]
+            {
+                lBase,
+                lEye0,
+                lEye1 != null ? lEye1 : lEye0,
+                lEye2 != null ? lEye2 : lEye0,
+                lMouth0,
+                lMouth1 != null ? lMouth1 : lMouth0
+            };
+            portraitBlinkCache[key] = layered;
+            return layered;
+        }
 
         Sprite f0 = Resources.Load<Sprite>("DialoguePortraits/" + key + "_0");
         Sprite f1 = Resources.Load<Sprite>("DialoguePortraits/" + key + "_1");
@@ -751,10 +784,64 @@ public class DialogueManager : MonoBehaviour
             return null;
         }
 
-        // store closed half closed blinking and talking mouth frames
         Sprite[] frames = new Sprite[] { f0, f1 != null ? f1 : f0, f2 != null ? f2 : f0, fTalk != null ? fTalk : f0 };
         portraitBlinkCache[key] = frames;
         return frames;
+    }
+
+    private void EnsurePortraitFaceOverlays()
+    {
+        if (cinematicPortraitImage == null) return;
+        if (portraitEyesImage == null)
+        {
+            Transform existing = cinematicPortraitImage.transform.Find("PortraitEyesOverlay");
+            if (existing != null) portraitEyesImage = existing.GetComponent<Image>();
+            else
+            {
+                var go = new GameObject("PortraitEyesOverlay", typeof(RectTransform), typeof(Image));
+                go.transform.SetParent(cinematicPortraitImage.transform, false);
+                var rt = go.GetComponent<RectTransform>();
+                rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+                rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
+                portraitEyesImage = go.GetComponent<Image>();
+                portraitEyesImage.preserveAspect = true;
+                portraitEyesImage.raycastTarget = false;
+            }
+        }
+        if (portraitMouthImage == null)
+        {
+            Transform existing = cinematicPortraitImage.transform.Find("PortraitMouthOverlay");
+            if (existing != null) portraitMouthImage = existing.GetComponent<Image>();
+            else
+            {
+                var go = new GameObject("PortraitMouthOverlay", typeof(RectTransform), typeof(Image));
+                go.transform.SetParent(cinematicPortraitImage.transform, false);
+                var rt = go.GetComponent<RectTransform>();
+                rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+                rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
+                portraitMouthImage = go.GetComponent<Image>();
+                portraitMouthImage.preserveAspect = true;
+                portraitMouthImage.raycastTarget = false;
+            }
+        }
+    }
+
+    private bool IsLayeredPortrait => activeBlinkFrames != null && activeBlinkFrames.Length == 6;
+
+    private void SyncLayeredOverlays(Sprite eyes, Sprite mouth)
+    {
+        EnsurePortraitFaceOverlays();
+        bool on = IsLayeredPortrait && cinematicPortraitImage != null && cinematicPortraitImage.sprite != null;
+        if (portraitEyesImage != null)
+        {
+            portraitEyesImage.enabled = on && eyes != null;
+            if (on && eyes != null) portraitEyesImage.sprite = eyes;
+        }
+        if (portraitMouthImage != null)
+        {
+            portraitMouthImage.enabled = on && mouth != null;
+            if (on && mouth != null) portraitMouthImage.sprite = mouth;
+        }
     }
 
     private void ApplyVisualModeTransition(bool characterMode, Sprite portraitSprite, Sprite[] blinkFrames)
@@ -922,14 +1009,22 @@ public class DialogueManager : MonoBehaviour
             SyncPortraitSprite(newPortrait);
         }
 
-        if (!isTyping)
+        if (IsLayeredPortrait)
         {
+            SyncLayeredOverlays(activeBlinkFrames[1], activeBlinkFrames[4]);
             ResumeIdlePortraitBlink();
+        }
+        else
+        {
+            SyncLayeredOverlays(null, null);
+            if (!isTyping) ResumeIdlePortraitBlink();
         }
     }
 
     private void PausePortraitBlink()
     {
+        // layered portraits blink independently while talking so never pause their blink loop during typing
+        if (IsLayeredPortrait && isDialogueRunning) return;
         if (portraitBlinkRoutine != null)
         {
             StopCoroutine(portraitBlinkRoutine);
@@ -939,7 +1034,15 @@ public class DialogueManager : MonoBehaviour
 
     private void ResumeIdlePortraitBlink()
     {
-        PausePortraitBlink();
+        if (IsLayeredPortrait)
+        {
+            SyncLayeredOverlays(activeBlinkFrames[1], activeBlinkFrames[4]);
+            if (portraitBlinkRoutine == null && isDialogueRunning && cinematicPortraitImage != null && cinematicPortraitImage.gameObject.activeInHierarchy)
+                portraitBlinkRoutine = StartCoroutine(BlinkPortraitRoutine());
+            return;
+        }
+
+        if (portraitBlinkRoutine != null) { StopCoroutine(portraitBlinkRoutine); portraitBlinkRoutine = null; }
         if (activeBlinkFrames != null && activeBlinkFrames.Length >= 3 && activeBlinkFrames[0] != null)
         {
             SyncPortraitSprite(activeBlinkFrames[0]);
@@ -951,8 +1054,26 @@ public class DialogueManager : MonoBehaviour
     private void UpdateTalkingMouth(char c, ref int letterStep, ref bool mouthOpen)
     {
         if (activeBlinkFrames == null || activeBlinkFrames.Length < 4 || activeBlinkFrames[0] == null) return;
-        // snap mouth closed on spaces and punctuation
-        if (char.IsWhiteSpace(c) || c == ',' || c == '.' || c == '!' || c == '?' || !char.IsLetterOrDigit(c))
+        bool isSpaceOrPunct = char.IsWhiteSpace(c) || c == ',' || c == '.' || c == '!' || c == '?' || !char.IsLetterOrDigit(c);
+
+        if (IsLayeredPortrait)
+        {
+            if (isSpaceOrPunct)
+            {
+                mouthOpen = false;
+                if (portraitMouthImage != null) portraitMouthImage.sprite = activeBlinkFrames[4];
+                return;
+            }
+            letterStep++;
+            if (letterStep % 2 == 1)
+            {
+                mouthOpen = !mouthOpen;
+                if (portraitMouthImage != null) portraitMouthImage.sprite = mouthOpen ? activeBlinkFrames[5] : activeBlinkFrames[4];
+            }
+            return;
+        }
+
+        if (isSpaceOrPunct)
         {
             mouthOpen = false;
             SyncPortraitSprite(activeBlinkFrames[0]);
@@ -960,7 +1081,6 @@ public class DialogueManager : MonoBehaviour
         }
 
         letterStep++;
-        // toggle between closed and open mouth every two letters synced with voice blips
         if (letterStep % 2 == 1)
         {
             mouthOpen = !mouthOpen;
@@ -970,27 +1090,48 @@ public class DialogueManager : MonoBehaviour
 
     private IEnumerator BlinkPortraitRoutine()
     {
-        // persona style blinking on unscaled time with occasional double blink while idle
-        while (isDialogueRunning && !isTyping && cinematicPortraitImage != null && cinematicPortraitImage.gameObject.activeInHierarchy && activeBlinkFrames != null && activeBlinkFrames.Length >= 3)
+        // frequent natural blinking that runs simultaneously with talking when layered portraits are active
+        while (isDialogueRunning && cinematicPortraitImage != null && cinematicPortraitImage.gameObject.activeInHierarchy && activeBlinkFrames != null && activeBlinkFrames.Length >= 3)
         {
-            SyncPortraitSprite(activeBlinkFrames[0]);
-            yield return new WaitForSecondsRealtime(UnityEngine.Random.Range(2.5f, 5.0f));
-            if (isTyping || activeBlinkFrames == null || cinematicPortraitImage == null) yield break;
+            bool layered = IsLayeredPortrait;
+            if (!layered && isTyping) { yield return null; continue; }
+
+            if (layered && portraitEyesImage != null) portraitEyesImage.sprite = activeBlinkFrames[1];
+            else if (!layered) SyncPortraitSprite(activeBlinkFrames[0]);
+
+            float wait = layered ? UnityEngine.Random.Range(1.4f, 3.0f) : UnityEngine.Random.Range(2.2f, 4.2f);
+            yield return new WaitForSecondsRealtime(wait);
+            if (!isDialogueRunning || activeBlinkFrames == null || cinematicPortraitImage == null) yield break;
+            if (!IsLayeredPortrait && isTyping) continue;
 
             yield return PlaySingleBlink();
 
-            if (UnityEngine.Random.value < 0.30f)
+            if (UnityEngine.Random.value < 0.35f)
             {
-                yield return new WaitForSecondsRealtime(0.12f);
-                if (isTyping || activeBlinkFrames == null || cinematicPortraitImage == null) yield break;
+                yield return new WaitForSecondsRealtime(0.11f);
+                if (!isDialogueRunning || activeBlinkFrames == null || cinematicPortraitImage == null) yield break;
+                if (!IsLayeredPortrait && isTyping) continue;
                 yield return PlaySingleBlink();
             }
         }
+        portraitBlinkRoutine = null;
     }
 
     private IEnumerator PlaySingleBlink()
     {
         if (cinematicPortraitImage == null || activeBlinkFrames == null || activeBlinkFrames.Length < 3) yield break;
+        if (IsLayeredPortrait)
+        {
+            if (portraitEyesImage != null) portraitEyesImage.sprite = activeBlinkFrames[2];
+            yield return new WaitForSecondsRealtime(0.04f);
+            if (portraitEyesImage != null && IsLayeredPortrait) portraitEyesImage.sprite = activeBlinkFrames[3];
+            yield return new WaitForSecondsRealtime(0.07f);
+            if (portraitEyesImage != null && IsLayeredPortrait) portraitEyesImage.sprite = activeBlinkFrames[2];
+            yield return new WaitForSecondsRealtime(0.04f);
+            if (portraitEyesImage != null && IsLayeredPortrait) portraitEyesImage.sprite = activeBlinkFrames[1];
+            yield break;
+        }
+
         SyncPortraitSprite(activeBlinkFrames[1]);
         yield return new WaitForSecondsRealtime(0.04f);
         if (cinematicPortraitImage == null || activeBlinkFrames == null) yield break;
@@ -1456,6 +1597,8 @@ public class DialogueManager : MonoBehaviour
         parallelEventRoutines.Clear();
 
         SetContinuePromptActive(false);
+        SetSkipButtonVisible(false);
+        if (portraitBlinkRoutine != null) { StopCoroutine(portraitBlinkRoutine); portraitBlinkRoutine = null; }
 
         if (cameraWasOverridden)
         {
@@ -1475,6 +1618,155 @@ public class DialogueManager : MonoBehaviour
             onCompleteCallback = null;
             cb?.Invoke();
         }));
+    }
+
+    private void EnsureSkipButton()
+    {
+        if (skipButtonObject != null) return;
+        Transform host = cinematicRootRect != null && cinematicRootRect.parent != null ? cinematicRootRect.parent : transform;
+        var go = new GameObject("SkipDialogueButton", typeof(RectTransform), typeof(Image), typeof(Button));
+        go.transform.SetParent(host, false);
+        var rt = go.GetComponent<RectTransform>();
+        rt.anchorMin = new Vector2(1f, 1f);
+        rt.anchorMax = new Vector2(1f, 1f);
+        rt.pivot = new Vector2(1f, 1f);
+        rt.anchoredPosition = new Vector2(-26f, -24f);
+        rt.sizeDelta = new Vector2(176f, 60f);
+
+        var img = go.GetComponent<Image>();
+        Sprite skipSpr = Resources.Load<Sprite>("PixelHUD/hud_btn_skip");
+        if (skipSpr != null)
+        {
+            img.sprite = skipSpr;
+            img.preserveAspect = true;
+            img.color = Color.white;
+        }
+        else
+        {
+            img.color = new Color32(24, 33, 58, 240);
+        }
+
+        var btn = go.GetComponent<Button>();
+        btn.onClick.AddListener(OnSkipButtonClicked);
+
+        var lblGo = new GameObject("SkipLabel", typeof(RectTransform));
+        lblGo.transform.SetParent(rt, false);
+        var lbl = lblGo.AddComponent<TextMeshProUGUI>();
+        lbl.text = "SKIP";
+        lbl.fontSize = 24f;
+        lbl.color = new Color32(251, 246, 233, 255);
+        lbl.alignment = TextAlignmentOptions.Left;
+        lbl.raycastTarget = false;
+        var ohFont = Resources.Load<TMP_FontAsset>("OHFont SDF");
+        if (ohFont != null) lbl.font = ohFont;
+        var lrt = lbl.rectTransform;
+        lrt.anchorMin = Vector2.zero; lrt.anchorMax = Vector2.one;
+        lrt.offsetMin = new Vector2(22f, 4f); lrt.offsetMax = new Vector2(-56f, -4f);
+
+        skipButtonObject = go;
+        skipButtonObject.SetActive(false);
+    }
+
+    private void SetSkipButtonVisible(bool on)
+    {
+        if (skipButtonObject == null) return;
+        skipButtonObject.SetActive(on);
+        if (on) skipButtonObject.transform.SetAsLastSibling();
+    }
+
+    private bool IsPointerOverSkipButton(Vector2 screenPos)
+    {
+        if (skipButtonObject == null || !skipButtonObject.activeInHierarchy) return false;
+        var rt = skipButtonObject.GetComponent<RectTransform>();
+        if (rt == null) return false;
+        var canvas = rt.GetComponentInParent<Canvas>();
+        Camera cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+        return RectTransformUtility.RectangleContainsScreenPoint(rt, screenPos, cam);
+    }
+
+    private void OnSkipButtonClicked()
+    {
+        if (!isDialogueRunning || OHPopup.IsOpen) return;
+        string summary = BuildConversationSummary();
+        OHPopup.Ask(
+            "SKIP CONVERSATION?",
+            "Are you sure you want to skip?\n\n<size=26><color=#FBF6E9>" + summary + "</color></size>",
+            "Yes, skip",
+            "Keep reading",
+            ExecuteSkipDialogue,
+            null);
+    }
+
+    private string BuildConversationSummary()
+    {
+        if (currentLines == null || currentLines.Count == 0)
+            return "You will jump straight to the end of this chat.";
+
+        var speakers = new List<string>();
+        string launchTarget = null;
+        string lastUsefulLine = "";
+        for (int i = 0; i < currentLines.Count; i++)
+        {
+            var l = currentLines[i];
+            if (l == null) continue;
+            if (!string.IsNullOrWhiteSpace(l.speakerName) && !l.speakerName.Equals("Narrator", StringComparison.OrdinalIgnoreCase) && !speakers.Contains(l.speakerName))
+                speakers.Add(l.speakerName);
+            if (!string.IsNullOrWhiteSpace(l.sentence))
+                lastUsefulLine = l.sentence.Trim();
+            if (l.cutsceneEvents != null)
+            {
+                foreach (var ev in l.cutsceneEvents)
+                    if (ev != null && ev.type == CutsceneEventType.LaunchMinigame && !string.IsNullOrEmpty(ev.stringArg))
+                        launchTarget = QuestManager.Shown(ev.stringArg);
+            }
+        }
+
+        string who = speakers.Count > 0 ? string.Join(" and ", speakers) : "the guide";
+        if (!string.IsNullOrEmpty(launchTarget))
+            return "Summary: You talk with " + who + " and head straight into " + launchTarget + ".";
+
+        if (lastUsefulLine.Length > 110) lastUsefulLine = lastUsefulLine.Substring(0, 107).TrimEnd() + "...";
+        if (!string.IsNullOrEmpty(lastUsefulLine))
+            return "Summary: " + who + " wraps up: \"" + lastUsefulLine + "\"";
+
+        return "Summary: You finish talking with " + who + " and continue exploring.";
+    }
+
+    private void ExecuteSkipDialogue()
+    {
+        if (!isDialogueRunning) return;
+
+        // collect any pending line end events and minigame launch from remaining lines before ending
+        string pendingMinigame = null;
+        var pendingEvents = new List<UnityEngine.Events.UnityEvent>();
+        if (currentLines != null)
+        {
+            for (int i = Mathf.Max(0, currentLineIndex); i < currentLines.Count; i++)
+            {
+                var l = currentLines[i];
+                if (l == null) continue;
+                if (l.onLineEndEvent != null) pendingEvents.Add(l.onLineEndEvent);
+                if (l.cutsceneEvents != null)
+                {
+                    foreach (var ev in l.cutsceneEvents)
+                    {
+                        if (ev != null && ev.type == CutsceneEventType.LaunchMinigame && !string.IsNullOrEmpty(ev.stringArg))
+                            pendingMinigame = ev.stringArg;
+                    }
+                }
+            }
+        }
+
+        Action prevCb = onCompleteCallback;
+        onCompleteCallback = () =>
+        {
+            foreach (var ue in pendingEvents) ue?.Invoke();
+            prevCb?.Invoke();
+            if (!string.IsNullOrEmpty(pendingMinigame) && QuestNavigator.Instance != null)
+                QuestNavigator.Instance.OpenMinigame(pendingMinigame);
+        };
+
+        EndDialogue();
     }
 
     private void SetHUDVisibility(bool visible)

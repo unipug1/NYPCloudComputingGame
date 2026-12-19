@@ -247,7 +247,7 @@ public class CampusStoryDirector : MonoBehaviour
         TryStationArrivalCheck(playerZone, playerPos, "Station - Wire Game", "Wire Game", "Ada",
             new[]
             {
-                "Oh hey! Did Nimbus send you over from the lobby?",
+                "Oh hey! Did Bez send you over from the lobby?",
                 "The Traffic Storm scrambled our course-matching algorithm. It just told a cybersecurity student to take Bubble Tea Mixology!",
                 "Come over to my booth when you are ready. Today, YOU are the algorithm!"
             });
@@ -255,23 +255,23 @@ public class CampusStoryDirector : MonoBehaviour
         TryStationArrivalCheck(playerZone, playerPos, "Station - File Transfer", "Download/Upload Game", "Denni",
             new[]
             {
-                "Whoa, a visitor! Wait, did Nimbus send you to help with our showcase video?",
+                "Whoa, a visitor! Wait, did Bez send you to help with our showcase video?",
                 "Some of our lab PCs just got hacked right in the middle of my cloud upload.",
                 "Come over to my desk when you are ready so we can cut those bad cables and save the demo!"
             });
 
-        TryStationArrivalCheck(playerZone, playerPos, "NPC 1 - Server Admin", "LLM Game", "Bez",
+        TryStationArrivalCheck(playerZone, playerPos, "NPC 1 - Server Admin", "LLM Game", "Wei Li",
             new[]
             {
-                "Psst! Over here! Did Nimbus send you to help with BYTE?",
-                "I kinda locked myself out of the Server Room right when BYTE crashed, and Mr. Tan is right there.",
+                "Psst! Over here! Did Bez send you to help with WEI LI?",
+                "I kinda locked myself out of the Server Room right when WEI LI crashed, and Mr. Tan is right there.",
                 "Come talk to me by my spot when you are ready so I can fill you in!"
             });
 
         TryStationArrivalCheck(playerZone, playerPos, "Station - Harness Game", "Harness Game", "Pixel",
             new[]
             {
-                "Heya! Guessing Nimbus sent you to check on our booth website?",
+                "Heya! Guessing Bez sent you to check on our booth website?",
                 "It is throwing Error 503 right now, so we are rebuilding it with an AI harness.",
                 "Come over to my table when you are ready and I will walk you through it."
             });
@@ -730,7 +730,7 @@ public class CampusStoryDirector : MonoBehaviour
         var list = new List<DialogueLine>();
 
         // brief beat then player walks in from off screen left while mr tan confronts nimbus
-        var line1 = QuestNpcState.Line("Mr. Tan", "Nimbus. Open House doors open in ten minutes. Why are half our showcase stations still down?", expression: "sus");
+        var line1 = QuestNpcState.Line("Mr. Tan", "Bez. Open House doors open in ten minutes. Why are half our showcase stations still down?", expression: "sus");
         line1.cutsceneEvents.Add(new DialogueCutsceneEvent
         {
             type = CutsceneEventType.Wait,
@@ -757,7 +757,7 @@ public class CampusStoryDirector : MonoBehaviour
         });
         list.Add(line1);
 
-        list.Add(QuestNpcState.Line("Nimbus", "I know, Mr. Tan! A huge traffic spike knocked the NYP Cloud offline and everyone is scrambling."));
+        list.Add(QuestNpcState.Line("Bez", "I know, Mr. Tan! A huge traffic spike knocked the NYP Cloud offline and everyone is scrambling."));
 
         // mr tan warns nimbus and walks off right and despawns
         var line3 = QuestNpcState.Line("Mr. Tan", "Crowds are about to pack this building. Get every station working before parents arrive.", expression: "thinking");
@@ -781,9 +781,9 @@ public class CampusStoryDirector : MonoBehaviour
         list.Add(line3);
 
         // nimbus sighs then turns left to spot the player
-        list.Add(QuestNpcState.Line("Nimbus", "Ugh... why did my clubmates promise four live cloud demos right before deadline..."));
+        list.Add(QuestNpcState.Line("Bez", "Ugh... why did my clubmates promise four live cloud demos right before deadline..."));
 
-        var line5 = QuestNpcState.Line("Nimbus", "WAIT— how long have you been standing there?! Uh, pretend you heard nothing! Meet me at the lobby booth!");
+        var line5 = QuestNpcState.Line("Bez", "WAIT— how long have you been standing there?! Uh, pretend you heard nothing! Meet me at the lobby booth!");
         line5.cutsceneEvents.Add(new DialogueCutsceneEvent
         {
             type = CutsceneEventType.FaceNpc,
@@ -848,11 +848,11 @@ public class CampusStoryDirector : MonoBehaviour
         // silent protagonist style conversation where nimbus reacts to player offering help
         return new List<DialogueLine>
         {
-            QuestNpcState.Line("Nimbus", "Oh, it is you from the hallway! Sorry about panicking earlier, I am Nimbus from the Cloud Computing Club."),
-            QuestNpcState.Line("Nimbus", "Wait... you actually know a bit about computers and want to help us fix the showcase?"),
-            QuestNpcState.Line("Nimbus", "Seriously?! You are a lifesaver. Three stations broke around Level 3, plus Pixel's bonus website demo."),
-            QuestNpcState.Line("Nimbus", "Fix the three stations to bring the NYP Cloud back to 100 percent and unlock the Hall of Fame and your Open House e-certificate!"),
-            QuestNpcState.Line("Nimbus", "I unlocked all rooms in your top-left Quest and Teleport menu. Check around campus for clues too!")
+            QuestNpcState.Line("Bez", "Oh, it is you from the hallway! Sorry about panicking earlier, I am Bez from the Cloud Computing Club."),
+            QuestNpcState.Line("Bez", "Wait... you actually know a bit about computers and want to help us fix the showcase?"),
+            QuestNpcState.Line("Bez", "Seriously?! You are a lifesaver. Three stations broke around Level 3, plus Pixel's bonus website demo."),
+            QuestNpcState.Line("Bez", "Fix the three stations to bring the NYP Cloud back to 100 percent and unlock the Hall of Fame and your Open House e-certificate!"),
+            QuestNpcState.Line("Bez", "I unlocked all rooms in your top-left Quest and Teleport menu. Check around campus for clues too!")
         };
     }
 
@@ -861,10 +861,10 @@ public class CampusStoryDirector : MonoBehaviour
         // relieved ending wrap up played before nimbus finish triggers bonus and hall of fame
         return new List<DialogueLine>
         {
-            QuestNpcState.Line("Nimbus", "Wait... hold on. Look at the Cloud Network bar—everything is actually back at 100 percent?!"),
-            QuestNpcState.Line("Nimbus", "The booth screens, showcase videos, and BYTE are all running cleanly right before the crowds hit!"),
-            QuestNpcState.Line("Nimbus", "I cannot believe you pulled that off. I think I might actually get to take a nap after Open House."),
-            QuestNpcState.Line("Nimbus", "Seriously, thank you so much for saving our showcase today. You definitely belong in NYP SIT!")
+            QuestNpcState.Line("Bez", "Wait... hold on. Look at the Cloud Network bar—everything is actually back at 100 percent?!"),
+            QuestNpcState.Line("Bez", "The booth screens, showcase videos, and WEI LI are all running cleanly right before the crowds hit!"),
+            QuestNpcState.Line("Bez", "I cannot believe you pulled that off. I think I might actually get to take a nap after Open House."),
+            QuestNpcState.Line("Bez", "Seriously, thank you so much for saving our showcase today. You definitely belong in NYP SIT!")
         };
     }
 
@@ -878,8 +878,8 @@ public class CampusStoryDirector : MonoBehaviour
     {
         return new List<DialogueLine>
         {
-            QuestNpcState.Line("Nimbus", "Still catching my breath here! Open the top-left Quest menu to jump straight to any broken station."),
-            QuestNpcState.Line("Nimbus", "Fix the booth screens, showcase video, and BYTE first. Pixel's website needs all three back online.")
+            QuestNpcState.Line("Bez", "Still catching my breath here! Open the top-left Quest menu to jump straight to any broken station."),
+            QuestNpcState.Line("Bez", "Fix the booth screens, showcase video, and WEI LI first. Pixel's website needs all three back online.")
         };
     }
 
@@ -920,7 +920,7 @@ public class CampusStoryDirector : MonoBehaviour
             done: new List<DialogueLine>
             {
                 QuestNpcState.Line("Ada", "Steady lah! Every student is getting the right modules again. The algorithm is back on track."),
-                QuestNpcState.Line("Ada", "It runs on cloud servers, so it can help every visitor at the Open House at once. Go tell Nimbus!")
+                QuestNpcState.Line("Ada", "It runs on cloud servers, so it can help every visitor at the Open House at once. Go tell Bez!")
             });
 
         ApplyQuestNpc("Station - File Transfer",
@@ -944,48 +944,48 @@ public class CampusStoryDirector : MonoBehaviour
         ApplyQuestNpc("NPC 1 - Server Admin",
             intro: new List<DialogueLine>
             {
-                QuestNpcState.Line("Bez", "Good, you came over. Keep it low, Mr. Tan is right down the hall by the Server Room."),
-                QuestNpcState.Line("Bez", "A huge Open House traffic storm jammed our AI servers, and my pass is stuck inside the lab."),
-                QuestNpcState.Line("Bez", "If Mr. Tan finds out I locked myself out of my own showcase, I am completely toast."),
-                QuestNpcState.Line("Bez", "Check BYTE's terminal over there first, then see if you can talk Mr. Tan into letting you reboot it!")
+                QuestNpcState.Line("Wei Li", "Good, you came over. Keep it low, Mr. Tan is right down the hall by the Server Room."),
+                QuestNpcState.Line("Wei Li", "A huge Open House traffic storm jammed our AI servers, and my pass is stuck inside the lab."),
+                QuestNpcState.Line("Wei Li", "If Mr. Tan finds out I locked myself out of my own showcase, I am completely toast."),
+                QuestNpcState.Line("Wei Li", "Check WEI LI's terminal over there first, then see if you can talk Mr. Tan into letting you reboot it!")
             },
             reentry: new List<DialogueLine>
             {
-                QuestNpcState.Line("Bez", "BYTE is at the terminal nearby and Mr. Tan is guarding the Server Room door. Please do not mention my pass.")
+                QuestNpcState.Line("Wei Li", "WEI LI is at the terminal nearby and Mr. Tan is guarding the Server Room door. Please do not mention my pass.")
             },
             done: new List<DialogueLine>
             {
-                QuestNpcState.Line("Bez", "Wait, you got BYTE rebooted AND Mr. Tan did not murder me?! Actual legend."),
-                QuestNpcState.Line("Bez", "Remind me to buy you iced milo from the canteen after Open House.")
+                QuestNpcState.Line("Wei Li", "Wait, you got WEI LI rebooted AND Mr. Tan did not murder me?! Actual legend."),
+                QuestNpcState.Line("Wei Li", "Remind me to buy you iced milo from the canteen after Open House.")
             });
 
         ApplyQuestNpc("NPC 2 - AI Assistant",
             intro: new List<DialogueLine>
             {
-                QuestNpcState.Line("BYTE", "[BEEP TRAFFIC STORM OVERLOAD] Core AI workers jammed on Cloud Cluster B. Running on 2 percent brainpower!"),
-                QuestNpcState.Line("BYTE", "Fun fact: AI chatbots do not think inside your phone. The heavy lifting runs on cloud servers."),
-                QuestNpcState.Line("BYTE", "My server node inside the Server Room needs a quick reboot before visitors ask me for canteen directions."),
-                QuestNpcState.Line("BYTE", "Mr. Tan holds the Server Room keycard. Talk to him and mention error code ERR_TRAFFIC_STORM!")
+                QuestNpcState.Line("WEI LI", "[BEEP TRAFFIC STORM OVERLOAD] Core AI workers jammed on Cloud Cluster B. Running on 2 percent brainpower!"),
+                QuestNpcState.Line("WEI LI", "Fun fact: AI chatbots do not think inside your phone. The heavy lifting runs on cloud servers."),
+                QuestNpcState.Line("WEI LI", "My server node inside the Server Room needs a quick reboot before visitors ask me for canteen directions."),
+                QuestNpcState.Line("WEI LI", "Mr. Tan holds the Server Room keycard. Talk to him and mention error code ERR_TRAFFIC_STORM!")
             },
             reentry: new List<DialogueLine>
             {
-                QuestNpcState.Line("BYTE", "[STATUS STILL CRASHED] Talk to Mr. Tan by the Server Room door and tell him I threw ERR_TRAFFIC_STORM!")
+                QuestNpcState.Line("WEI LI", "[STATUS STILL CRASHED] Talk to Mr. Tan by the Server Room door and tell him I threw ERR_TRAFFIC_STORM!")
             },
             wait: new List<DialogueLine>
             {
-                QuestNpcState.Line("BYTE", "[ERR_TRAFFIC_STORM] Boot loop... Talk to Bez the Server Admin first, he knows what went down.")
+                QuestNpcState.Line("WEI LI", "[ERR_TRAFFIC_STORM] Boot loop... Talk to Wei Li the Server Admin first, he knows what went down.")
             },
             done: new List<DialogueLine>
             {
-                QuestNpcState.Line("BYTE", "[SYSTEM ONLINE] Cloud AI servers are back at 100 percent! Canteen queries no longer return rice poetry."),
-                QuestNpcState.Line("BYTE", "Thank you, human! I am ready to guide Open House visitors again.")
+                QuestNpcState.Line("WEI LI", "[SYSTEM ONLINE] Cloud AI servers are back at 100 percent! Canteen queries no longer return rice poetry."),
+                QuestNpcState.Line("WEI LI", "Thank you, human! I am ready to guide Open House visitors again.")
             });
 
         ApplyQuestNpc("NPC 3 - Mr. Tan",
             intro: new List<DialogueLine>
             {
                 QuestNpcState.Line("Mr. Tan", "Another visitor standing outside the Server Room? Doors open any minute and I have no time for pranks.", expression: "sus"),
-                QuestNpcState.Line("Mr. Tan", "You are telling me BYTE crashed inside and Bez sent you to help reboot the node?", expression: "thinking"),
+                QuestNpcState.Line("Mr. Tan", "You are telling me WEI LI crashed inside and Wei Li sent you to help reboot the node?", expression: "thinking"),
                 QuestNpcState.Line("Mr. Tan", "Students do not just walk into the SIT Server Room without a clear, logical reason."),
                 QuestNpcState.Line("Mr. Tan", "Alright, you have my attention. Convince me why I should unlock this door.", expression: "thinking")
             },
@@ -996,11 +996,11 @@ public class CampusStoryDirector : MonoBehaviour
             wait: new List<DialogueLine>
             {
                 QuestNpcState.Line("Mr. Tan", "Hold on. The Server Room is strictly off limits to Open House visitors.", expression: "sus"),
-                QuestNpcState.Line("Mr. Tan", "Check with Bez or BYTE's terminal first if something actually broke. I need facts.", expression: "neutral")
+                QuestNpcState.Line("Mr. Tan", "Check with Wei Li or WEI LI's terminal first if something actually broke. I need facts.", expression: "neutral")
             },
             done: new List<DialogueLine>
             {
-                QuestNpcState.Line("Mr. Tan", "BYTE is back online and nothing caught fire. Sharp reasoning, just do not touch the breakers on your way out.", expression: "convinced")
+                QuestNpcState.Line("Mr. Tan", "WEI LI is back online and nothing caught fire. Sharp reasoning, just do not touch the breakers on your way out.", expression: "convinced")
             });
 
         ApplyQuestNpc("Station - Harness Game",
@@ -1018,7 +1018,7 @@ public class CampusStoryDirector : MonoBehaviour
             locked: new List<DialogueLine>
             {
                 QuestNpcState.Line("Pixel", "Yeah, all the warning lights are blinking red and our booth site just says Error 503."),
-                QuestNpcState.Line("Pixel", "Nothing to stress yet though, my site depends on the screens, showcase video, and BYTE. Fix those three first!")
+                QuestNpcState.Line("Pixel", "Nothing to stress yet though, my site depends on the screens, showcase video, and WEI LI. Fix those three first!")
             },
             done: new List<DialogueLine>
             {
@@ -1058,10 +1058,10 @@ public class CampusStoryDirector : MonoBehaviour
         switch (clueId)
         {
             case "ray_pass":
-                text = "You collected Bez's Server Pass Note! He hid his pass under the keyboard and locked himself out. Show this to Mr. Tan!";
+                text = "You collected Wei Li's Server Pass Note! He hid his pass under the keyboard and locked himself out. Show this to Mr. Tan!";
                 break;
             case "byte_log":
-                text = "You collected BYTE's Crash Log Printout! Error code ERR_TRAFFIC_STORM overloaded the Cloud AI Node. Great proof for Mr. Tan!";
+                text = "You collected WEI LI's Crash Log Printout! Error code ERR_TRAFFIC_STORM overloaded the Cloud AI Node. Great proof for Mr. Tan!";
                 break;
             default:
                 text = "You collected the Open House Traffic Spike Chart! Visitor QR scans spiked 400 percent right before the NYP Cloud crashed.";

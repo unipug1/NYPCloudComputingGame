@@ -109,8 +109,8 @@ public class LLM_Minigame_Manager : MonoBehaviour
         if (isFirstBoot)
         {
             string helpBody = LLM_Minigame_MobileLayout.IsMobileMode
-                ? "BYTE crashed inside the Server Room. Convince <b>Mr. Tan</b> to let you reboot him by filling the <color=#3DDC97>TRUST meter</color> to 100%.\n\n• Tap quick replies on the <color=#F5C04A>Phone</color> or tap <color=#F5C04A>TYPE</color> to write your own reply."
-                : "BYTE crashed inside the Server Room. Convince <b>Mr. Tan</b> to let you reboot him by filling the <color=#3DDC97>TRUST meter</color> to 100%.\n\n• Type on the <color=#F5C04A>Clipboard</color>, or press <color=#F5C04A>Tab</color> for Phone quick replies.\n• Click or press <color=#F5C04A>Space</color> to skip typing.";
+                ? "WEI LI crashed inside the Server Room. Convince <b>Mr. Tan</b> to let you reboot him by filling the <color=#3DDC97>TRUST meter</color> to 100%.\n\n• Tap quick replies on the <color=#F5C04A>Phone</color> or tap <color=#F5C04A>TYPE</color> to write your own reply."
+                : "WEI LI crashed inside the Server Room. Convince <b>Mr. Tan</b> to let you reboot him by filling the <color=#3DDC97>TRUST meter</color> to 100%.\n\n• Type on the <color=#F5C04A>Clipboard</color>, or press <color=#F5C04A>Tab</color> for Phone quick replies.\n• Click or press <color=#F5C04A>Space</color> to skip typing.";
 
             OHPopup.Show(
                 "HOW TO PLAY",

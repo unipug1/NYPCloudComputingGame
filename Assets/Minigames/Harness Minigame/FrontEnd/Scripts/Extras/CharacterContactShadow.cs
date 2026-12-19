@@ -5,7 +5,7 @@ public class CharacterContactShadow : MonoBehaviour
 {
     static bool managerCreated;
     static Sprite cachedShadowSprite;
-    static Transform cachedPlayerTransform;
+    static SpriteRenderer cachedPlayerRenderer;
 
     bool isPlayer;
     SpriteRenderer parentRenderer;
@@ -64,8 +64,8 @@ public class CharacterContactShadow : MonoBehaviour
     void Start()
     {
         isPlayer = CompareTag("Player");
-        if (isPlayer) cachedPlayerTransform = transform;
         EnsureShadow();
+        if (isPlayer && parentRenderer != null) cachedPlayerRenderer = parentRenderer;
     }
 
     void EnsureShadow()
@@ -112,20 +112,22 @@ public class CharacterContactShadow : MonoBehaviour
 
     void SyncWithParent()
     {
-        // sort player and npcs dynamically by foot y so lower y always draws in front
-        if (cachedPlayerTransform == null)
+        // sort player and npcs by actual visual foot y so lower feet always draw in front
+        if (cachedPlayerRenderer == null)
         {
             var p = GameObject.FindWithTag("Player");
-            if (p != null) cachedPlayerTransform = p.transform;
+            if (p != null) cachedPlayerRenderer = p.GetComponentInChildren<SpriteRenderer>();
         }
         if (isPlayer)
         {
             parentRenderer.sortingOrder = 60;
         }
-        else if (cachedPlayerTransform != null)
+        else if (cachedPlayerRenderer != null)
         {
-            float dy = cachedPlayerTransform.position.y - transform.position.y;
-            parentRenderer.sortingOrder = Mathf.Clamp(60 + Mathf.RoundToInt(dy * 10f), 20, 120);
+            float playerFootY = cachedPlayerRenderer.bounds.min.y;
+            float npcFootY = parentRenderer.bounds.min.y;
+            float dy = playerFootY - npcFootY;
+            parentRenderer.sortingOrder = Mathf.Clamp(60 + Mathf.RoundToInt(dy * 20f), 20, 120);
         }
 
         // keep shadow right above floor tiles and below walls furniture and all characters

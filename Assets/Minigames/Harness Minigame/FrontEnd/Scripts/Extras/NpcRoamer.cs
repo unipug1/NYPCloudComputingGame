@@ -8,8 +8,8 @@ public class NpcRoamer : MonoBehaviour
 {
     public SpriteRenderer body;
     public float radius = 4f;
-    public float speed = 1.1f;
-    public Vector2 waitSeconds = new Vector2(1.5f, 5f);
+    public float speed = 1.35f;
+    public Vector2 waitSeconds = new Vector2(0.8f, 2.6f);
 
     Vector3 home, target;
     Vector3 progressOrigin;
@@ -21,9 +21,9 @@ public class NpcRoamer : MonoBehaviour
     Transform player;
     public float stopDistance = 2.2f;
     readonly System.Collections.Generic.List<Vector3> avoid = new System.Collections.Generic.List<Vector3>();
-    const float AvoidRadius = 2.4f;     // keep off pads / portals / quest stations
-    const float ProbeRadius = 0.34f;
-    const float LookAheadDist = 0.55f;
+    const float AvoidRadius = 1.8f;
+    const float ProbeRadius = 0.20f;
+    const float LookAheadDist = 0.35f;
     const float StuckCheckDuration = 0.45f;
     const float MinProgressDist = 0.05f;
 
@@ -96,11 +96,15 @@ public class NpcRoamer : MonoBehaviour
 
     bool PickTarget()
     {
-        for (int i = 0; i < 12; i++)
+        // try full roam radius around home first then shorter local steps if furniture is tight
+        for (int i = 0; i < 18; i++)
         {
-            var t = home + (Vector3)(Random.insideUnitCircle * radius);
+            float r = i < 12 ? radius : Mathf.Max(1.6f, radius * 0.55f);
+            Vector3 origin = i < 12 ? home : transform.position;
+            var t = origin + (Vector3)(Random.insideUnitCircle * r);
             t.z = transform.position.z;
-            if (Vector2.Distance(t, transform.position) < 1f) continue;
+            if (Vector2.Distance(t, transform.position) < 0.8f) continue;
+            if (Vector2.Distance(t, home) > radius * 1.15f) continue;
             if (!ClearLine(transform.position, t)) continue;
             if (!HasLookAheadClearance(transform.position, t)) continue;
             if (NearAvoid(t) || CrossesAvoid(transform.position, t)) continue;
@@ -145,6 +149,7 @@ public class NpcRoamer : MonoBehaviour
             var c = hits[i].collider;
             if (c == null || c.isTrigger) continue;
             if (c.transform == transform || c.transform.IsChildOf(transform)) continue;
+            if (c.GetComponentInParent<NpcRoamer>() != null) continue;
             if (player != null && (c.transform == player || c.transform.IsChildOf(player))) continue;
             return false;
         }
@@ -153,11 +158,12 @@ public class NpcRoamer : MonoBehaviour
 
     bool ClearOfColliders(Vector3 pos)
     {
-        var hits = Physics2D.OverlapCircleAll(pos, 0.32f);
+        var hits = Physics2D.OverlapCircleAll(pos, 0.18f);
         for (int i = 0; i < hits.Length; i++)
         {
             var c = hits[i];
             if (c == null || c.isTrigger) continue;
+            if (c.GetComponentInParent<NpcRoamer>() != null) continue;
             if (c.transform == transform || c.transform.IsChildOf(transform)) continue;
             if (player != null && (c.transform == player || c.transform.IsChildOf(player))) continue;
             return false;
