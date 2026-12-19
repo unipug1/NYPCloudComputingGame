@@ -166,8 +166,9 @@ public class CutTheWiresGame : MonoBehaviour
     Image resetButtonImg;
     readonly List<Image> levelDots = new List<Image>();
 
-    // tutorial visuals for level 1 first slice
+    // tutorial visuals for level 1 slice and level 3 add
     bool tutorialActive;
+    bool tutorialTapMode;
     RectTransform tutHandRect;
     Vector2 tutStartPos;
     Vector2 tutEndPos;
@@ -720,6 +721,7 @@ public class CutTheWiresGame : MonoBehaviour
             return;
 
         tutorialActive = true;
+        tutorialTapMode = false;
         resetButtonObj.SetActive(false);
 
         // short diagonal slash guide crossing only wire b-c without touching any other wire
@@ -778,9 +780,69 @@ public class CutTheWiresGame : MonoBehaviour
         Fill(txt.rectTransform, 16f, 10f, -16f, -10f);
     }
 
+    // animated pointing hand showing how to tap the plus add button on level 3
+    void ShowLevel3AddTutorial()
+    {
+        ClearTutorial();
+        WireRuntime targetGhost = null;
+        foreach (var w in wires)
+        {
+            if (w.isGhost && !w.isSolid && w.addBadge != null)
+            {
+                targetGhost = w;
+                if (w.key == "B-E") break;
+            }
+        }
+        if (targetGhost == null || targetGhost.addBadge == null) return;
+
+        tutorialActive = true;
+        tutorialTapMode = true;
+        Vector2 badgePos = targetGhost.addBadge.anchoredPosition;
+        tutStartPos = badgePos + new Vector2(12f, -68f);
+        tutEndPos = badgePos + new Vector2(4f, -18f);
+        tutAnimTime = 0f;
+
+        var handGo = new GameObject("TutAddHand", typeof(RectTransform), typeof(Image));
+        handGo.transform.SetParent(tutorialLayer, false);
+        tutHandRect = (RectTransform)handGo.transform;
+        tutHandRect.anchorMin = new Vector2(0.5f, 0.5f);
+        tutHandRect.anchorMax = new Vector2(0.5f, 0.5f);
+        tutHandRect.pivot = new Vector2(0.4f, 0.9f);
+        tutHandRect.anchoredPosition = tutStartPos;
+        tutHandRect.sizeDelta = new Vector2(96f, 96f);
+        var hImg = handGo.GetComponent<Image>();
+        hImg.sprite = sprHandPointer;
+        hImg.preserveAspect = true;
+        hImg.color = Color.white;
+        hImg.raycastTarget = false;
+
+        bool isTouch = DeviceDetect.IsMobile || MobileControls.IsMobileUIActive;
+        string prompt = isTouch
+            ? "Tap the + button to\nplug in a new cable!"
+            : "Click the + button to\nplug in a new cable!";
+
+        var boxGo = new GameObject("TutAddCallout", typeof(RectTransform), typeof(Image));
+        boxGo.transform.SetParent(tutorialLayer, false);
+        var bRt = (RectTransform)boxGo.transform;
+        bRt.anchorMin = new Vector2(0.5f, 0.5f);
+        bRt.anchorMax = new Vector2(0.5f, 0.5f);
+        bRt.pivot = new Vector2(0.5f, 1f);
+        bRt.anchoredPosition = badgePos + new Vector2(0f, -110f);
+        bRt.sizeDelta = new Vector2(360f, 94f);
+        var bImg = boxGo.GetComponent<Image>();
+        Sprite s = sprPixelModalNavy != null ? sprPixelModalNavy : panelSprite;
+        if (s != null) { bImg.sprite = s; bImg.type = Image.Type.Sliced; bImg.color = Color.white; }
+        else bImg.color = new Color32(20, 27, 46, 235);
+        bImg.raycastTarget = false;
+
+        var txt = CreateText("TutAddText", bRt, prompt, 24f, Cream, TextAlignmentOptions.Center, bodyFont);
+        Fill(txt.rectTransform, 16f, 10f, -16f, -10f);
+    }
+
     void ClearTutorial()
     {
         tutorialActive = false;
+        tutorialTapMode = false;
         tutHandRect = null;
         DestroyChildren(tutorialLayer);
     }
@@ -789,6 +851,18 @@ public class CutTheWiresGame : MonoBehaviour
     {
         if (!tutorialActive || tutHandRect == null) return;
         tutAnimTime += Time.unscaledDeltaTime;
+
+        if (tutorialTapMode)
+        {
+            // gentle bob and press tap animation aimed at the plus button
+            float tapCycle = (tutAnimTime % 0.95f) / 0.95f;
+            float bob = Mathf.Sin(tapCycle * Mathf.PI);
+            tutHandRect.anchoredPosition = Vector2.Lerp(tutStartPos, tutEndPos, bob);
+            float sc = 1f - 0.12f * Mathf.Pow(bob, 3f);
+            tutHandRect.localScale = new Vector3(sc, sc, 1f);
+            return;
+        }
+
         float cycle = (tutAnimTime % 1.45f) / 1.45f;
         float moveT = Mathf.Clamp01(cycle / 0.72f);
         float eased = 1f - Mathf.Pow(1f - moveT, 2.2f);
@@ -1688,6 +1762,7 @@ public class CutTheWiresGame : MonoBehaviour
         visualFxAnims++;
 
         if (w.addBadge != null) w.addBadge.gameObject.SetActive(false);
+        if (tutorialActive) ClearTutorial();
 
         // pre check if this add finishes the level so reset disappears immediately
         bool willSolve = WillSolveAfterAdding(w);
@@ -1964,6 +2039,7 @@ public class CutTheWiresGame : MonoBehaviour
                 PlayArchieDialogue(Level3AddLines, () =>
                 {
                     levelIdleTimer = 0f;
+                    ShowLevel3AddTutorial();
                     if (hintWidget != null) hintWidget.Progress();
                 }, "Denni explains that you can tap a dotted wire to plug in a new cable and reconnect a cut off PC.");
             }

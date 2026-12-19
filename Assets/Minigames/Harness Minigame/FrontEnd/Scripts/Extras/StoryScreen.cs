@@ -112,8 +112,13 @@ public class StoryScreen : MonoBehaviour
 
     void LateUpdate()
     {
-        // drawn behind the player when the player stands below it, in front when the player is above
-        if (group == null || player == null) return;
-        group.sortingOrder = (player.position.y - 0.5f) > transform.position.y ? baseOrder + 1 : baseOrder - 1;
+        // sort entire tv sorting group around player order 60 so text stays intact and tv draws in front when player is behind
+        if (group == null) return;
+        var playerSr = CharacterContactShadow.GetPlayerRenderer();
+        if (playerSr == null) return;
+        float playerFootY = playerSr.bounds.min.y;
+        float tvBaseY = transform.position.y - 0.55f;
+        float dy = playerFootY - tvBaseY;
+        group.sortingOrder = Mathf.Clamp(60 + Mathf.RoundToInt(dy * 20f), 20, 120);
     }
 }

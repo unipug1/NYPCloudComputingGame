@@ -174,12 +174,12 @@ public class CharacterContactShadow : MonoBehaviour
 // sorts standing floor props like tvs and stands in front or behind player and adds a larger shadow under them
 public class PropDepthAndShadow : MonoBehaviour
 {
+    UnityEngine.Rendering.SortingGroup sortingGroup;
     SpriteRenderer[] propRenderers;
     int[] baseOffsets;
     GameObject shadowObject;
     SpriteRenderer shadowRenderer;
     float footOffsetFromTransform;
-    float baseCenterOffsetX;
 
     public static void Attach(GameObject root)
     {
@@ -191,6 +191,8 @@ public class PropDepthAndShadow : MonoBehaviour
 
     void Start()
     {
+        sortingGroup = GetComponent<UnityEngine.Rendering.SortingGroup>();
+
         var all = GetComponentsInChildren<SpriteRenderer>(true);
         var list = new System.Collections.Generic.List<SpriteRenderer>();
         for (int i = 0; i < all.Length; i++)
@@ -216,13 +218,14 @@ public class PropDepthAndShadow : MonoBehaviour
             baseOffsets[i] = Mathf.Clamp(propRenderers[i].sortingOrder - minOrder, 0, 4);
 
         footOffsetFromTransform = combined.min.y - transform.position.y;
-        baseCenterOffsetX = combined.center.x - transform.position.x;
 
         Sprite shadowSpr = CharacterContactShadow.GetShadowSprite();
         if (shadowSpr != null)
         {
-            shadowObject = new GameObject("ContactShadow");
-            shadowObject.transform.SetParent(transform, false);
+            shadowObject = new GameObject(gameObject.name + "_ContactShadow");
+            // place shadow on parent when sorting group is used so shadow stays below tv and player
+            Transform shadowParent = sortingGroup != null && transform.parent != null ? transform.parent : transform;
+            shadowObject.transform.SetParent(shadowParent, false);
             shadowObject.transform.position = new Vector3(combined.center.x, combined.min.y + 0.06f, transform.position.z);
             float sx = Mathf.Clamp(combined.size.x * 0.85f, 1.05f, 2.35f);
             float sy = Mathf.Clamp(combined.size.x * 0.42f, 0.62f, 1.05f);
@@ -237,6 +240,11 @@ public class PropDepthAndShadow : MonoBehaviour
         }
 
         SyncDepthAndShadow();
+    }
+
+    void OnDestroy()
+    {
+        if (shadowObject != null) Destroy(shadowObject);
     }
 
     void LateUpdate()
@@ -254,10 +262,19 @@ public class PropDepthAndShadow : MonoBehaviour
             float propFootY = transform.position.y + footOffsetFromTransform;
             float dy = playerFootY - propFootY;
             int baseOrder = Mathf.Clamp(60 + Mathf.RoundToInt(dy * 20f), 18, 120);
-            for (int i = 0; i < propRenderers.Length; i++)
+
+            // when a sorting group is present sort only the group so child screen and text layers stay intact
+            if (sortingGroup != null)
             {
-                if (propRenderers[i] != null)
-                    propRenderers[i].sortingOrder = baseOrder + baseOffsets[i];
+                sortingGroup.sortingOrder = baseOrder;
+            }
+            else
+            {
+                for (int i = 0; i < propRenderers.Length; i++)
+                {
+                    if (propRenderers[i] != null)
+                        propRenderers[i].sortingOrder = baseOrder + baseOffsets[i];
+                }
             }
         }
 
