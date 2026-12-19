@@ -5,7 +5,9 @@ public class CharacterContactShadow : MonoBehaviour
 {
     static bool managerCreated;
     static Sprite cachedShadowSprite;
+    static Transform cachedPlayerTransform;
 
+    bool isPlayer;
     SpriteRenderer parentRenderer;
     SpriteRenderer shadowRenderer;
     GameObject shadowObject;
@@ -61,6 +63,8 @@ public class CharacterContactShadow : MonoBehaviour
 
     void Start()
     {
+        isPlayer = CompareTag("Player");
+        if (isPlayer) cachedPlayerTransform = transform;
         EnsureShadow();
     }
 
@@ -108,6 +112,22 @@ public class CharacterContactShadow : MonoBehaviour
 
     void SyncWithParent()
     {
+        // sort player and npcs dynamically by foot y so lower y always draws in front
+        if (cachedPlayerTransform == null)
+        {
+            var p = GameObject.FindWithTag("Player");
+            if (p != null) cachedPlayerTransform = p.transform;
+        }
+        if (isPlayer)
+        {
+            parentRenderer.sortingOrder = 60;
+        }
+        else if (cachedPlayerTransform != null)
+        {
+            float dy = cachedPlayerTransform.position.y - transform.position.y;
+            parentRenderer.sortingOrder = Mathf.Clamp(60 + Mathf.RoundToInt(dy * 10f), 20, 120);
+        }
+
         // keep shadow right above floor tiles and below walls furniture and all characters
         shadowObject.layer = parentRenderer.gameObject.layer;
         shadowRenderer.sortingLayerID = parentRenderer.sortingLayerID;

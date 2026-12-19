@@ -67,7 +67,7 @@ public class CutTheWiresGame : MonoBehaviour
 
     const float MinSliceDragPixels = 15f;
     const float GhostTapRadius = 46f;
-    const float HintSlideDelay = 6f;
+    const float HintSlideDelay = 3.5f;
 
     // tracks whether the visitor already entered and backed out undone
     static bool hasEnteredBefore;
@@ -113,6 +113,7 @@ public class CutTheWiresGame : MonoBehaviour
         public bool isGhost;
         public bool isCut;
         public bool isDrawing;
+        public bool isAddedByPlayer;
         public Vector2[] pathPts;
         public BezierWireGraphic graphic;
         public RectTransform addBadge;
@@ -361,7 +362,7 @@ public class CutTheWiresGame : MonoBehaviour
             {
                 list.Add(new DialogueLine
                 {
-                    speakerName = "Archie",
+                    speakerName = "Denni",
                     sentence = text,
                     expression = "neutral",
                     displayMode = DialogueDisplayMode.Character
@@ -695,7 +696,7 @@ public class CutTheWiresGame : MonoBehaviour
         PlayArchieDialogue(linesToPlay, () =>
         {
             levelIdleTimer = 0f;
-            if (!returning && currentLevel == 0)
+            if (currentLevel == 0)
             {
                 ShowLevel1SliceTutorial();
             }
@@ -703,21 +704,22 @@ public class CutTheWiresGame : MonoBehaviour
         });
     }
 
-    // builds the level 1 pointing hand and grey dotted slash guide with dynamic pc or touch text
+    // builds the level 1 pointing hand and grey dotted slash guide across only one wire
     void ShowLevel1SliceTutorial()
     {
         ClearTutorial();
-        if (!nodeMap.TryGetValue("B", out var nb) || !nodeMap.TryGetValue("C", out var nc) || !nodeMap.TryGetValue("D", out var nd))
+        if (!nodeMap.TryGetValue("B", out var nb) || !nodeMap.TryGetValue("C", out var nc))
             return;
 
         tutorialActive = true;
         resetButtonObj.SetActive(false);
 
-        // diagonal slash guide crossing wires b-c and d-c
+        // short diagonal slash guide crossing only wire b-c without touching any other wire
         Vector2 midTop = (nb.pos + nc.pos) * 0.5f;
-        Vector2 midBot = (nd.pos + nc.pos) * 0.5f;
-        tutStartPos = midTop + new Vector2(55f, 95f);
-        tutEndPos = midBot + new Vector2(-55f, -85f);
+        Vector2 wireDir = (nc.pos - nb.pos).normalized;
+        Vector2 perp = new Vector2(-wireDir.y, wireDir.x);
+        tutStartPos = midTop + perp * 72f + wireDir * 24f;
+        tutEndPos = midTop - perp * 72f - wireDir * 24f;
         tutAnimTime = 0f;
 
         // low opacity grey dotted slash line visually distinct from active ghost wires
@@ -729,7 +731,7 @@ public class CutTheWiresGame : MonoBehaviour
         lg.color = new Color32(185, 194, 214, 118);
         lg.SetPath(new[] { tutStartPos, tutEndPos }, 12f, sprWireDotted != null ? sprWireDotted.texture : null, 28f);
 
-        // animated pointing index finger sprite
+        // larger animated pointing index finger sprite
         var handGo = new GameObject("TutHand", typeof(RectTransform), typeof(Image));
         handGo.transform.SetParent(tutorialLayer, false);
         tutHandRect = (RectTransform)handGo.transform;
@@ -737,7 +739,7 @@ public class CutTheWiresGame : MonoBehaviour
         tutHandRect.anchorMax = new Vector2(0.5f, 0.5f);
         tutHandRect.pivot = new Vector2(0.4f, 0.9f);
         tutHandRect.anchoredPosition = tutStartPos;
-        tutHandRect.sizeDelta = new Vector2(68f, 68f);
+        tutHandRect.sizeDelta = new Vector2(96f, 96f);
         var hImg = handGo.GetComponent<Image>();
         hImg.sprite = sprHandPointer;
         hImg.preserveAspect = true;
@@ -899,10 +901,10 @@ public class CutTheWiresGame : MonoBehaviour
         iconImg.raycastTarget = false;
         iconImg.sprite = def.isServer ? sprServer : (def.isHacked ? sprPcHacked : sprPcOnline);
 
-        // hover only label snapped automatically to clearest open side around circle
+        // always visible label snapped automatically to clearest open side around circle
         string lblStr = def.isServer ? "SERVER" : (def.isHacked ? "HACKED " + def.id : "PC " + def.id);
         Color lblCol = def.isServer ? Amber : (def.isHacked ? Red : Cream);
-        lblCol.a = 0f;
+        lblCol.a = 1f;
         var lbl = CreateText("Label", rt, lblStr, 22f, lblCol, TextAlignmentOptions.Center, bodyFont);
         lbl.fontStyle = FontStyles.Bold;
         lbl.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
@@ -936,7 +938,7 @@ public class CutTheWiresGame : MonoBehaviour
             iconImg = iconImg,
             lockStamp = lockImg,
             label = lbl,
-            labelAlpha = 0f,
+            labelAlpha = 1f,
             wasQuarantined = false
         };
     }
@@ -1097,7 +1099,6 @@ public class CutTheWiresGame : MonoBehaviour
         UpdateHintPulse();
         UpdateResetPulse();
         UpdateSlidingHintButton();
-        UpdateNodeHoverLabels();
         UpdateTutorialAnimation();
 
         if (pendingWinCheck && visualFxAnims == 0 && inputLockAnims == 0 && !levelCompleting && !finishedAllLevels)
@@ -1116,11 +1117,12 @@ public class CutTheWiresGame : MonoBehaviour
         HandlePointerInput();
     }
 
-    // keeps cut wire halves gently swinging and hanging at dimmed opacity throughout the level
+    // keeps cut wire halves dropping fast and realistically at dimmed opacity throughout the level
     void UpdateDanglingRopes()
     {
         if (danglingHalves.Count == 0) return;
         float dt = Mathf.Min(0.033f, Time.unscaledDeltaTime);
+        float subDt = dt * 0.5f;
         Texture wireTex = sprWireStrip != null ? sprWireStrip.texture : null;
 
         for (int i = 0; i < danglingHalves.Count; i++)
@@ -1128,10 +1130,11 @@ public class CutTheWiresGame : MonoBehaviour
             var dh = danglingHalves[i];
             if (dh.graphic == null) continue;
             dh.age += dt;
-            StepVerletRope(dh.pts, dh.prev, dh.lens, dh.anchor, dt, 1500f);
+            StepVerletRope(dh.pts, dh.prev, dh.lens, dh.anchor, subDt, 5600f);
+            StepVerletRope(dh.pts, dh.prev, dh.lens, dh.anchor, subDt, 5600f);
 
             // smoothly dim from full brightness to subtle dimmed opacity so active wires stand out
-            float dimT = Mathf.Clamp01(dh.age / 0.40f);
+            float dimT = Mathf.Clamp01(dh.age / 0.28f);
             dh.graphic.color = Color.Lerp(WireNeutral, WireCutDimmed, dimT);
             dh.graphic.SetPath(dh.pts, 26f, wireTex, 48f);
         }
@@ -1345,14 +1348,17 @@ public class CutTheWiresGame : MonoBehaviour
         for (int i = 0; i < wires.Count; i++)
         {
             var w = wires[i];
-            if (!w.isSolid || w.isCut || w.isDrawing) continue;
+            if (!w.isSolid || w.isCut || w.isDrawing || w.isAddedByPlayer) continue;
 
             if (BezierWireGraphic.SegmentIntersectsPath(segA, segB, w.pathPts, out float hitT, out Vector2 hitPt))
             {
+                // ignore slice attempts cleanly on levels that have zero cut budget like level 3
+                if (levels[currentLevel].maxCuts <= 0) return;
+
                 if (cutsLeft <= 0)
                 {
                     PlaySfx(buzzClip, 0.55f);
-                    TriggerOutOfMovesNudge();
+                    if (addsLeft <= 0) TriggerOutOfMovesNudge();
                     return;
                 }
 
@@ -1711,6 +1717,7 @@ public class CutTheWiresGame : MonoBehaviour
         w.isGhost = false;
         w.isSolid = true;
         w.isDrawing = false;
+        w.isAddedByPlayer = true;
         w.graphic.color = WireNeutral;
         w.graphic.SetPath(w.pathPts, 28f, sprWireStrip != null ? sprWireStrip.texture : null, 48f);
         w.graphic.SetRange(0f, 1f);

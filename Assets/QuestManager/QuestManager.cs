@@ -43,10 +43,14 @@ public class QuestManager : MonoBehaviour
     public static bool IsOptional(Quest q) => q != null && (q.optional || System.Array.IndexOf(OptionalQuests, q.questName) >= 0);
     public bool IsOptional(string questName) => IsOptional(quests.Find(x => x.questName == questName));
 
-    // What players see for a quest id. "Wire Game" is still the id (saves, map, story) but the minigame is now Algorithm Chef.
+    // display names shown to players while keeping internal quest ids unchanged
     public static string Shown(string questName) =>
-        questName == "Download/Upload Game" ? "File Transfer" : questName == "Wire Game" ? "Algorithm Chef" : questName;
-    public static string ShownText(string text) => string.IsNullOrEmpty(text) ? text : text.Replace("Wire Game", "Algorithm Chef");
+        questName == "Download/Upload Game" ? "VPC Firewall" : questName == "Wire Game" ? "Algorithm Chef" : questName;
+    public static string ShownText(string text) => string.IsNullOrEmpty(text)
+        ? text
+        : text.Replace("Wire Game", "Algorithm Chef")
+              .Replace("Download/Upload Game", "VPC Firewall")
+              .Replace("File Transfer", "VPC Firewall");
 
     // Fired whenever a quest is completed or progress is loaded (quest panel listens to this)
     public event Action OnQuestsChanged;

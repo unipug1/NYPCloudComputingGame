@@ -56,8 +56,8 @@ public static class TypeSound
         if (s.Contains("nimbus")) return 1.32f;
         if (s.Contains("byte")) return 0.74f;
         if (s.Contains("tan")) return 0.84f;
-        if (s.Contains("ray")) return 1.12f;
-        if (s.Contains("archie")) return 1.05f;
+        if (s.Contains("bez") || s.Contains("ray")) return 1.12f;
+        if (s.Contains("denni") || s.Contains("archie")) return 1.05f;
         if (s.Contains("network") || s.Contains("tech")) return 0.95f;
         if (s.Contains("pixel")) return 1.22f;
         if (s.Contains("narrator")) return 0.90f;

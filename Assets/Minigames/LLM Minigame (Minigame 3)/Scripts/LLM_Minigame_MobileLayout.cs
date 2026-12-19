@@ -57,21 +57,23 @@ public class LLM_Minigame_MobileLayout : MonoBehaviour
 
         var badge = t.Find("Hotkey") as RectTransform;
         if (badge == null) return;
+        // show only the key text on pc and hide the key badge on mobile
+        if (mobile)
+        {
+            if (badge.gameObject.activeSelf) badge.gameObject.SetActive(false);
+            return;
+        }
         if (!badge.gameObject.activeSelf) badge.gameObject.SetActive(true);
         var label = badge.GetComponentInChildren<TextMeshProUGUI>(true);
         if (label == null) return;
 
-        string name = objName == "Chat_Button" ? "HISTORY" : "PHONE";
-        var icon = t.Find("Icon") != null ? t.Find("Icon").GetComponent<Image>() : null;
-        if (objName == "Phone_Button" && icon != null && icon.sprite != null && icon.sprite.name.Contains("clipboard")) name = "TYPE";
-        string text = mobile ? name : key + "  " + name;
-        if (label.text != text)
+        if (label.text != key)
         {
-            label.text = text;
-            label.enableWordWrapping = false;
+            label.text = key;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
             if (label.fontSize < 17f) { label.enableAutoSizing = false; label.fontSize = 17f; }
             label.ForceMeshUpdate();
-            badge.sizeDelta = new Vector2(Mathf.Max(72f, label.preferredWidth + 22f), badge.sizeDelta.y);
+            badge.sizeDelta = new Vector2(Mathf.Max(64f, label.preferredWidth + 20f), badge.sizeDelta.y);
         }
     }
 

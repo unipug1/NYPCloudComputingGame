@@ -91,7 +91,7 @@ public class QuestNavigator : MonoBehaviour
             var player = GameObject.FindWithTag("Player");
             if (player != null) returnPositions[questName] = player.transform.position;
         }
-        LoadScene(q.sceneName, "Loading " + questName);
+        LoadScene(q.sceneName, "Loading " + QuestManager.Shown(questName));
     }
 
     // ---------------- from a minigame ----------------
