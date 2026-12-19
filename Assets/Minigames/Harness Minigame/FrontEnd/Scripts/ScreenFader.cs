@@ -40,7 +40,21 @@ public class ScreenFader : MonoBehaviour
         Instance = this;
         EnsurePixelWipeMaterial();
         EnsureTransitionEmblem();
+        EnsureTopSorting();
         Hide();
+    }
+
+    void EnsureTopSorting()
+    {
+        if (group == null) return;
+        var c = group.GetComponent<Canvas>();
+        if (c == null) c = group.GetComponentInParent<Canvas>();
+        if (c != null)
+        {
+            c.overrideSorting = true;
+            c.sortingOrder = Mathf.Max(c.sortingOrder, 500);
+        }
+        group.transform.SetAsLastSibling();
     }
 
     void EnsureTransitionEmblem()
@@ -238,6 +252,7 @@ public class ScreenFader : MonoBehaviour
     {
         EnsurePixelWipeMaterial();
         EnsureTransitionEmblem();
+        EnsureTopSorting();
         group.gameObject.SetActive(true);
         group.blocksRaycasts = true;
         if (solid != null)

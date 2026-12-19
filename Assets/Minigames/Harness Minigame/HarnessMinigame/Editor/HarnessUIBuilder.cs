@@ -207,7 +207,7 @@ public static class HarnessUIBuilder
         var sprBtnAmber = Resources.Load<Sprite>("HarnessUI/harness_btn_amber");
         var sprBtnEm = Resources.Load<Sprite>("HarnessUI/harness_btn_emerald");
         var sprBtnBlue = Resources.Load<Sprite>("HarnessUI/harness_btn_blue");
-        var sprBgTile = Resources.Load<Sprite>("PixelSkin/ft_bg_tile");
+        var bgGridTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Minigames/File Transfer Minigame/Sprites/ft_bg_tile.png");
         var sprScreenEmpty = Resources.Load<Sprite>("Harness/Phone/screen_empty");
 
         var canvasGO = new GameObject("HarnessCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -231,10 +231,10 @@ public static class HarnessUIBuilder
         bgGo.transform.SetParent(canvasGO.transform, false);
         Fill((RectTransform)bgGo.transform, 0, 0, 0, 0);
         var bgRaw = bgGo.GetComponent<RawImage>();
-        if (sprBgTile != null && sprBgTile.texture != null)
+        if (bgGridTex != null)
         {
-            sprBgTile.texture.wrapMode = TextureWrapMode.Repeat;
-            bgRaw.texture = sprBgTile.texture;
+            bgGridTex.wrapMode = TextureWrapMode.Repeat;
+            bgRaw.texture = bgGridTex;
             bgRaw.uvRect = new Rect(0, 0, 22, 13);
             bgRaw.color = new Color32(185, 200, 235, 255);
         }
