@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-// level data and node wire definitions for cut the wires
+// level data and routed wire definitions for cut the wires
 public static class CutTheWiresLevels
 {
     [Serializable]
@@ -28,15 +28,17 @@ public static class CutTheWiresLevels
     {
         public string a;
         public string b;
-        public float bend;
+        public Vector2[] elbows;
+        public float badgeT;
         public bool isGhost;
 
-        public WireDef(string a, string b, float bend, bool isGhost = false)
+        public WireDef(string a, string b, bool isGhost = false, float badgeT = 0.5f, params Vector2[] elbows)
         {
             this.a = a;
             this.b = b;
-            this.bend = bend;
             this.isGhost = isGhost;
+            this.badgeT = badgeT;
+            this.elbows = elbows;
         }
     }
 
@@ -44,7 +46,6 @@ public static class CutTheWiresLevels
     public class LevelDef
     {
         public string headerLabel;
-        public string archieLine;
         public int maxCuts;
         public int maxAdds;
         public NodeDef[] nodes;
@@ -61,24 +62,23 @@ public static class CutTheWiresLevels
             // level 1 teach cut
             new LevelDef
             {
-                headerLabel = "LV 1/5 \u2022 TEACH CUT",
-                archieLine = "First one's a single hacked PC. Slice the wires touching it.",
+                headerLabel = "LV 1/5",
                 maxCuts = 2,
                 maxAdds = 0,
                 nodes = new[]
                 {
-                    new NodeDef("A", 0.18f, 0.34f, isServer: true),
-                    new NodeDef("B", 0.48f, 0.22f),
-                    new NodeDef("D", 0.48f, 0.78f),
-                    new NodeDef("C", 0.80f, 0.50f, isHacked: true)
+                    new NodeDef("A", 0.16f, 0.44f, isServer: true),
+                    new NodeDef("B", 0.48f, 0.20f),
+                    new NodeDef("D", 0.48f, 0.80f),
+                    new NodeDef("C", 0.82f, 0.50f, isHacked: true)
                 },
                 solidWires = new[]
                 {
-                    new WireDef("A", "B", -0.05f),
-                    new WireDef("A", "D", 0.05f),
-                    new WireDef("B", "D", 0.0f),
-                    new WireDef("B", "C", -0.06f),
-                    new WireDef("D", "C", 0.06f)
+                    new WireDef("A", "B"),
+                    new WireDef("A", "D"),
+                    new WireDef("B", "D"),
+                    new WireDef("B", "C"),
+                    new WireDef("D", "C")
                 },
                 ghostWires = Array.Empty<WireDef>(),
                 hintCuts = new[] { "B-C", "D-C" },
@@ -88,29 +88,28 @@ public static class CutTheWiresLevels
             // level 2 cut harder
             new LevelDef
             {
-                headerLabel = "LV 2/5 \u2022 CUT (HARDER)",
-                archieLine = "It's sitting in the middle of the loop now. Cut it out without breaking the outer line.",
+                headerLabel = "LV 2/5",
                 maxCuts = 3,
                 maxAdds = 0,
                 nodes = new[]
                 {
-                    new NodeDef("A", 0.11f, 0.50f, isServer: true),
+                    new NodeDef("A", 0.10f, 0.50f, isServer: true),
                     new NodeDef("B", 0.34f, 0.18f),
                     new NodeDef("D", 0.66f, 0.18f),
-                    new NodeDef("C", 0.50f, 0.52f, isHacked: true),
+                    new NodeDef("C", 0.50f, 0.50f, isHacked: true),
                     new NodeDef("E", 0.34f, 0.82f),
                     new NodeDef("F", 0.88f, 0.50f)
                 },
                 solidWires = new[]
                 {
-                    new WireDef("A", "B", -0.10f),
-                    new WireDef("B", "D", -0.06f),
-                    new WireDef("D", "F", -0.10f),
-                    new WireDef("A", "E", 0.10f),
-                    new WireDef("E", "F", 0.14f),
-                    new WireDef("B", "C", 0.0f),
-                    new WireDef("E", "C", 0.0f),
-                    new WireDef("C", "F", -0.04f)
+                    new WireDef("A", "B"),
+                    new WireDef("B", "D"),
+                    new WireDef("D", "F"),
+                    new WireDef("A", "E"),
+                    new WireDef("E", "F", false, 0.5f, new Vector2(0.66f, 0.82f)),
+                    new WireDef("B", "C"),
+                    new WireDef("E", "C"),
+                    new WireDef("C", "F")
                 },
                 ghostWires = Array.Empty<WireDef>(),
                 hintCuts = new[] { "B-C", "E-C", "C-F" },
@@ -120,99 +119,96 @@ public static class CutTheWiresLevels
             // level 3 teach add
             new LevelDef
             {
-                headerLabel = "LV 3/5 \u2022 TEACH ADD (+)",
-                archieLine = "Clean network — but one PC got left behind. Tap a dotted wire to reconnect it.",
+                headerLabel = "LV 3/5",
                 maxCuts = 0,
                 maxAdds = 1,
                 nodes = new[]
                 {
-                    new NodeDef("A", 0.14f, 0.44f, isServer: true),
-                    new NodeDef("B", 0.42f, 0.22f),
-                    new NodeDef("D", 0.34f, 0.78f),
-                    new NodeDef("C", 0.60f, 0.78f, isHacked: true),
-                    new NodeDef("E", 0.85f, 0.44f)
+                    new NodeDef("A", 0.12f, 0.44f, isServer: true),
+                    new NodeDef("B", 0.40f, 0.20f),
+                    new NodeDef("D", 0.32f, 0.80f),
+                    new NodeDef("C", 0.58f, 0.80f, isHacked: true),
+                    new NodeDef("E", 0.86f, 0.46f)
                 },
                 solidWires = new[]
                 {
-                    new WireDef("A", "B", -0.06f),
-                    new WireDef("A", "D", 0.06f),
-                    new WireDef("B", "D", -0.04f)
+                    new WireDef("A", "B"),
+                    new WireDef("A", "D"),
+                    new WireDef("B", "D")
                 },
                 ghostWires = new[]
                 {
-                    new WireDef("B", "E", -0.14f, isGhost: true),
-                    new WireDef("D", "E", -0.08f, isGhost: true),
-                    new WireDef("C", "E", 0.06f, isGhost: true)
+                    new WireDef("B", "E", true, 0.46f, new Vector2(0.64f, 0.20f)),
+                    new WireDef("D", "E", true, 0.52f, new Vector2(0.58f, 0.48f)),
+                    new WireDef("C", "E", true, 0.46f, new Vector2(0.76f, 0.80f))
                 },
                 hintCuts = Array.Empty<string>(),
                 hintAdds = new[] { "B-E" }
             },
 
-            // level 4 cut plus add
+            // level 4 cut plus add with clean non overlapping routes
             new LevelDef
             {
-                headerLabel = "LV 4/5 \u2022 CUT + ADD",
-                archieLine = "Cutting that hacked PC isolates the one past it. Slice it free, then route a bypass.",
+                headerLabel = "LV 4/5",
                 maxCuts = 2,
                 maxAdds = 1,
                 nodes = new[]
                 {
-                    new NodeDef("A", 0.12f, 0.50f, isServer: true),
-                    new NodeDef("B", 0.36f, 0.20f),
-                    new NodeDef("D", 0.36f, 0.80f),
-                    new NodeDef("C", 0.62f, 0.22f, isHacked: true),
-                    new NodeDef("E", 0.86f, 0.52f)
+                    new NodeDef("A", 0.10f, 0.50f, isServer: true),
+                    new NodeDef("B", 0.36f, 0.18f),
+                    new NodeDef("D", 0.36f, 0.82f),
+                    new NodeDef("C", 0.64f, 0.20f, isHacked: true),
+                    new NodeDef("E", 0.88f, 0.50f)
                 },
                 solidWires = new[]
                 {
-                    new WireDef("A", "B", -0.08f),
-                    new WireDef("A", "D", 0.08f),
-                    new WireDef("B", "C", -0.06f),
-                    new WireDef("C", "E", -0.08f)
+                    new WireDef("A", "B"),
+                    new WireDef("A", "D"),
+                    new WireDef("B", "C"),
+                    new WireDef("C", "E")
                 },
                 ghostWires = new[]
                 {
-                    new WireDef("D", "E", 0.14f, isGhost: true),
-                    new WireDef("B", "D", 0.0f, isGhost: true),
-                    new WireDef("A", "C", -0.02f, isGhost: true)
+                    new WireDef("D", "E", true, 0.52f, new Vector2(0.66f, 0.82f)),
+                    new WireDef("B", "D", true, 0.64f),
+                    new WireDef("A", "C", true, 0.68f, new Vector2(0.48f, 0.42f))
                 },
                 hintCuts = new[] { "B-C", "C-E" },
                 hintAdds = new[] { "D-E" }
             },
 
-            // level 5 finale
+            // level 5 finale with generous spacing between routes
             new LevelDef
             {
-                headerLabel = "LV 5/5 \u2022 FINALE",
-                archieLine = "Two hacked PCs blocking the main line. Quarantine both and link the stranded PCs back to the server.",
+                headerLabel = "LV 5/5",
                 maxCuts = 4,
                 maxAdds = 1,
                 nodes = new[]
                 {
-                    new NodeDef("A", 0.10f, 0.50f, isServer: true),
-                    new NodeDef("B", 0.29f, 0.22f),
-                    new NodeDef("D", 0.29f, 0.78f),
-                    new NodeDef("C", 0.52f, 0.22f, isHacked: true),
-                    new NodeDef("F", 0.52f, 0.78f, isHacked: true),
-                    new NodeDef("E", 0.75f, 0.30f),
-                    new NodeDef("G", 0.89f, 0.66f)
+                    new NodeDef("A", 0.08f, 0.50f, isServer: true),
+                    new NodeDef("B", 0.28f, 0.24f),
+                    new NodeDef("D", 0.28f, 0.80f),
+                    new NodeDef("C", 0.52f, 0.24f, isHacked: true),
+                    new NodeDef("F", 0.52f, 0.80f, isHacked: true),
+                    new NodeDef("E", 0.76f, 0.28f),
+                    new NodeDef("G", 0.91f, 0.72f)
                 },
                 solidWires = new[]
                 {
-                    new WireDef("A", "B", -0.08f),
-                    new WireDef("A", "D", 0.08f),
-                    new WireDef("B", "C", 0.0f),
-                    new WireDef("C", "E", 0.0f),
-                    new WireDef("D", "F", 0.0f),
-                    new WireDef("F", "G", 0.04f),
-                    new WireDef("E", "G", -0.10f)
+                    new WireDef("A", "B"),
+                    new WireDef("A", "D"),
+                    new WireDef("B", "C"),
+                    new WireDef("C", "E"),
+                    new WireDef("D", "F"),
+                    new WireDef("F", "G"),
+                    new WireDef("E", "G")
                 },
                 ghostWires = new[]
                 {
-                    new WireDef("B", "E", -0.22f, isGhost: true),
-                    new WireDef("B", "D", 0.0f, isGhost: true),
-                    new WireDef("A", "F", 0.06f, isGhost: true),
-                    new WireDef("C", "G", -0.02f, isGhost: true)
+                    new WireDef("B", "E", true, 0.50f, new Vector2(0.38f, 0.04f), new Vector2(0.66f, 0.04f)),
+                    new WireDef("B", "D", true, 0.36f),
+                    new WireDef("A", "F", true, 0.68f, new Vector2(0.28f, 0.58f)),
+                    new WireDef("C", "G", true, 0.52f, new Vector2(0.66f, 0.56f))
                 },
                 hintCuts = new[] { "B-C", "C-E", "D-F", "F-G" },
                 hintAdds = new[] { "B-E" }

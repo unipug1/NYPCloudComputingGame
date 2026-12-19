@@ -2,7 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// renders a short fading blade trail while the player swipes to cut wires
+// renders a sharp fruit ninja style blade trail while the player swipes to cut wires
+[RequireComponent(typeof(CanvasRenderer))]
 public class SwipeTrailGraphic : MaskableGraphic
 {
     struct TrailPoint
@@ -12,17 +13,23 @@ public class SwipeTrailGraphic : MaskableGraphic
     }
 
     readonly List<TrailPoint> points = new List<TrailPoint>();
-    public float maxAge = 0.14f;
-    public float maxWidth = 14f;
-    public Color tipColor = new Color32(251, 246, 233, 255);
-    public Color tailColor = new Color32(245, 192, 74, 0);
+    public float maxAge = 0.16f;
+    public float maxWidth = 18f;
+    public Color tipColor = new Color32(255, 255, 255, 255);
+    public Color tailColor = new Color32(110, 245, 255, 0);
+
+    protected override void OnEnable()
+    {
+        base.OnEnable();
+        if (canvasRenderer != null) canvasRenderer.cull = false;
+    }
 
     public void AddPoint(Vector2 localPos)
     {
         float now = Time.unscaledTime;
-        if (points.Count > 0 && (points[points.Count - 1].pos - localPos).sqrMagnitude < 16f) return;
+        if (points.Count > 0 && (points[points.Count - 1].pos - localPos).sqrMagnitude < 12f) return;
         points.Add(new TrailPoint { pos = localPos, time = now });
-        if (points.Count > 24) points.RemoveAt(0);
+        if (points.Count > 28) points.RemoveAt(0);
         SetVerticesDirty();
     }
 
