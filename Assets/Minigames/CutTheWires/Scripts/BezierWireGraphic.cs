@@ -92,6 +92,49 @@ public class BezierWireGraphic : MaskableGraphic
         return smooth.ToArray();
     }
 
+    // adds subtle natural gravity droop to suspended solid cables so they read as cuttable
+    public static Vector2[] BuildSaggingPath(Vector2 start, Vector2[] elbows, Vector2 end, float cornerRadius = 56f, float sagFactor = 0.055f)
+    {
+        Vector2[] basePts = BuildRoutedPath(start, elbows, end, cornerRadius);
+        if (basePts == null || basePts.Length < 2) return basePts;
+
+        // subdivide straight two point spans so gravity sag curves smoothly like a bridge cable
+        if (basePts.Length == 2)
+        {
+            float horiz = Mathf.Abs(end.x - start.x);
+            float sag = Mathf.Clamp(horiz * sagFactor, 0f, 24f);
+            if (sag < 1.5f) return basePts;
+            const int sub = 12;
+            var pts = new Vector2[sub + 1];
+            for (int i = 0; i <= sub; i++)
+            {
+                float t = i / (float)sub;
+                Vector2 p = Vector2.Lerp(start, end, t);
+                p.y -= Mathf.Sin(t * Mathf.PI) * sag;
+                pts[i] = p;
+            }
+            return pts;
+        }
+
+        // gentle sag along multi segment routed cables
+        float totalHoriz = Mathf.Abs(end.x - start.x);
+        float maxSag = Mathf.Clamp(totalHoriz * (sagFactor * 0.45f), 0f, 12f);
+        if (maxSag < 1f) return basePts;
+        float totalLen = ComputeTotalLength(basePts);
+        float accum = 0f;
+        var res = new Vector2[basePts.Length];
+        res[0] = basePts[0];
+        for (int i = 1; i < basePts.Length; i++)
+        {
+            accum += Vector2.Distance(basePts[i - 1], basePts[i]);
+            float u = totalLen > 0.01f ? accum / totalLen : 0f;
+            Vector2 p = basePts[i];
+            p.y -= Mathf.Sin(u * Mathf.PI) * maxSag;
+            res[i] = p;
+        }
+        return res;
+    }
+
     public static float ComputeTotalLength(Vector2[] pts)
     {
         if (pts == null || pts.Length < 2) return 0f;

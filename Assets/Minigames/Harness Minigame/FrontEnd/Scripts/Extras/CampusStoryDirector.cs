@@ -52,6 +52,7 @@ public class CampusStoryDirector : MonoBehaviour
         PlayerPrefs.DeleteKey(MetNimbusKey("guest"));
         PlayerPrefs.Save();
         arrivedStations.Clear();
+        CutTheWiresGame.ResetSessionFlags();
         IsOpeningCutsceneRunning = false;
         IsQuestHudUnlocked = false;
         IsFullTeleportUnlocked = false;
@@ -132,6 +133,7 @@ public class CampusStoryDirector : MonoBehaviour
             playedOpeningThisSession = playedCorridorTip = playedIntersectionCutscene = false;
             talkedToLobbyNimbus = playedHarnessUnlockLine = appliedNimbusEnding = false;
             arrivedStations.Clear();
+        CutTheWiresGame.ResetSessionFlags();
         }
         if (playedOpeningThisSession || IsOpeningCutsceneRunning) return;
 
@@ -253,9 +255,9 @@ public class CampusStoryDirector : MonoBehaviour
         TryStationArrivalCheck(playerZone, playerPos, "Station - File Transfer", "Download/Upload Game", "Archie",
             new[]
             {
-                "Whoa, a visitor! Wait, did Nimbus send you to help with our showcase videos?",
-                "Everything is totally fine, except all our Open House uploads got jammed mid transfer.",
-                "Come over to my desk when you are ready and let us push these files up to the cloud!"
+                "Whoa, a visitor! Wait, did Nimbus send you to help with our showcase video?",
+                "Some of our lab PCs just got hacked right in the middle of my cloud upload.",
+                "Come over to my desk when you are ready so we can cut those bad cables and save the demo!"
             });
 
         TryStationArrivalCheck(playerZone, playerPos, "NPC 1 - Server Admin", "LLM Game", "Ray",
@@ -924,19 +926,19 @@ public class CampusStoryDirector : MonoBehaviour
         ApplyQuestNpc("Station - File Transfer",
             intro: new List<DialogueLine>
             {
-                QuestNpcState.Line("Archie", "Awesome, you made it over to my desk! Just ignore the flashing red screens behind me."),
-                QuestNpcState.Line("Archie", "When the cloud hiccuped, our Open House videos and someone's 300 cat photos got stuck mid-upload."),
-                QuestNpcState.Line("Archie", "Cloud storage is basically a shared online locker in a data centre. Upload once, and every screen can play it."),
-                QuestNpcState.Line("Archie", "You look like you have solid tech instincts. Help me guide this showcase video safely up to the cloud?")
+                QuestNpcState.Line("Archie", "Awesome, you made it over to my desk! Just ignore the flashing red PCs behind me."),
+                QuestNpcState.Line("Archie", "My Open House video was halfway up to the cloud when a few lab PCs got hacked."),
+                QuestNpcState.Line("Archie", "If we don't slice every cable touching the hacked PCs, the whole lab network goes down."),
+                QuestNpcState.Line("Archie", "Help me cut the hacked PCs loose and keep the healthy ones linked to the server?")
             },
             reentry: new List<DialogueLine>
             {
-                QuestNpcState.Line("Archie", "Still blinking red over here! Ready to give that showcase video upload another shot?")
+                QuestNpcState.Line("Archie", "Still blinking red over here! Ready to jump back in and cut those hacked PCs loose?")
             },
             done: new List<DialogueLine>
             {
-                QuestNpcState.Line("Archie", "YES! Video is live on every screen! Totally had that planned from the start, by the way."),
-                QuestNpcState.Line("Archie", "Okay maybe not, you seriously saved my life here. Solid cloud instincts!")
+                QuestNpcState.Line("Archie", "YES! Hacked PCs locked out and my video is live on every screen! Totally planned that."),
+                QuestNpcState.Line("Archie", "Okay maybe not, you seriously saved my life here. Solid network instincts!")
             });
 
         ApplyQuestNpc("NPC 1 - Server Admin",
