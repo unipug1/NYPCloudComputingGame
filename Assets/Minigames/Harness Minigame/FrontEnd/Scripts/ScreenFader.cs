@@ -163,7 +163,6 @@ public class ScreenFader : MonoBehaviour
             yield break;
         }
 
-        GameAudio.PlayTransitionOut();
         yield return Fade(1, 0, Mathf.Max(0.45f, sceneIn));
         Hide();
         Busy = false;
@@ -213,7 +212,6 @@ public class ScreenFader : MonoBehaviour
             yield return null;
         }
 
-        GameAudio.PlayTransitionOut();
         yield return Fade(1, 0, Mathf.Max(0.50f, sceneIn));
         Hide();
         Busy = false;
@@ -246,7 +244,6 @@ public class ScreenFader : MonoBehaviour
         }
 
         // 5. Pixel diamond wipe OUT (revealing the new scene smoothly!)
-        GameAudio.PlayTransitionOut();
         yield return Fade(1, 0, Mathf.Max(0.50f, sceneIn));
         Hide();
         Busy = false;
