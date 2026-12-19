@@ -57,7 +57,8 @@ public class CutTheWiresGame : MonoBehaviour
 
     static readonly string[] Level3AddLines =
     {
-        "Looks like one healthy PC got cut off. Tap a dotted wire to plug a new cable in!"
+        "Wait \u2014 one of the healthy PCs got left behind with no cable!",
+        "See those dotted wires? Tap one to plug a new cable in and reconnect it to the server."
     };
 
     static readonly string[] OutroLines =
@@ -71,12 +72,11 @@ public class CutTheWiresGame : MonoBehaviour
 
     // tracks whether the visitor already entered and backed out undone
     static bool hasEnteredBefore;
-    static bool playedLevel3AddIntro;
+    bool playedLevel3AddIntro;
 
     public static void ResetSessionFlags()
     {
         hasEnteredBefore = false;
-        playedLevel3AddIntro = false;
     }
 
     // sprites loaded from resources
@@ -347,7 +347,7 @@ public class CutTheWiresGame : MonoBehaviour
         if (btm != null && btm.button != null) btm.button.SetActive(visible);
     }
 
-    void PlayArchieDialogue(string[] lines, Action onDone)
+    void PlayArchieDialogue(string[] lines, Action onDone, string skipSummary = null)
     {
         dialogueActive = true;
         SetBackToMapVisible(false);
@@ -373,7 +373,7 @@ public class CutTheWiresGame : MonoBehaviour
                 dialogueActive = false;
                 if (!finishedAllLevels) SetBackToMapVisible(true);
                 onDone?.Invoke();
-            });
+            }, skipSummary);
         }
         else
         {
@@ -701,7 +701,7 @@ public class CutTheWiresGame : MonoBehaviour
                 ShowLevel1SliceTutorial();
             }
             if (hintWidget != null) hintWidget.Progress();
-        });
+        }, "Denni asks you to slice every wire touching the red hacked PCs while keeping green PCs linked to the server.");
     }
 
     // builds the level 1 pointing hand and grey dotted slash guide across only one wire
@@ -1948,15 +1948,16 @@ public class CutTheWiresGame : MonoBehaviour
             inputLockAnims--;
             levelCompleting = false;
 
-            // brief archie dialogue introducing add cable mechanic on level 3
+            // brief denni dialogue introducing the add cable mechanic when entering level 3
             if (nextLv == 2 && !playedLevel3AddIntro)
             {
                 playedLevel3AddIntro = true;
+                yield return new WaitForSecondsRealtime(0.15f);
                 PlayArchieDialogue(Level3AddLines, () =>
                 {
                     levelIdleTimer = 0f;
                     if (hintWidget != null) hintWidget.Progress();
-                });
+                }, "Denni explains that you can tap a dotted wire to plug in a new cable and reconnect a cut off PC.");
             }
         }
         else
@@ -1969,7 +1970,7 @@ public class CutTheWiresGame : MonoBehaviour
             PlayArchieDialogue(OutroLines, () =>
             {
                 QuestNavigator.FinishQuest(questName);
-            });
+            }, "Denni thanks you for isolating the hacked PCs and saving the Open House upload.");
         }
     }
 

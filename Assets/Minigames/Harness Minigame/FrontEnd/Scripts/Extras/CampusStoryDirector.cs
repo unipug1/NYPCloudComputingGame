@@ -397,7 +397,7 @@ public class CampusStoryDirector : MonoBehaviour
         }
 
         bool done = false;
-        dm.StartDialogue(lines, () => done = true);
+        dm.StartDialogue(lines, () => done = true, speaker + " greets you and asks you to come over to their station when you are ready.");
         while (!done) yield return null;
     }
 
@@ -467,7 +467,7 @@ public class CampusStoryDirector : MonoBehaviour
 
         var lines = BuildCorridorOpeningLines(playerEntryStop, exitRight);
         bool finished = false;
-        dm.StartDialogue(lines, () => finished = true);
+        dm.StartDialogue(lines, () => finished = true, "Mr. Tan warns Bez that the Open House demos are broken and walks off. Bez notices you and hurries toward the lobby.");
 
         while (!finished)
             yield return null;
@@ -497,7 +497,7 @@ public class CampusStoryDirector : MonoBehaviour
         };
 
         bool done = false;
-        dm.StartDialogue(lines, () => done = true);
+        dm.StartDialogue(lines, () => done = true, "You can open the top-left Quest and Teleport menu anytime to check your tasks.");
         while (!done) yield return null;
 
         RevealQuestHud();
@@ -559,7 +559,7 @@ public class CampusStoryDirector : MonoBehaviour
         };
 
         bool done = false;
-        dm.StartDialogue(new List<DialogueLine> { line, line2 }, () => done = true);
+        dm.StartDialogue(new List<DialogueLine> { line, line2 }, () => done = true, "You spot Bez down in the lobby. Follow the minimap path to go talk to him.");
         while (!done) yield return null;
 
         // set minimap pathfinding objective to nimbus in the lobby
@@ -584,7 +584,7 @@ public class CampusStoryDirector : MonoBehaviour
         };
 
         bool done = false;
-        dm.StartDialogue(lines, () => done = true);
+        dm.StartDialogue(lines, () => done = true, "Only Pixel's Harness station is left before you can claim your e-certificate.");
         while (!done) yield return null;
 
         if (QuestNavigator.Instance != null)

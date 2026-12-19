@@ -95,8 +95,10 @@ public class DialogueManager : MonoBehaviour
     private int lastAdvanceFrame = -1;
     private bool isTyping = false;
     private bool isRunningCutsceneEvent = false;
+    private bool isSkipping = false;
     private bool activeEventsWaitForExit = false;
     private Action onCompleteCallback;
+    private string customSkipSummary = null;
 
     private Coroutine lineSequenceRoutine;
     private Coroutine typingRoutine;
@@ -139,7 +141,7 @@ public class DialogueManager : MonoBehaviour
     private Rect lastSafeArea = Rect.zero;
     private Vector2Int lastScreenSize = Vector2Int.zero;
 
-    public bool IsDialogueRunning => isDialogueRunning || isDialogueClosing;
+    public bool IsDialogueRunning => isDialogueRunning || isDialogueClosing || isSkipping;
     public bool IsCutsceneEventRunning => isRunningCutsceneEvent;
 
     private void Awake()
@@ -529,7 +531,7 @@ public class DialogueManager : MonoBehaviour
             AdvanceToNextLine();
     }
 
-    public void StartDialogue(List<DialogueLine> lines, Action onComplete = null)
+    public void StartDialogue(List<DialogueLine> lines, Action onComplete = null, string skipSummary = null)
     {
         if (IsDialogueRunning || lines == null || lines.Count == 0) return;
 
@@ -539,10 +541,12 @@ public class DialogueManager : MonoBehaviour
 
         isDialogueRunning = true;
         isRunningCutsceneEvent = false;
+        isSkipping = false;
         dialogueStartedFrame = Time.frameCount;
         currentLines = lines;
         currentLineIndex = 0;
         onCompleteCallback = onComplete;
+        customSkipSummary = skipSummary;
         lastDisplayedPortrait = null;
         currentCharacterMode = false;
         currentBoxLeftInset = 0f;
@@ -1600,11 +1604,11 @@ public class DialogueManager : MonoBehaviour
         SetSkipButtonVisible(false);
         if (portraitBlinkRoutine != null) { StopCoroutine(portraitBlinkRoutine); portraitBlinkRoutine = null; }
 
-        if (cameraWasOverridden)
+        var endCam = Camera.main;
+        var endFollow = endCam != null ? endCam.GetComponent<CameraFollow>() : null;
+        if (cameraWasOverridden || (endFollow != null && endFollow.IsCutsceneControlled))
         {
-            var cam = Camera.main;
-            var follow = cam != null ? cam.GetComponent<CameraFollow>() : null;
-            if (follow != null) follow.EndCutsceneOverride(0.45f);
+            if (endFollow != null) endFollow.EndCutsceneOverride(0.45f);
             cameraWasOverridden = false;
         }
 
@@ -1686,7 +1690,7 @@ public class DialogueManager : MonoBehaviour
 
     private void OnSkipButtonClicked()
     {
-        if (!isDialogueRunning || OHPopup.IsOpen) return;
+        if (!isDialogueRunning || isSkipping || OHPopup.IsOpen) return;
         string summary = BuildConversationSummary();
         OHPopup.Ask(
             "SKIP CONVERSATION?",
@@ -1699,20 +1703,28 @@ public class DialogueManager : MonoBehaviour
 
     private string BuildConversationSummary()
     {
+        if (!string.IsNullOrWhiteSpace(customSkipSummary))
+            return "Summary: " + customSkipSummary.Trim();
+
         if (currentLines == null || currentLines.Count == 0)
             return "You will jump straight to the end of this chat.";
 
         var speakers = new List<string>();
         string launchTarget = null;
-        string lastUsefulLine = "";
+        string lastCharacterLine = "";
+        string lastAnyLine = "";
         for (int i = 0; i < currentLines.Count; i++)
         {
             var l = currentLines[i];
             if (l == null) continue;
-            if (!string.IsNullOrWhiteSpace(l.speakerName) && !l.speakerName.Equals("Narrator", StringComparison.OrdinalIgnoreCase) && !speakers.Contains(l.speakerName))
+            bool isNarrator = string.IsNullOrWhiteSpace(l.speakerName) || l.speakerName.Equals("Narrator", StringComparison.OrdinalIgnoreCase);
+            if (!isNarrator && !speakers.Contains(l.speakerName))
                 speakers.Add(l.speakerName);
             if (!string.IsNullOrWhiteSpace(l.sentence))
-                lastUsefulLine = l.sentence.Trim();
+            {
+                lastAnyLine = l.sentence.Trim();
+                if (!isNarrator) lastCharacterLine = lastAnyLine;
+            }
             if (l.cutsceneEvents != null)
             {
                 foreach (var ev in l.cutsceneEvents)
@@ -1725,48 +1737,216 @@ public class DialogueManager : MonoBehaviour
         if (!string.IsNullOrEmpty(launchTarget))
             return "Summary: You talk with " + who + " and head straight into " + launchTarget + ".";
 
-        if (lastUsefulLine.Length > 110) lastUsefulLine = lastUsefulLine.Substring(0, 107).TrimEnd() + "...";
-        if (!string.IsNullOrEmpty(lastUsefulLine))
-            return "Summary: " + who + " wraps up: \"" + lastUsefulLine + "\"";
+        string chosen = !string.IsNullOrEmpty(lastCharacterLine) ? lastCharacterLine : lastAnyLine;
+        if (chosen.Length > 110) chosen = chosen.Substring(0, 107).TrimEnd() + "...";
+        if (!string.IsNullOrEmpty(chosen))
+            return "Summary: " + who + " says: \"" + chosen + "\"";
 
         return "Summary: You finish talking with " + who + " and continue exploring.";
     }
 
     private void ExecuteSkipDialogue()
     {
-        if (!isDialogueRunning) return;
+        if (!isDialogueRunning || isSkipping) return;
+        isSkipping = true;
 
-        // collect any pending line end events and minigame launch from remaining lines before ending
+        // stop any running dialogue typing or cutscene movement routines right away
+        if (lineSequenceRoutine != null) { StopCoroutine(lineSequenceRoutine); lineSequenceRoutine = null; }
+        if (typingRoutine != null) { StopCoroutine(typingRoutine); typingRoutine = null; }
+        if (entryRoutine != null) { StopCoroutine(entryRoutine); entryRoutine = null; }
+        if (boxMorphRoutine != null) { StopCoroutine(boxMorphRoutine); boxMorphRoutine = null; }
+        if (portraitAnimRoutine != null) { StopCoroutine(portraitAnimRoutine); portraitAnimRoutine = null; }
+        if (portraitBlinkRoutine != null) { StopCoroutine(portraitBlinkRoutine); portraitBlinkRoutine = null; }
+        for (int i = 0; i < parallelEventRoutines.Count; i++)
+            if (parallelEventRoutines[i] != null) StopCoroutine(parallelEventRoutines[i]);
+        parallelEventRoutines.Clear();
+
+        SetContinuePromptActive(false);
+        SetSkipButtonVisible(false);
+        isRunningCutsceneEvent = true;
+
+        // collect remaining cutscene events line end callbacks and any minigame launch in exact order
         string pendingMinigame = null;
-        var pendingEvents = new List<UnityEngine.Events.UnityEvent>();
+        var pendingCutsceneEvents = new List<DialogueCutsceneEvent>();
+        var pendingLineEndEvents = new List<UnityEngine.Events.UnityEvent>();
+        int startLine = Mathf.Max(0, currentLineIndex);
+        bool currentLineAlreadyFinishedTyping = !isTyping;
+
         if (currentLines != null)
         {
-            for (int i = Mathf.Max(0, currentLineIndex); i < currentLines.Count; i++)
+            for (int i = startLine; i < currentLines.Count; i++)
             {
                 var l = currentLines[i];
                 if (l == null) continue;
-                if (l.onLineEndEvent != null) pendingEvents.Add(l.onLineEndEvent);
+
                 if (l.cutsceneEvents != null)
                 {
-                    foreach (var ev in l.cutsceneEvents)
+                    for (int e = 0; e < l.cutsceneEvents.Count; e++)
                     {
-                        if (ev != null && ev.type == CutsceneEventType.LaunchMinigame && !string.IsNullOrEmpty(ev.stringArg))
+                        var ev = l.cutsceneEvents[e];
+                        if (ev == null || ev.type == CutsceneEventType.None) continue;
+                        if (ev.timing == CutsceneEventTiming.BeforeLine)
+                            pendingCutsceneEvents.Add(ev);
+                    }
+                }
+
+                if (l.onLineEndEvent != null && (i > startLine || !currentLineAlreadyFinishedTyping))
+                    pendingLineEndEvents.Add(l.onLineEndEvent);
+
+                if (l.cutsceneEvents != null)
+                {
+                    for (int e = 0; e < l.cutsceneEvents.Count; e++)
+                    {
+                        var ev = l.cutsceneEvents[e];
+                        if (ev == null || ev.type == CutsceneEventType.None) continue;
+                        if (ev.type == CutsceneEventType.LaunchMinigame && !string.IsNullOrEmpty(ev.stringArg))
                             pendingMinigame = ev.stringArg;
+                        else if (ev.timing == CutsceneEventTiming.AfterLine)
+                            pendingCutsceneEvents.Add(ev);
                     }
                 }
             }
         }
 
         Action prevCb = onCompleteCallback;
-        onCompleteCallback = () =>
+        onCompleteCallback = null;
+        customSkipSummary = null;
+
+        Action finishSkip = () =>
         {
-            foreach (var ue in pendingEvents) ue?.Invoke();
+            FastForwardCutsceneEvents(pendingCutsceneEvents);
+
+            isDialogueRunning = false;
+            isDialogueClosing = false;
+            isTyping = false;
+            isRunningCutsceneEvent = false;
+            isSkipping = false;
+            cameraWasOverridden = false;
+
+            HideAllDialogueUI();
+            onDialogueStateChanged?.Invoke(false);
+            SetHUDVisibility(true);
+
+            for (int i = 0; i < pendingLineEndEvents.Count; i++)
+                pendingLineEndEvents[i]?.Invoke();
+
             prevCb?.Invoke();
+
             if (!string.IsNullOrEmpty(pendingMinigame) && QuestNavigator.Instance != null)
                 QuestNavigator.Instance.OpenMinigame(pendingMinigame);
         };
 
-        EndDialogue();
+        // if skipping directly into a minigame let the scene loader run its own screen wipe
+        if (!string.IsNullOrEmpty(pendingMinigame))
+        {
+            finishSkip();
+            return;
+        }
+
+        // use screen transition wipe so npcs and camera snap cleanly out of sight
+        if (ScreenFader.Instance != null && !ScreenFader.Instance.Busy)
+        {
+            ScreenFader.Instance.Cover(finishSkip);
+        }
+        else
+        {
+            finishSkip();
+        }
+    }
+
+    private void FastForwardCutsceneEvents(List<DialogueCutsceneEvent> events)
+    {
+        // apply final actor positions visibility facing and camera state instantly behind the transition
+        for (int i = 0; i < events.Count; i++)
+        {
+            var ev = events[i];
+            if (ev == null) continue;
+            switch (ev.type)
+            {
+                case CutsceneEventType.MoveNpc:
+                {
+                    var actor = ResolveActor(ev.targetName);
+                    if (actor != null)
+                    {
+                        Vector3 start = actor.transform.position;
+                        Vector3 end = new Vector3(ev.targetPosition.x, ev.targetPosition.y, start.z);
+                        Vector2 moveDir = new Vector2(end.x - start.x, end.y - start.y);
+                        actor.transform.position = end;
+                        var rb = actor.GetComponent<Rigidbody2D>();
+                        if (rb != null)
+                        {
+                            rb.linearVelocity = Vector2.zero;
+                            rb.position = end;
+                        }
+                        var pm = actor.GetComponent<PlayerMovement>();
+                        if (pm != null) pm.ClearCutsceneWalk();
+                        if (moveDir.sqrMagnitude > 0.0001f) SetActorFacing(actor, moveDir);
+                    }
+                    break;
+                }
+                case CutsceneEventType.FaceNpc:
+                {
+                    var actor = ResolveActor(ev.targetName);
+                    if (actor != null) SetActorFacing(actor, ev.lookDirection);
+                    break;
+                }
+                case CutsceneEventType.SetObjectActive:
+                {
+                    var actor = ResolveActor(ev.targetName);
+                    if (actor != null) actor.SetActive(ev.boolValue);
+                    break;
+                }
+                case CutsceneEventType.CameraPan:
+                {
+                    var cam = Camera.main;
+                    var follow = cam != null ? cam.GetComponent<CameraFollow>() : null;
+                    if (follow != null && cam != null)
+                    {
+                        follow.BeginCutsceneOverride(true);
+                        follow.SetCutscenePosition(new Vector3(ev.targetPosition.x, ev.targetPosition.y, cam.transform.position.z));
+                    }
+                    break;
+                }
+                case CutsceneEventType.CameraZoom:
+                {
+                    var cam = Camera.main;
+                    var follow = cam != null ? cam.GetComponent<CameraFollow>() : null;
+                    if (follow != null) follow.SetCutsceneZoom(Mathf.Max(1.5f, ev.value));
+                    else if (cam != null) cam.orthographicSize = Mathf.Max(1.5f, ev.value);
+                    break;
+                }
+                case CutsceneEventType.CameraShake:
+                {
+                    var cam = Camera.main;
+                    var follow = cam != null ? cam.GetComponent<CameraFollow>() : null;
+                    if (follow != null) follow.SetShakeOffset(Vector2.zero);
+                    break;
+                }
+                case CutsceneEventType.CameraReturnToPlayer:
+                {
+                    var cam = Camera.main;
+                    var follow = cam != null ? cam.GetComponent<CameraFollow>() : null;
+                    if (follow != null) follow.EndCutsceneOverride(0f);
+                    break;
+                }
+            }
+        }
+
+        // make sure player walk lock is cleared and camera always snaps back to normal follow
+        var playerObj = ResolveActor("Player");
+        if (playerObj == null) playerObj = GameObject.FindWithTag("Player");
+        if (playerObj != null)
+        {
+            var pm = playerObj.GetComponent<PlayerMovement>();
+            if (pm != null) pm.ClearCutsceneWalk();
+        }
+
+        var mainCam = Camera.main;
+        var camFollow = mainCam != null ? mainCam.GetComponent<CameraFollow>() : null;
+        if (camFollow != null && (cameraWasOverridden || camFollow.IsCutsceneControlled))
+        {
+            camFollow.EndCutsceneOverride(0f);
+        }
     }
 
     private void SetHUDVisibility(bool visible)
