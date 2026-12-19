@@ -1023,7 +1023,7 @@ public class CampusStoryDirector : MonoBehaviour
             done: new List<DialogueLine>
             {
                 QuestNpcState.Line("Pixel", "Clean layout, zero errors, and not a single popcorn GIF. Honestly, best Open House rescue ever."),
-                QuestNpcState.Line("Pixel", "You should totally join SIT next year so you can carry my lab projects while I nap.")
+                QuestNpcState.Line("Pixel", "Let me pull your custom prompt screen back up in case you want to copy it or publish it on SUMO!")
             });
     }
 

@@ -8,6 +8,10 @@ using TMPro;
 // revamped ai website builder harness minigame with pixel art ui animations and real dialogue manager
 public class HarnessMinigame : MonoBehaviour
 {
+    public static bool OpenDirectlyToHandoff;
+    static string lastPromptRich;
+    static string lastPromptPlain;
+
     [Header("Panels (one per screen)")]
     public GameObject storyPanel;
     public GameObject builderPanel;
@@ -26,6 +30,7 @@ public class HarnessMinigame : MonoBehaviour
     public TMP_Text checklistText;
     public GameObject generateButton;
     public GameObject builderContinueButton;
+    public RectTransform builderHintButtonRect;
 
     [Header("Quiz")]
     public Image[] answerCards = new Image[3];
@@ -65,8 +70,7 @@ public class HarnessMinigame : MonoBehaviour
     int role = -1, brief = -1, rules = -1, topic = -1, vibe = -1, colour = -1;
     readonly List<int> must = new List<int>();
     bool questDone, generating, reachedHandoff, transitioning, dialogueActive;
-    bool playedBuilderTip, playedHandoffTip;
-    MinigameHint hint;
+    bool playedBuilderTip, playedWrongFeedbackOnce, playedYourTurnTip, playedHandoffTip;
     Sprite[] pages;
     Sprite screenEmpty, screenLoading;
 
@@ -97,9 +101,15 @@ public class HarnessMinigame : MonoBehaviour
         "Think of a harness like briefing a teammate: pick a Role, a Brief, and Rules, then hit Generate!"
     };
 
+    static readonly string[] YourTurnTipLines =
+    {
+        "Now it's your turn! Pick a topic, colour theme, vibe, and up to two must-have sections on the left.",
+        "Watch your custom AI prompt build itself live on the right, then hit Build It For Real when you're ready!"
+    };
+
     static readonly string[] HandoffTipLines =
     {
-        "Nice! Your custom harness prompt is ready. Try publishing a simulated preview or go back to the map when you're done!"
+        "Your custom harness prompt is ready! Try publishing a simulated preview, try SUMO, or head back to the map."
     };
 
     void Awake()
@@ -117,36 +127,30 @@ public class HarnessMinigame : MonoBehaviour
 
     void Start()
     {
+        // keep shared bottom left back to map button hidden throughout harness minigame
+        SetBackToMapVisible(false);
         if (startHidden) ShowOnlyImmediate(null);
         else Open();
-
-        var canvas = builderPanel != null ? builderPanel.transform.parent : transform;
-        hint = MinigameHint.Create(canvas, new Vector2(1, 1), new Vector2(-36, -138),
-            () => !dialogueActive && !transitioning && (
-                (builderPanel != null && builderPanel.activeInHierarchy && !(role == 0 && brief == 0 && rules == 0))
-                || (quizPanel != null && quizPanel.activeInHierarchy && quizContinueButton != null && !quizContinueButton.activeSelf)
-                || (yourTurnPanel != null && yourTurnPanel.activeInHierarchy)),
-            ShowHint, 999999f);
-    }
-
-    void OnDestroy()
-    {
-        SetBackToMapVisible(true);
     }
 
     void Update()
     {
-        // subtle pulse on the 503 crash badge and lets fix it button while on the story screen
+        // keep shared back to map button hidden inside this minigame
+        var btm = FindFirstObjectByType<BackToMapButton>(FindObjectsInactive.Include);
+        if (btm != null && btm.button != null && btm.button.activeSelf)
+            btm.button.SetActive(false);
+
+        // subtle centered pulse on the 503 crash badge and lets fix it button on story screen
         if (storyPanel != null && storyPanel.activeInHierarchy && !transitioning)
         {
             if (storyBadgeRect != null)
             {
-                float s = 1f + 0.04f * Mathf.Sin(Time.unscaledTime * 5.2f);
+                float s = 1f + 0.035f * Mathf.Sin(Time.unscaledTime * 4.5f);
                 storyBadgeRect.localScale = new Vector3(s, s, 1f);
             }
             if (storyFixButtonRect != null && !dialogueActive)
             {
-                float b = 1f + 0.03f * Mathf.Sin(Time.unscaledTime * 4.5f);
+                float b = 1f + 0.03f * Mathf.Sin(Time.unscaledTime * 4.0f);
                 storyFixButtonRect.localScale = new Vector3(b, b, 1f);
             }
         }
@@ -182,47 +186,49 @@ public class HarnessMinigame : MonoBehaviour
             dm.StartDialogue(list, () =>
             {
                 dialogueActive = false;
-                SetBackToMapVisible(true);
+                SetBackToMapVisible(false);
                 onDone?.Invoke();
             }, skipSummary);
         }
         else
         {
             dialogueActive = false;
-            SetBackToMapVisible(true);
+            SetBackToMapVisible(false);
             onDone?.Invoke();
         }
     }
 
-    void ShowHint()
+    // called by the dedicated bottom right hint button on the builder screen
+    public void OnBuilderHintClicked()
     {
-        if (dialogueActive || transitioning) return;
+        if (dialogueActive || transitioning || generating) return;
+        if (builderHintButtonRect != null) StartCoroutine(PopScaleRoutine(builderHintButtonRect, 0.16f));
+
         RectTransform target = null;
-        string msg = null;
+        string msg;
+        if (role != 0)
+        {
+            target = Rt(roleCards, 0);
+            msg = "Check the ROLE row \u2014 pick the web designer who writes short, friendly text for Open House visitors.";
+        }
+        else if (brief != 0)
+        {
+            target = Rt(briefCards, 0);
+            msg = "Check the BRIEF row \u2014 give the AI our real booth details: Level 3, 10am-4pm, and a Find Us button.";
+        }
+        else if (rules != 0)
+        {
+            target = Rt(rulesCards, 0);
+            msg = "Check the RULES row \u2014 visitors browse on phones, so keep it phone-friendly with NYP blue and one clear button.";
+        }
+        else
+        {
+            target = generateButton ? generateButton.GetComponent<RectTransform>() : null;
+            msg = "All three rows look solid \u2014 hit GENERATE PREVIEW!";
+        }
 
-        if (builderPanel != null && builderPanel.activeInHierarchy)
-        {
-            if (role != 0) { target = Rt(roleCards, 0); msg = "Check the ROLE row \u2014 pick the web designer who writes short, friendly text for Open House visitors."; }
-            else if (brief != 0) { target = Rt(briefCards, 0); msg = "Check the BRIEF row \u2014 give the AI our real booth details: Level 3, 10am-4pm, and a Find Us button."; }
-            else if (rules != 0) { target = Rt(rulesCards, 0); msg = "Check the RULES row \u2014 visitors browse on phones, so keep it phone-friendly with NYP blue and one clear button."; }
-            else { target = generateButton ? generateButton.GetComponent<RectTransform>() : null; msg = "All three rows look solid \u2014 hit GENERATE!"; }
-        }
-        else if (quizPanel != null && quizPanel.activeInHierarchy)
-        {
-            msg = "Did the AI actually break, or did it just follow the dramatic poet instructions it was given?";
-        }
-        else if (yourTurnPanel != null && yourTurnPanel.activeInHierarchy)
-        {
-            if (topic < 0) { target = Rt(topicCards, 0); msg = "Pick what your custom page is about first."; }
-            else if (vibe < 0) { target = Rt(vibeCards, 0); msg = "Now pick a vibe for how the page should sound."; }
-            else if (colour < 0) { target = swatchRings.Length > 0 && swatchRings[0] ? swatchRings[0].transform.parent as RectTransform : null; msg = "Pick a colour theme for your site."; }
-            else if (must.Count == 0) { target = Rt(mustCards, 0); msg = "Pick one or two must-have sections for your page."; }
-            else msg = "Your harness prompt is ready \u2014 press BUILD IT FOR REAL!";
-        }
-
-        if (target != null) StartCoroutine(MinigameHint.Pulse(target));
-        if (!string.IsNullOrEmpty(msg))
-            PlayPixelDialogue(new[] { msg }, null, "Pixel gives you a quick hint for this step.");
+        if (target != null) StartCoroutine(PopScaleRoutine(target, 0.24f));
+        PlayPixelDialogue(new[] { msg }, null, "Pixel gives you a quick hint for the harness builder.");
     }
 
     static RectTransform Rt(Image[] cards, int i) => cards != null && i < cards.Length && cards[i] ? cards[i].rectTransform : null;
@@ -234,7 +240,28 @@ public class HarnessMinigame : MonoBehaviour
         must.Clear();
         reachedHandoff = false;
         playedBuilderTip = false;
+        playedWrongFeedbackOnce = false;
+        playedYourTurnTip = false;
         playedHandoffTip = false;
+
+        // if player already beat harness and talked to pixel again jump straight to the publish handoff screen
+        bool alreadyDone = QuestManager.Instance != null && QuestManager.Instance.IsCompleted(questName);
+        if (OpenDirectlyToHandoff || alreadyDone)
+        {
+            OpenDirectlyToHandoff = false;
+            questDone = true;
+            reachedHandoff = true;
+            if (handoffPromptText != null)
+            {
+                handoffPromptText.text = !string.IsNullOrEmpty(lastPromptRich)
+                    ? lastPromptRich
+                    : "<color=#F5C04A>Role:</color> You're a web designer. Write short, clear and simple text.\n"
+                    + "<color=#F5C04A>Brief:</color> Make a page for NYP Cloud Club Open House. Include a big button and a schedule.\n"
+                    + "<color=#F5C04A>Rules:</color> Phone-friendly, blue colour theme, clear and simple style.";
+            }
+            ShowOnlyImmediate(handoffPanel);
+            return;
+        }
 
         if (storyPanel != null)
         {
@@ -247,7 +274,7 @@ public class HarnessMinigame : MonoBehaviour
         }
     }
 
-    // wait for scene wipe then bounce 503 browser in pause briefly and start pixel intro dialogue
+    // wait for scene wipe then gently move 503 browser up with subtle bounce and open pixel dialogue
     IEnumerator StoryEntranceRoutine()
     {
         transitioning = true;
@@ -255,7 +282,7 @@ public class HarnessMinigame : MonoBehaviour
 
         RectTransform target = storyBrowserRect != null ? storyBrowserRect : storyPanel.GetComponent<RectTransform>();
         Vector2 restPos = target != null ? target.anchoredPosition : Vector2.zero;
-        if (target != null) target.anchoredPosition = restPos + new Vector2(0f, -1080f);
+        if (target != null) target.anchoredPosition = restPos + new Vector2(0f, -1040f);
         if (storyFixButtonRect != null) storyFixButtonRect.gameObject.SetActive(false);
 
         float waitWipe = 0f;
@@ -265,39 +292,25 @@ public class HarnessMinigame : MonoBehaviour
             yield return null;
         }
 
-        yield return new WaitForSecondsRealtime(0.16f);
+        yield return new WaitForSecondsRealtime(0.20f);
 
         if (target != null)
         {
-            float dur = 0.48f;
+            float dur = 0.78f;
             float t = 0f;
-            const float overshoot = 1.45f;
+            const float overshoot = 0.45f;
             while (t < dur)
             {
                 t += Time.unscaledDeltaTime;
                 float u = Mathf.Clamp01(t / dur) - 1f;
                 float k = 1f + (overshoot + 1f) * u * u * u + overshoot * u * u;
-                target.anchoredPosition = Vector2.LerpUnclamped(restPos + new Vector2(0f, -1080f), restPos, k);
+                target.anchoredPosition = Vector2.LerpUnclamped(restPos + new Vector2(0f, -1040f), restPos, k);
                 yield return null;
             }
             target.anchoredPosition = restPos;
         }
 
-        // quick error shake on the 503 badge
-        if (storyBadgeRect != null)
-        {
-            Vector2 badgeBase = storyBadgeRect.anchoredPosition;
-            float st = 0f;
-            while (st < 0.22f)
-            {
-                st += Time.unscaledDeltaTime;
-                storyBadgeRect.anchoredPosition = badgeBase + UnityEngine.Random.insideUnitCircle * (8f * (1f - st / 0.22f));
-                yield return null;
-            }
-            storyBadgeRect.anchoredPosition = badgeBase;
-        }
-
-        yield return new WaitForSecondsRealtime(0.24f);
+        yield return new WaitForSecondsRealtime(0.30f);
         transitioning = false;
 
         PlayPixelDialogue(StoryIntroLines, () =>
@@ -332,7 +345,7 @@ public class HarnessMinigame : MonoBehaviour
         role = brief = rules = -1;
         generating = false;
         if (phoneScreen) phoneScreen.sprite = screenEmpty;
-        if (checklistText) checklistText.text = "<color=#9AA6C8>Pick 1 card per row, then press GENERATE.</color>";
+        if (checklistText) checklistText.text = "";
         if (generateButton) generateButton.SetActive(true);
         if (builderContinueButton) builderContinueButton.SetActive(false);
 
@@ -354,11 +367,8 @@ public class HarnessMinigame : MonoBehaviour
 
     public void GoToQuiz()
     {
-        if (dialogueActive || transitioning) return;
-        ResetRowVisuals(answerCards, -1, "normal");
-        if (explanationText) explanationText.text = "";
-        if (quizContinueButton) quizContinueButton.SetActive(false);
-        TransitionToPanel(quizPanel);
+        // quiz screen removed so flow jumps straight into your turn
+        GoToYourTurn();
     }
 
     public void GoToYourTurn()
@@ -370,7 +380,14 @@ public class HarnessMinigame : MonoBehaviour
         foreach (var r in swatchRings) if (r) r.SetActive(false);
         if (yourTurnError) yourTurnError.text = "";
         UpdateTemplate();
-        TransitionToPanel(yourTurnPanel);
+        TransitionToPanel(yourTurnPanel, () =>
+        {
+            if (!playedYourTurnTip)
+            {
+                playedYourTurnTip = true;
+                PlayPixelDialogue(YourTurnTipLines, null, "Pixel explains how to build your own custom website harness prompt.");
+            }
+        });
     }
 
     void ShowOnlyImmediate(GameObject panel)
@@ -404,7 +421,7 @@ public class HarnessMinigame : MonoBehaviour
         var fromRt = fromPanel != null ? fromPanel.GetComponent<RectTransform>() : null;
         var toRt = toPanel != null ? toPanel.GetComponent<RectTransform>() : null;
 
-        float outDur = 0.24f;
+        float outDur = 0.26f;
         float t = 0f;
         while (t < outDur)
         {
@@ -420,7 +437,7 @@ public class HarnessMinigame : MonoBehaviour
         if (toRt != null) toRt.anchoredPosition = new Vector2(2050f, 0f);
         activePanel = toPanel;
 
-        float inDur = 0.30f;
+        float inDur = 0.34f;
         t = 0f;
         while (t < inDur)
         {
@@ -442,7 +459,6 @@ public class HarnessMinigame : MonoBehaviour
         role = i;
         ResetRowVisuals(roleCards, i, "selected");
         if (i >= 0 && i < roleCards.Length && roleCards[i] != null) StartCoroutine(PopScaleRoutine(roleCards[i].rectTransform, 0.16f));
-        if (hint) hint.Progress();
     }
 
     public void SelectBrief(int i)
@@ -451,7 +467,6 @@ public class HarnessMinigame : MonoBehaviour
         brief = i;
         ResetRowVisuals(briefCards, i, "selected");
         if (i >= 0 && i < briefCards.Length && briefCards[i] != null) StartCoroutine(PopScaleRoutine(briefCards[i].rectTransform, 0.16f));
-        if (hint) hint.Progress();
     }
 
     public void SelectRules(int i)
@@ -460,7 +475,6 @@ public class HarnessMinigame : MonoBehaviour
         rules = i;
         ResetRowVisuals(rulesCards, i, "selected");
         if (i >= 0 && i < rulesCards.Length && rulesCards[i] != null) StartCoroutine(PopScaleRoutine(rulesCards[i].rectTransform, 0.16f));
-        if (hint) hint.Progress();
     }
 
     public void Generate()
@@ -478,17 +492,16 @@ public class HarnessMinigame : MonoBehaviour
     IEnumerator GenerateRoutine()
     {
         if (phoneScreen) phoneScreen.sprite = screenLoading;
-        if (checklistText) checklistText.text = "<color=#F5C04A>Generating booth preview...</color>";
+        if (checklistText) checklistText.text = "<color=#F5C04A>Generating preview...</color>";
 
-        // animate phone subtle pulse while ai builds the preview
-        float dur = 0.85f;
+        float dur = 0.80f;
         float t = 0f;
         while (t < dur)
         {
             t += Time.unscaledDeltaTime;
             if (phoneFrameRect != null)
             {
-                float s = 1f + 0.025f * Mathf.Sin(t * 16f);
+                float s = 1f + 0.02f * Mathf.Sin(t * 14f);
                 phoneFrameRect.localScale = new Vector3(s, s, 1f);
             }
             yield return null;
@@ -497,7 +510,7 @@ public class HarnessMinigame : MonoBehaviour
 
         int page = role * 9 + brief * 3 + rules;
         if (phoneScreen && pages != null && page < pages.Length) phoneScreen.sprite = pages[page];
-        if (phoneFrameRect != null) StartCoroutine(PopScaleRoutine(phoneFrameRect, 0.22f));
+        if (phoneFrameRect != null) StartCoroutine(PopScaleRoutine(phoneFrameRect, 0.20f));
         generating = false;
 
         bool roleOk = role == 0, briefOk = brief == 0, rulesOk = rules == 0;
@@ -508,9 +521,9 @@ public class HarnessMinigame : MonoBehaviour
         if (checklistText)
         {
             checklistText.text =
-                Mark(briefOk) + " Shows booth info\n" +
-                Mark(roleOk) + " Short, friendly words\n" +
-                Mark(rulesOk) + " Readable on a phone";
+                Mark(briefOk) + " Booth info   " +
+                Mark(roleOk) + " Friendly   " +
+                Mark(rulesOk) + " Mobile";
         }
 
         if (roleOk && briefOk && rulesOk)
@@ -526,8 +539,10 @@ public class HarnessMinigame : MonoBehaviour
                 null,
                 "Pixel confirms your booth page looks great and tells you to press Continue.");
         }
-        else
+        else if (!playedWrongFeedbackOnce)
         {
+            // show wrong row dialogue only once so repeated retries stay snappy
+            playedWrongFeedbackOnce = true;
             var bad = new List<string>();
             if (!roleOk) bad.Add("ROLE");
             if (!briefOk) bad.Add("BRIEF");
@@ -540,29 +555,9 @@ public class HarnessMinigame : MonoBehaviour
         }
     }
 
-    string Mark(bool ok) => ok ? "<color=#3DDC97><b>OK</b></color>" : "<color=#E8505B><b>X </b></color>";
+    string Mark(bool ok) => ok ? "<color=#3DDC97><b>OK</b></color>" : "<color=#E8505B><b>X</b></color>";
 
-    // quiz interactions
-    public void Answer(int i)
-    {
-        if (dialogueActive || transitioning) return;
-        ApplyCardStyle(answerCards[correctAnswer], "correct");
-        if (i != correctAnswer) ApplyCardStyle(answerCards[i], "wrong");
-        if (i >= 0 && i < answerCards.Length && answerCards[i] != null)
-            StartCoroutine(PopScaleRoutine(answerCards[i].rectTransform, 0.18f));
-
-        string reaction = (i == correctAnswer ? "Spot on! " : "Not quite \u2014 ") + explanation;
-        if (explanationText) explanationText.text = (i == correctAnswer ? "<color=#3DDC97><b>Correct!</b></color> " : "<color=#F5C04A><b>Close!</b></color> ") + explanation;
-
-        PlayPixelDialogue(new[] { reaction }, () =>
-        {
-            if (quizContinueButton)
-            {
-                quizContinueButton.SetActive(true);
-                StartCoroutine(PopScaleRoutine(quizContinueButton.GetComponent<RectTransform>(), 0.22f));
-            }
-        }, "Pixel explains that the AI simply followed the instructions in its harness.");
-    }
+    public void Answer(int i) { GoToYourTurn(); }
 
     // your turn interactions
     public void SelectTopic(int i)
@@ -572,7 +567,6 @@ public class HarnessMinigame : MonoBehaviour
         ResetRowVisuals(topicCards, i, "selected");
         if (i >= 0 && i < topicCards.Length && topicCards[i] != null) StartCoroutine(PopScaleRoutine(topicCards[i].rectTransform, 0.15f));
         UpdateTemplate();
-        if (hint) hint.Progress();
     }
 
     public void SelectVibe(int i)
@@ -582,14 +576,12 @@ public class HarnessMinigame : MonoBehaviour
         ResetRowVisuals(vibeCards, i, "selected");
         if (i >= 0 && i < vibeCards.Length && vibeCards[i] != null) StartCoroutine(PopScaleRoutine(vibeCards[i].rectTransform, 0.15f));
         UpdateTemplate();
-        if (hint) hint.Progress();
     }
 
     public void SelectColour(int i)
     {
         if (dialogueActive || transitioning) return;
         colour = i;
-        if (hint) hint.Progress();
         for (int k = 0; k < swatchRings.Length; k++)
         {
             if (swatchRings[k])
@@ -620,6 +612,9 @@ public class HarnessMinigame : MonoBehaviour
 
     string BuildPrompt(bool rich)
     {
+        if (topic < 0 && vibe < 0 && colour < 0 && must.Count == 0 && !string.IsNullOrEmpty(lastPromptPlain))
+            return rich ? lastPromptRich : lastPromptPlain;
+
         string v = vibe >= 0 ? vibeText[vibe] : "[pick a vibe]";
         string t = topic >= 0 ? topicText[topic] : "[pick what it's about]";
         string c = colour >= 0 ? colourText[colour] : "[pick a colour]";
@@ -646,7 +641,9 @@ public class HarnessMinigame : MonoBehaviour
             return;
         }
         reachedHandoff = true;
-        if (handoffPromptText) handoffPromptText.text = BuildPrompt(true);
+        lastPromptRich = BuildPrompt(true);
+        lastPromptPlain = BuildPrompt(false);
+        if (handoffPromptText) handoffPromptText.text = lastPromptRich;
         TransitionToPanel(handoffPanel, () =>
         {
             if (!playedHandoffTip)
@@ -687,15 +684,12 @@ public class HarnessMinigame : MonoBehaviour
     {
         HarnessSimulator.Show(new HarnessSimulator.Choices
         {
-            topic = topic, colour = colour, vibe = vibe, must = new List<int>(must), prompt = BuildPrompt(false)
-        }, () => PlayPixelDialogue(
-            new[]
-            {
-                "Awesome! You briefed the AI with a clear role, brief, and rules \u2014 and our booth page is live!",
-                "That's exactly how SUMO works for real at sumo.nypcloud.com. Let's head back to the map!"
-            },
-            CompleteQuest,
-            "Pixel congratulates you on publishing the page and sends you back to the main map."));
+            topic = Mathf.Max(0, topic),
+            colour = Mathf.Max(0, colour),
+            vibe = Mathf.Max(0, vibe),
+            must = must.Count > 0 ? new List<int>(must) : new List<int> { 0 },
+            prompt = BuildPrompt(false)
+        }, CompleteQuest);
     }
 
     void OpenSumo()
@@ -703,36 +697,16 @@ public class HarnessMinigame : MonoBehaviour
         string prompt = UnityEngine.Networking.UnityWebRequest.EscapeURL(BuildPrompt(false));
         string url = (string.IsNullOrEmpty(SumoSettings.Url) ? websiteUrl : SumoSettings.Url) + "?prompt=" + prompt;
         WebClipboard.Copy(BuildPrompt(false));
-        SumoEmbed.Open(url, "SUMO  -  build your website with AI", OnSiteVerified, FinishWithoutSite);
-    }
-
-    void OnSiteVerified(string siteUrl)
-    {
-        PlayPixelDialogue(
-            new[]
-            {
-                "Whoa, your site is actually live on the internet! Open " + siteUrl + " on your phone to show your friends.",
-                "Thanks for saving our booth website \u2014 Bez is going to be so relieved!"
-            },
-            CompleteQuest,
-            "Pixel celebrates your live website and sends you back to the main map.");
-    }
-
-    void FinishWithoutSite()
-    {
-        PlayPixelDialogue(
-            new[]
-            {
-                "Nice prompt! You nailed how to brief an AI with a role, a brief, and clear rules.",
-                "You can try SUMO anytime at sumo.nypcloud.com \u2014 let's head back to the map!"
-            },
-            CompleteQuest,
-            "Pixel wraps up and sends you back to the main map.");
+        SumoEmbed.Open(url, "SUMO  -  build your website with AI", _ => CompleteQuest(), CompleteQuest);
     }
 
     void CompleteQuest()
     {
-        if (questDone) return;
+        if (questDone)
+        {
+            if (QuestNavigator.Instance != null) QuestNavigator.ExitToMap();
+            return;
+        }
         questDone = true;
         if (QuestNavigator.Instance != null) { QuestNavigator.FinishQuest(questName); return; }
         if (QuestManager.Instance != null) QuestManager.Instance.CompleteQuest(questName);
@@ -770,7 +744,7 @@ public class HarnessMinigame : MonoBehaviour
         {
             t += Time.unscaledDeltaTime;
             float k = Mathf.Clamp01(t / dur);
-            float s = 1f + Mathf.Sin(k * Mathf.PI) * 0.12f;
+            float s = 1f + Mathf.Sin(k * Mathf.PI) * 0.10f;
             rt.localScale = new Vector3(s, s, 1f);
             yield return null;
         }

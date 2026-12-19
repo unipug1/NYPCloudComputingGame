@@ -551,8 +551,9 @@ public class MainHudPolish : MonoBehaviour
         bool dialogueOpen = DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueRunning;
         bool mapOpen = PauseMenu.MapOpen;
         bool popupOpen = OHPopup.IsOpen;
+        bool transitioning = ScreenFader.IsTransitioning;
 
-        bool hideAllHud = homeOpen || dialogueOpen || mapOpen || popupOpen;
+        bool hideAllHud = homeOpen || dialogueOpen || mapOpen || popupOpen || transitioning;
         bool mobile = MobileControls.IsMobileActive;
         Vector4 safePad = GetSafeAreaPadding(mobile);
 

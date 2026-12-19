@@ -661,7 +661,7 @@ public class CutTheWiresGame : MonoBehaviour
         safeRoot.offsetMax = Vector2.zero;
     }
 
-    // wait for scene wipe to finish then bounce board in from bottom pause and open dialogue
+    // wait for scene wipe then gently slide only the network board in from bottom with subtle bounce
     IEnumerator EntranceAndIntroRoutine()
     {
         inputLockAnims++;
@@ -669,8 +669,9 @@ public class CutTheWiresGame : MonoBehaviour
         Canvas.ForceUpdateCanvases();
         RebuildBoardGeometry();
 
-        // keep board hidden below screen until scene transition wipe finishes opening
-        slidePanel.anchoredPosition = new Vector2(0f, -1150f);
+        // keep only the network board hidden below screen while top hud stays calmly in place
+        Vector2 startPos = boardBasePos + new Vector2(0f, -1100f);
+        boardRect.anchoredPosition = startPos;
         float waitWipe = 0f;
         while (ScreenFader.IsTransitioning && waitWipe < 5f)
         {
@@ -678,23 +679,22 @@ public class CutTheWiresGame : MonoBehaviour
             yield return null;
         }
 
-        yield return new WaitForSecondsRealtime(0.18f);
+        yield return new WaitForSecondsRealtime(0.20f);
 
-        float dur = 0.50f;
+        float dur = 0.72f;
         float t = 0f;
-        const float overshoot = 1.45f;
+        const float overshoot = 0.65f;
         while (t < dur)
         {
             t += Time.unscaledDeltaTime;
             float u = Mathf.Clamp01(t / dur) - 1f;
             float k = 1f + (overshoot + 1f) * u * u * u + overshoot * u * u;
-            float y = Mathf.LerpUnclamped(-1150f, 0f, k);
-            slidePanel.anchoredPosition = new Vector2(0f, y);
+            boardRect.anchoredPosition = Vector2.LerpUnclamped(startPos, boardBasePos, k);
             yield return null;
         }
-        slidePanel.anchoredPosition = Vector2.zero;
+        boardRect.anchoredPosition = boardBasePos;
 
-        yield return new WaitForSecondsRealtime(0.32f);
+        yield return new WaitForSecondsRealtime(0.35f);
         inputLockAnims--;
 
         bool returning = hasEnteredBefore;

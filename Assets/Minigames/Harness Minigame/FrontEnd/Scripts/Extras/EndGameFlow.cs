@@ -61,8 +61,8 @@ public class EndGameFlow : MonoBehaviour
         // let visitors jump straight to lobby nimbus or stay and use the flashing button later
         OHPopup.Ask("ALL QUESTS COMPLETE!",
             "You brought the whole NYP Cloud back to 100% - amazing work, Junior Cloud Engineer!\n\n" +
-            "Head back to <b>Nimbus in the Lobby</b> to wrap up your visit.",
-            "Go to Nimbus", "Stay here",
+            "Head back to <b>Bez in the Lobby</b> to wrap up your visit.",
+            "Go to Bez", "Stay here",
             TeleportToNimbus,
             () => { if (QuestNavigator.Instance != null) QuestNavigator.Instance.Track(MeetNimbus); });
     }
