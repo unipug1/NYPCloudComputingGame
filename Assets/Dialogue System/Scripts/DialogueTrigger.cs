@@ -140,6 +140,8 @@ public class DialogueTrigger : MonoBehaviour
         if (keepRepeatable) hasTriggered = false;
         else hasTriggered = true;
 
+        string skipSummary = BuildSkipSummary();
+
         DialogueManager.Instance.StartDialogue(dialogueLines, () =>
         {
             onDialogueCompleted?.Invoke();
@@ -149,7 +151,33 @@ public class DialogueTrigger : MonoBehaviour
                 Collider2D col = GetComponent<Collider2D>();
                 if (col != null) col.enabled = false;
             }
-        });
+        }, skipSummary);
+    }
+
+    private string BuildSkipSummary()
+    {
+        var launcher = GetComponent<MinigameLauncher>();
+        if (launcher == null || string.IsNullOrEmpty(launcher.questName)) return null;
+        var qm = QuestManager.Instance;
+        var q = qm != null ? qm.quests.Find(x => x.questName == launcher.questName) : null;
+        if (q != null && (q.completed || !qm.IsUnlocked(q))) return null;
+        var st = GetComponent<QuestNpcState>();
+        if (st != null && !st.StepReady) return null;
+
+        string who = "the student";
+        if (dialogueLines != null)
+        {
+            for (int i = 0; i < dialogueLines.Count; i++)
+            {
+                var l = dialogueLines[i];
+                if (l != null && !string.IsNullOrWhiteSpace(l.speakerName) && !l.speakerName.Equals("Narrator", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    who = l.speakerName;
+                    break;
+                }
+            }
+        }
+        return "You finish talking with " + who + " and head straight into " + QuestManager.Shown(launcher.questName) + ".";
     }
 
     public void AddCompletionListener(UnityAction listener)

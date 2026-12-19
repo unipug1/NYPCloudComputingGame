@@ -742,8 +742,8 @@ public class DialogueManager : MonoBehaviour
         if (s == "narrator" || s == "system") return null;
 
         string key = null;
-        // distinguish all caps WEI LI ai bot from Wei Li server admin student
-        if (raw == "WEI LI" || s == "byte" || s.StartsWith("byte ") || s.Contains("ai assistant")) key = "byte";
+        // distinguish all caps BYTE ai bot from Wei Li server admin student
+        if (raw == "BYTE" || s == "byte" || s.StartsWith("byte ") || s.Contains("ai assistant")) key = "byte";
         else if (s == "wei li" || s.StartsWith("wei li ") || s == "ray" || s.StartsWith("ray ") || s.Contains("server admin")) key = "ray";
         else if (s == "bez" || s.StartsWith("bez ") || s == "nimbus" || s.StartsWith("nimbus ")) key = "nimbus";
         else if (s.Contains("mr. tan") || s.Contains("mr tan") || s == "tan") key = "mr_tan";

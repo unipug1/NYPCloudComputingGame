@@ -112,21 +112,42 @@ public class ScreenFader : MonoBehaviour
         Busy = false;
     }
 
+    bool coverActive;
+    string queuedScene;
+    string queuedSceneText;
+
     // ---------------- cover / uncover without loading (e.g. home screen -> game) ----------------
     public void Cover(Action whileCovered)
     {
         if (group == null) { whileCovered?.Invoke(); return; }
         if (Busy) { whileCovered?.Invoke(); return; }
+        Busy = true;
         StartCoroutine(CoverRoutine(whileCovered));
     }
 
     IEnumerator CoverRoutine(Action whileCovered)
     {
         Busy = true;
+        coverActive = true;
+        queuedScene = null;
+        queuedSceneText = null;
         Show(skyStyle: false, null);
         yield return Fade(0, 1, Mathf.Max(0.30f, teleportOut));
         whileCovered?.Invoke();
         yield return null;
+        coverActive = false;
+
+        // if skipping dialogue triggered a minigame scene load keep the wipe closed and load right away
+        if (!string.IsNullOrEmpty(queuedScene))
+        {
+            string nextScene = queuedScene;
+            string nextText = queuedSceneText;
+            queuedScene = null;
+            queuedSceneText = null;
+            yield return LoadFromCoveredRoutine(nextScene, nextText);
+            yield break;
+        }
+
         yield return Fade(1, 0, Mathf.Max(0.45f, sceneIn));
         Hide();
         Busy = false;
@@ -136,10 +157,49 @@ public class ScreenFader : MonoBehaviour
     public void LoadScene(string scene, string text)
     {
         if (group == null) { SceneManager.LoadScene(scene); return; }
+        if (coverActive)
+        {
+            queuedScene = scene;
+            queuedSceneText = text;
+            return;
+        }
         if (Busy) return;
         // lock gameplay input immediately during scene change without pausing time
         Busy = true;
         StartCoroutine(LoadRoutine(scene, text));
+    }
+
+    IEnumerator LoadFromCoveredRoutine(string scene, string text)
+    {
+        baseText = text ?? "";
+        bool showLabel = baseText.Length > 0;
+        if (label != null) label.text = baseText;
+        if (labelBand != null) labelBand.SetActive(showLabel);
+        if (label != null) label.gameObject.SetActive(showLabel);
+        if (transitionEmblem != null)
+        {
+            transitionEmblem.transform.SetAsLastSibling();
+            transitionEmblem.gameObject.SetActive(showLabel);
+        }
+
+        var op = SceneManager.LoadSceneAsync(scene);
+        while (!op.isDone) { Animate(); yield return null; }
+
+        yield return null;
+        yield return null;
+
+        float hold = 0f;
+        float holdTarget = Mathf.Max(0.45f, minHold);
+        while (hold < holdTarget)
+        {
+            hold += Mathf.Min(Time.unscaledDeltaTime, 0.033f);
+            Animate();
+            yield return null;
+        }
+
+        yield return Fade(1, 0, Mathf.Max(0.50f, sceneIn));
+        Hide();
+        Busy = false;
     }
 
     IEnumerator LoadRoutine(string scene, string text)

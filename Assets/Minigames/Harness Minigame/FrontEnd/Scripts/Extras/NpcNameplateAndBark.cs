@@ -77,7 +77,7 @@ public class NpcNameplateAndBark : MonoBehaviour
         if (parentObjName == "Station - File Transfer") return "Denni";
         if (parentObjName == "Station - Harness Game") return "Pixel";
         if (parentObjName == "NPC 1 - Server Admin") return "Wei Li";
-        if (parentObjName == "NPC 2 - AI Assistant") return "WEI LI";
+        if (parentObjName == "NPC 2 - AI Assistant") return "BYTE";
         if (parentObjName == "NPC 3 - Mr. Tan") return "Mr. Tan";
         if (parentObjName == "NPC - Lobby Guide") return "Bez";
 

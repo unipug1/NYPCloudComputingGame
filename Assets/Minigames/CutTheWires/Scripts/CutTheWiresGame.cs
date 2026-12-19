@@ -661,7 +661,7 @@ public class CutTheWiresGame : MonoBehaviour
         safeRoot.offsetMax = Vector2.zero;
     }
 
-    // slight pause then bounce slide in from bottom to center then pause then original dialogue
+    // wait for scene wipe to finish then bounce board in from bottom pause and open dialogue
     IEnumerator EntranceAndIntroRoutine()
     {
         inputLockAnims++;
@@ -669,8 +669,16 @@ public class CutTheWiresGame : MonoBehaviour
         Canvas.ForceUpdateCanvases();
         RebuildBoardGeometry();
 
+        // keep board hidden below screen until scene transition wipe finishes opening
         slidePanel.anchoredPosition = new Vector2(0f, -1150f);
-        yield return new WaitForSecondsRealtime(0.25f);
+        float waitWipe = 0f;
+        while (ScreenFader.IsTransitioning && waitWipe < 5f)
+        {
+            waitWipe += Time.unscaledDeltaTime;
+            yield return null;
+        }
+
+        yield return new WaitForSecondsRealtime(0.18f);
 
         float dur = 0.50f;
         float t = 0f;
@@ -686,7 +694,7 @@ public class CutTheWiresGame : MonoBehaviour
         }
         slidePanel.anchoredPosition = Vector2.zero;
 
-        yield return new WaitForSecondsRealtime(0.25f);
+        yield return new WaitForSecondsRealtime(0.32f);
         inputLockAnims--;
 
         bool returning = hasEnteredBefore;

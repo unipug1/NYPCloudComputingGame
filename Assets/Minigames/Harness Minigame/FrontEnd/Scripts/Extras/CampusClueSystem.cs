@@ -49,7 +49,7 @@ public class CampusClueSystem : MonoBehaviour
         if (collected.Contains(ClueRayPass))
             parts.Add("Wei Li Server Pass Note (Wei Li locked himself out and hid his pass under the keyboard)");
         if (collected.Contains(ClueByteLog))
-            parts.Add("WEI LI Crash Log Printout (FATAL ERR_TRAFFIC_STORM Cloud AI Node overloaded during Open House)");
+            parts.Add("BYTE Crash Log Printout (FATAL ERR_TRAFFIC_STORM Cloud AI Node overloaded during Open House)");
         if (collected.Contains(ClueTrafficChart))
             parts.Add("Open House Traffic Spike Chart (visitor QR scans spiked 400 percent at 9am before crash)");
         return "Player found campus clues: " + string.Join("; ", parts) + ".";
